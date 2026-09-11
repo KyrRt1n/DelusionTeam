@@ -1,0 +1,109 @@
+# .promptignore — файлы и директории, которые AI-агенты (Codex, Antigravity,
+# Claude Code, Cursor и т.д.) НЕ должны читать в контекст, индексировать или
+# редактировать целиком. Цель: защита контекстного окна от бесполезного шума
+# и защита секретов от случайного попадания в промпт/логи модели.
+#
+# Это НЕ замена .gitignore. Некоторые записи здесь пересекаются с .gitignore,
+# некоторые — нет (например, package-lock.json коммитится в git, но агенту
+# незачем читать его целиком).
+
+## --- Зависимости и артефакты сборки ---
+node_modules/
+**/node_modules/
+dist/
+build/
+.vite/
+.next/
+out/
+*.tsbuildinfo
+coverage/
+.turbo/
+.cache/
+
+## --- Версионный контроль ---
+.git/
+.github/**/*.log
+
+## --- Lock-файлы (большие, генерируются автоматически, не редактируются вручную) ---
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+pnpm-lock.yaml
+
+## --- Prisma сгенерированные артефакты и миграции ---
+prisma/migrations/
+backend/prisma/migrations/
+**/generated/prisma/
+node_modules/.prisma/
+
+## --- Тестовые прогоны и отчёты (пересоздаются командами из AGENTS.md) ---
+playwright-report/
+test-results/
+.nyc_output/
+*.lcov
+junit.xml
+
+## --- Логи ---
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+## --- Секреты и локальные окружения (НИКОГДА не читать, не логировать, не коммитить) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+**/secrets/
+.aws/
+.ssh/
+credentials.json
+service-account*.json
+
+## --- Медиа и бинарные файлы (бесполезны как текстовый контекст) ---
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.svg
+*.mp4
+*.mov
+*.mp3
+*.wav
+*.pdf
+*.zip
+*.tar
+*.tar.gz
+*.woff
+*.woff2
+*.ttf
+*.otf
+
+## --- IDE и ОС-специфичные файлы ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+## --- Большие сгенерированные данные ---
+**/seed-data/*.generated.json
+**/fixtures/**/*.snapshot.json
+openapi.generated.json
+*.min.js
+*.min.css
+
+## --- Документация о ходе демонстраций/записи (не код, не нужен как контекст) ---
+docs/demo-recordings/
+*.cast
+
+## --- Локальные Docker volumes и данные БД ---
+.docker/
+pgdata/
+**/pgdata/
