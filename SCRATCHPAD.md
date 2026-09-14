@@ -113,8 +113,12 @@ Blocker entry format:
 
 ## Recent Decisions
 
-_(empty at the start of Sprint 1 — this is where the outcomes of closed tasks from the Task
-Queue go, in the format below, one short entry per completed task.)_
+### [DONE] repo-init — npm workspaces, tsconfig, module stubs
+- Date: 2026-09-14
+- What was done: Created `frontend/` and `backend/` workspaces with `package.json` and `tsconfig.json`; created all domain/infra/http stubs from `docs/ARCHITECTURE.md` section 5; `StoreCatalogPort` interface written in full.
+- Verified by: `npm install && npm run typecheck --workspaces --if-present` — zero errors on Node v24 / npm 11.
+- Files affected: `backend/package.json`, `backend/tsconfig.json`, `backend/src/**` (17 files), `frontend/package.json`, `frontend/tsconfig.json`, `frontend/vite.config.ts`, `frontend/index.html`, `frontend/src/**` (3 files), root `package.json` (engine range updated).
+- Next step: [prisma-schema-draft] — first draft of `backend/prisma/schema.prisma`.
 
 Entry format:
 
@@ -131,9 +135,8 @@ Entry format:
 
 ## Context for Quick Orientation (do not edit as part of regular tasks)
 
-- Team roles for this week: Option A from `docs/03-team-roles.md` (Product/UX/frontend;
-  Backend/DB; AI/MCP; QA/DevOps) — used as a working assumption until
-  skill-mapping is confirmed by a human.
+- Team roles: **Option B** from `docs/03-team-roles.md` — two full-stack streams.
+  Artem (participant 2) = Full-stack «Profile & Location» + Database owner.
 - Checkpoints: M1 (working vertical slice) — end of Week 4; M2 (real
   integration demo) — end of Week 5; M3 (feature-complete MVP) — end of Week 7;
   M4 (code complete) — end of Week 9.

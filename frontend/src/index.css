@@ -1,0 +1,4 @@
+/* index.css — global styles entry point. Tailwind CSS directives. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
