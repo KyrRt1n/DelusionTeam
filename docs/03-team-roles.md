@@ -17,12 +17,12 @@
 
 ## Варіант B — два full-stack потоки
 
-| Учасник | Основна роль | Друга роль | Ключова відповідальність |
-| --- | --- | --- | --- |
-| 1 | Product/UX + frontend | Facilitation | onboarding, налаштування, дизайн-система |
-| 2 | Full-stack «Профіль і локація» | Database owner | branch flow, preferences, persistence |
-| 3 | Full-stack «Страви і кошик» | AI owner | планувальник, каталог, результати, cart flow |
-| 4 | Platform/QA engineer | Integration owner | MCP/OAuth, mock, CI, e2e, реліз |
+| Учасник   | Основна роль | Друга роль | Ключова відповідальність |
+|-----------| --- | --- | --- |
+| 1 Михайло | Product/UX + frontend | Facilitation | onboarding, налаштування, дизайн-система |
+| 2 Артем   | Full-stack «Профіль і локація» | Database owner | branch flow, preferences, persistence |
+| 3         | Full-stack «Страви і кошик» | AI owner | планувальник, каталог, результати, cart flow |
+| 4         | Platform/QA engineer | Integration owner | MCP/OAuth, mock, CI, e2e, реліз |
 
 Перевага: фічі мають наскрізних власників. Ризик: третій учасник отримує надто великий обсяг. Запобіжник — учасник 1 бере UI результатів, учасник 4 — MCP-частину кошика.
 
