@@ -1,0 +1,102 @@
+// StoreCatalogPort — the single contract for SilpoMcpAdapter and MockCatalogAdapter.
+// The domain layer depends ONLY on this interface, never on a concrete implementation.
+
+export interface LocationQuery {
+  addressText?: string;
+  cityOrDistrict?: string;
+  branchId?: string;
+}
+
+export type DeliveryType = "pickup" | "courier" | "express";
+
+export interface Branch {
+  branchId: string;
+  displayName: string;
+  cityOrDistrict: string;
+  deliveryTypes: DeliveryType[];
+}
+
+export type Unit = "g" | "kg" | "ml" | "l" | "pcs";
+
+export interface IngredientQuery {
+  /** local id of the ingredient inside the MealPlan, not providerProductId */
+  ingredientId: string;
+  canonicalName: string;
+  amount: number;
+  unit: Unit;
+}
+
+export interface ProductMatch {
+  ingredientId: string;
+  providerProductId: string;
+  name: string;
+  packageSize: number;
+  packageUnit: Unit;
+  /** in hryvnia, at least 2 decimal places in the provider's source data */
+  price: number;
+  inStock: boolean;
+  /** ISO-8601 */
+  checkedAt: string;
+}
+
+export interface NutritionInfo {
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+}
+
+export interface ProductDetails extends ProductMatch {
+  nutritionPer100g: NutritionInfo | null;
+  composition: string | null;
+}
+
+export interface CartItem {
+  providerProductId: string;
+  quantity: number;
+}
+
+export interface CartResult {
+  cartId: string;
+  items: Array<{
+    providerProductId: string;
+    quantity: number;
+    priceAtConfirmation: number;
+  }>;
+  totalPrice: number;
+  warnings: string[];
+  /** ISO-8601 */
+  confirmedAt: string;
+}
+
+export interface StoreCatalogPort {
+  listBranches(query: LocationQuery): Promise<Branch[]>;
+
+  searchProducts(
+    branchId: string,
+    items: IngredientQuery[],
+  ): Promise<ProductMatch[]>;
+
+  getProductDetails(
+    branchId: string,
+    providerProductId: string,
+  ): Promise<ProductDetails>;
+
+  findReplacements(
+    branchId: string,
+    providerProductId: string,
+  ): Promise<ProductMatch[]>;
+
+  /**
+   * requiresConfirmation has NO default value — the calling code must
+   * explicitly pass true only after a confirmation screen shown to the user.
+   */
+  addItemsToCart(
+    branchId: string,
+    cartId: string | null,
+    items: CartItem[],
+    requiresConfirmation: true,
+  ): Promise<CartResult>;
+
+  getCart(branchId: string, cartId: string): Promise<CartResult>;
+}
