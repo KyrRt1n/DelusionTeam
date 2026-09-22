@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+
+<html lang="uk"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-high": "#dbeddf", "on-error": "#ffffff", "on-tertiary": "#ffffff", "on-error-container": "#93000a", "error-container": "#ffdad6", "inverse-on-surface": "#e3f5e8", "tertiary": "#6a3e26", "primary-fixed-dim": "#9ad3af", "error": "#ba1a1a", "on-tertiary-container": "#ffd3bf", "surface-tint": "#33694b", "secondary-fixed": "#bbeecd", "secondary-fixed-dim": "#9fd2b2", "surface-variant": "#d5e7da", "on-tertiary-fixed": "#331201", "surface-container": "#e1f2e5", "on-primary-fixed-variant": "#185035", "outline-variant": "#c0c9c0", "on-tertiary-fixed-variant": "#673c24", "background": "#ecfef0", "inverse-surface": "#25342b", "tertiary-fixed": "#ffdbcb", "primary": "#1b5337", "tertiary-fixed-dim": "#f8b899", "on-secondary-container": "#3d6c52", "on-surface-variant": "#404942", "surface-container-low": "#e6f8ea", "on-primary-fixed": "#002111", "surface-dim": "#cdded1", "on-surface": "#101f16", "secondary-container": "#b8ebca", "tertiary-container": "#86553c", "surface-bright": "#ecfef0", "surface": "#ecfef0", "inverse-primary": "#9ad3af", "on-secondary": "#ffffff", "surface-container-lowest": "#ffffff", "primary-fixed": "#b5f0ca", "primary-container": "#356b4d", "outline": "#717972", "surface-container-highest": "#d5e7da", "on-background": "#101f16", "on-secondary-fixed-variant": "#204f37", "secondary": "#39684e", "on-primary": "#ffffff", "on-primary-container": "#afe9c3", "on-secondary-fixed": "#002112" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-xs": "0.25rem", "space-xl": "2.5rem", "gutter": "1.5rem", "space-lg": "1.5rem", "margin-mobile": "1rem", "space-md": "1rem", "margin": "2rem", "gutter-mobile": "0.75rem" }, "fontFamily": { "headline-lg": [ "Manrope" ], "body-md": [ "Inter" ], "body-lg-bold": [ "Inter" ], "body-md-bold": [ "Inter" ], "headline-sm": [ "Manrope" ], "headline-md": [ "Manrope" ], "label-md": [ "Inter" ], "body-lg": [ "Inter" ], "display-lg": [ "Manrope" ], "label-sm": [ "Inter" ], "display-lg-mobile": [ "Manrope" ] }, "fontSize": { "headline-lg": [ "28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" } ], "body-md": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "body-lg-bold": [ "16px", { "lineHeight": "24px", "fontWeight": "600" } ], "body-md-bold": [ "14px", { "lineHeight": "20px", "fontWeight": "600" } ], "headline-sm": [ "18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "600" } ], "headline-md": [ "22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "label-md": [ "13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" } ], "body-lg": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "display-lg": [ "40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" } ], "display-lg-mobile": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-background font-body-md text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-[72px] max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md flex-shrink-0"><img alt="Cooksi minimal modern organic logo wordmark. Stylized minimalist warm green bowl with a tiny sprouting mint leaf or spoon silhouette combined with friendly rounded lowercase typography 'cooksi'. Clean, warm, minimalist flat vector icon in #356B4D on transparent background.. Design context: - Primary color: #356b4d
+- Font: manrope
+- Mode: light
+- Roundness: rounded-md
+. The logo should be visually consistent with these brand tokens." class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1Xz_8qSjPSAkPo3RKT3tLntCckBPBbWcw26HsgsnM5xpsVPO4oi7QZrSLu9fWMKsfIwI36aoJCxjQnEVThhfFSM0leuTtR31C-vGrlYDKT8Jc0BQUubizAyGs6G6zY6Wp5y1j9sJGgzbePwgWSHnY0oTFqB0HbMwITxwwvxYtpeccvKEOaTK0e_zBtj9sUF-2e5KHZSMw8P2hM_v0UmOPkHPF6R-2zYHzy-mkd3oadmCq8RqjLHYNi4pwU"/><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold leading-none">cooksi</span><span class="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider">AI</span></div><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight mt-0.5">Розумні плани вечері</span></div></div><nav class="hidden lg:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-xl" data-active-classes="bg-primary-container text-on-primary font-body-md-bold rounded-xl shadow-[0_2px_8px_-2px_rgba(38,53,44,0.08)]"><a aria-current="page" class="px-space-md py-space-sm transition-all bg-primary-container text-on-primary font-body-md-bold rounded-xl shadow-[0_2px_8px_-2px_rgba(38,53,44,0.08)]" data-path="create-plan" href="#">Створити план</a><a class="px-space-md py-space-sm font-body-md text-body-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all rounded-lg" data-path="my-plans" href="#">Мої плани</a><a class="px-space-md py-space-sm font-body-md text-body-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all rounded-lg" data-path="pantry" href="#">Комора</a><a class="px-space-md py-space-sm font-body-md text-body-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all rounded-lg" data-path="history" href="#">Історія</a></nav><div class="flex items-center gap-space-md flex-shrink-0"><div class="hidden sm:flex items-center gap-2 px-space-sm py-1.5 rounded-full bg-surface-container border border-surface-container-high"><span class="flex h-2.5 w-2.5 relative flex-shrink-0"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span></span><div class="flex flex-col text-left"><span class="font-label-sm text-label-sm text-primary font-semibold leading-tight">Silpo MCP • Онлайн</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-none text-[10px]">вул. В. Васильківська</span></div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_2px_6px_rgba(27,83,55,0.2)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-[72px] bg-background min-h-screen"><div class="max-w-7xl mx-auto px-margin py-space-lg"><div class="flex flex-col w-full">
+<!-- Interactive Step Bar & Header Meta -->
+<section class="w-full mb-space-lg">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm pb-space-md">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider font-semibold">Крок 3 з 4</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">• Персоналізація меню</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-primary font-bold">Налаштування дієтичного профілю</div>
+</div>
+<!-- Micro Step Pills -->
+<div class="flex items-center gap-space-xs p-1.5 bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-1.5 px-3 py-1 bg-surface-container rounded-lg text-primary">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-sm text-label-sm font-semibold">1. Магазин</span>
+</div>
+<div class="w-3 h-[2px] bg-outline-variant/40 rounded-full"></div>
+<div class="flex items-center gap-1.5 px-3 py-1 bg-surface-container rounded-lg text-primary">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-sm text-label-sm font-semibold">2. Кухня</span>
+</div>
+<div class="w-3 h-[2px] bg-outline-variant/40 rounded-full"></div>
+<div class="flex items-center gap-1.5 px-3 py-1 bg-primary text-on-primary rounded-lg shadow-sm">
+<span class="flex h-1.5 w-1.5 rounded-full bg-primary-fixed"></span>
+<span class="font-label-sm text-label-sm font-semibold">3. Цілі</span>
+</div>
+<div class="w-3 h-[2px] bg-outline-variant/40 rounded-full"></div>
+<div class="flex items-center gap-1.5 px-3 py-1 text-on-surface-variant opacity-60">
+<span class="font-label-sm text-label-sm">4. Перевірка</span>
+</div>
+</div>
+</div>
+<!-- Progress Indicator Bar -->
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full transition-all duration-700 ease-out" style="width: 75%;"></div>
+</div>
+</section>
+<!-- Main 12-Column Responsive Workspace Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column: Form & Configuration (7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Section Header -->
+<div class="flex flex-col gap-1">
+<h1 class="font-display-lg text-display-lg text-on-surface font-extrabold tracking-tight">Ціль та харчові обмеження</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Налаштуйте пріоритет поживних речовин та вкажіть алергени для формування персонального безпечного плану вечерь.</p>
+</div>
+<!-- Section 1: Quick Demo Profile Card -->
+<div class="p-space-lg rounded-xl bg-surface-container-low transition-all">
+<div class="flex items-start justify-between gap-space-sm mb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">badge</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Швидкий demo-профіль</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-semibold">Активно</span>
+</div>
+<p class="font-body-md-bold text-body-md-bold text-primary mt-0.5">Студент, 25 років, 180 см, 73 кг • Помірна активність (~7 500 кроків / день)</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-1">
+<input checked="" class="sr-only peer" id="demo-profile-toggle" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-high/60 flex items-start gap-2.5 mb-space-sm">
+<span class="material-symbols-outlined text-primary text-[18px] flex-shrink-0 mt-0.5">info</span>
+<p class="font-body-md text-body-md text-on-surface-variant text-[13px] leading-relaxed">
+            Demo-профіль допомагає швидко розрахувати ситні порції та норми мікроелементів без тривалого анкетування. Не є медичною порадою.
+          </p>
+</div>
+<button class="flex items-center gap-1.5 font-label-md text-label-md text-primary font-semibold hover:text-primary-container transition-colors group" id="toggle-custom-params" type="button">
+<span>Власні параметри (Вік, зріст, поточна вага, активність)</span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:translate-y-0.5" id="chevron-icon">expand_more</span>
+</button>
+<!-- Collapsible Custom Param Fields -->
+<div class="hidden mt-space-md pt-space-md grid grid-cols-2 sm:grid-cols-4 gap-space-sm bg-surface-container p-4 rounded-xl" id="custom-params-content">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Вік (років)</span>
+<input class="h-10 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/40" type="number" value="25"/>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Зріст (см)</span>
+<input class="h-10 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/40" type="number" value="180"/>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Вага (кг)</span>
+<input class="h-10 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/40" type="number" value="73"/>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Активність</span>
+<select class="h-10 px-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-primary/40">
+<option>Помірна (~7.5 тис)</option>
+<option>Низька (&lt;5 тис)</option>
+<option>Висока (спорт щодня)</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Section 2: Dietary Goal (Segmented Bar) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-headline-sm text-headline-sm text-on-surface font-bold">Основна ціль раціону</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Розрахунок КБЖВ Сільпо</span>
+</div>
+<div aria-label="Основна ціль" class="grid grid-cols-3 p-1.5 bg-surface-container rounded-xl gap-1.5" role="radiogroup">
+<button class="diet-goal-btn py-3 px-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-all flex flex-col items-center justify-center gap-1" data-goal="deficit" type="button">
+<span class="material-symbols-outlined text-[20px]">trending_down</span>
+<span>Схуднення</span>
+</button>
+<button class="diet-goal-btn py-3 px-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-all flex flex-col items-center justify-center gap-1" data-goal="maintain" type="button">
+<span class="material-symbols-outlined text-[20px]">balance</span>
+<span>Підтримання</span>
+</button>
+<button class="diet-goal-btn py-3 px-space-sm rounded-lg font-body-md-bold text-body-md-bold bg-primary-container text-on-primary shadow-sm transition-all flex flex-col items-center justify-center gap-1 active-goal" data-goal="hypertrophy" type="button">
+<span class="material-symbols-outlined text-[20px]">fitness_center</span>
+<span>Набір маси</span>
+</button>
+</div>
+</div>
+<!-- Section 3: Meal Priority Chips -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-headline-sm text-headline-sm text-on-surface font-bold">Пріоритет страв на тиждень</label>
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="priority-chip h-10 px-4 rounded-full bg-primary text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+<span>Більше білка</span>
+</button>
+<button class="priority-chip h-10 px-4 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-body-md text-body-md flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">savings</span>
+<span>Економія бюджету</span>
+</button>
+<button class="priority-chip h-10 px-4 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-body-md text-body-md flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">eco</span>
+<span>Збалансовано</span>
+</button>
+</div>
+</div>
+<!-- Section 4: Allergies & Intolerances (Strict Filter Grid) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-baseline justify-between">
+<label class="font-headline-sm text-headline-sm text-on-surface font-bold flex items-center gap-2">
+<span>Алергени та непереносимості</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold">Суворий фільтр</span>
+</label>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Ці позиції будуть назавжди виключені з рецептів Silpo MCP та замінені на безпечні перевірені альтернативи.</p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm mt-1">
+<!-- Peanut Allergen (Active Trigger) -->
+<div class="p-space-md rounded-xl bg-error-container text-on-error-container flex items-center justify-between cursor-pointer transition-all hover:shadow-sm" onclick="toggleAllergy(this)">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-on-error flex items-center justify-center text-error flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]">block</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-lg-bold text-body-lg-bold font-bold text-error">Арахіс</span>
+<span class="px-1.5 py-0.5 rounded-md bg-error text-on-error font-label-sm text-label-sm text-[10px]">КРИТИЧНО</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-error-container opacity-90">Виявлено алергію • Блокада рецептів</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-md bg-error flex items-center justify-center text-on-error">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Lactose (Inactive) -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-all" onclick="toggleAllergy(this)">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">water_drop</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-lg-bold text-body-lg-bold">Лактоза</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Молоко, вершки, сири</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-md bg-surface-container-high flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Gluten (Inactive) -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-all" onclick="toggleAllergy(this)">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">bakery_dining</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-lg-bold text-body-lg-bold">Глютен</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Пшениця, жито, ячмінь</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-md bg-surface-container-high flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+<!-- Seafood (Inactive) -->
+<div class="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-all" onclick="toggleAllergy(this)">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">set_meal</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-lg-bold text-body-lg-bold">Морепродукти</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Креветки, мідії, риба</span>
+</div>
+</div>
+<div class="w-6 h-6 rounded-md bg-surface-container-high flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Section 5: Exclude Ingredients (Personal Tastes) -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-headline-sm text-headline-sm text-on-surface font-bold">Виключити продукти (Особисті смаки)</label>
+<p class="font-body-md text-body-md text-on-surface-variant">Продукти, які ви просто не любите готувати чи їсти на вечерю.</p>
+<div class="flex flex-wrap items-center gap-2 pt-1" id="disliked-tags-wrapper">
+<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-body-md-bold text-body-md-bold group">
+<span class="material-symbols-outlined text-[18px] text-tertiary">nutrition</span>
+<span>Гриби</span>
+<button class="ml-1 text-on-surface-variant hover:text-error transition-colors p-0.5" onclick="this.parentElement.remove()" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-body-md-bold text-body-md-bold transition-all" id="add-product-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Додати продукт</span>
+</button>
+</div>
+</div>
+<!-- Section 6: Additional Wish Note -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-headline-sm text-headline-sm text-on-surface font-bold" for="diet-prompt-note">Додаткове побажання для AI</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="char-counter">43 / 280</span>
+</div>
+<div class="relative">
+<textarea class="w-full p-space-md rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none shadow-sm placeholder:text-outline" id="diet-prompt-note" maxlength="280" placeholder="Вкажіть побажання (наприклад: мінімум миття посуду, страви в одній сковороді...)" rows="3">Проста домашня їжа, ситно після навчання</textarea>
+<div class="absolute bottom-2.5 right-3 text-secondary flex items-center gap-1 pointer-events-none opacity-80">
+<span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+<span class="font-label-sm text-label-sm">Cooksi AI Prompt</span>
+</div>
+</div>
+</div>
+<!-- Bottom Step Navigation CTA -->
+<div class="flex items-center justify-between pt-space-md mb-space-lg">
+<button class="h-12 px-space-lg rounded-xl bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-body-md-bold text-body-md-bold flex items-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+<span>Назад</span>
+</button>
+<button class="h-12 px-space-xl rounded-xl bg-primary text-on-primary hover:bg-primary-container font-body-md-bold text-body-md-bold flex items-center gap-2 shadow-md hover:shadow-lg transition-all transform active:scale-95" type="button">
+<span>Перевірити налаштування</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Right Column: Sticky Safety, Nutrition & Silpo Sync Preview (5 cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-md lg:sticky lg:top-[96px]">
+<!-- Visual Card: Safety & Allergen Filter Status -->
+<div class="p-space-lg rounded-2xl bg-surface-container-lowest shadow-md flex flex-col gap-space-md relative overflow-hidden">
+<div class="absolute -right-8 -bottom-8 w-44 h-44 rounded-full bg-secondary-container/40 pointer-events-none blur-2xl"></div>
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm flex-shrink-0">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Гарантія безпеки</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Silpo MCP</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant">Багаторівневий протокол виключення</p>
+</div>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-error text-[20px]">shield_with_heart</span>
+<span class="font-body-md-bold text-body-md-bold">Арахіс та гриби на 100% заблоковано</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant text-[13px] leading-relaxed">
+            Пошуковий двигун виключає не лише цільні горіхи та гриби, а й соуси, пасти та напівфабрикати з потенційними слідами виробництва.
+          </p>
+</div>
+<!-- Meal Lifestyle Recommendation Visual -->
+<div class="p-space-md rounded-xl bg-surface-container flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container text-on-tertiary-container flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">schedule</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-lg-bold text-body-lg-bold text-on-surface">Ситість та енергія</span>
+<p class="font-body-md text-body-md text-on-surface-variant text-[13px] leading-relaxed mt-1">
+              Підбір страв враховує графік пар та запропонує швидкі ситні перекуси та вечері до 15 хвилин активного приготування.
+            </p>
+</div>
+</div>
+<!-- Macro Targets Widget -->
+<div class="flex flex-col gap-space-sm pt-2">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold text-[16px]">Цільовий профіль порції:</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Набір маси</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Protein Metric -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Цільовий білок</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-headline-lg text-headline-lg text-primary font-extrabold tracking-tight">40-45</span>
+<span class="font-body-md text-body-md text-primary font-semibold">г / порція</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full mt-2 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 82%;"></div>
+</div>
+</div>
+<!-- Calories Metric -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Калорійність вечері</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-headline-lg text-headline-lg text-tertiary font-extrabold tracking-tight">550-650</span>
+<span class="font-body-md text-body-md text-tertiary font-semibold">ккал</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full mt-2 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 70%;"></div>
+</div>
+</div>
+</div>
+<!-- Silpo Verified Source Notice -->
+<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-container-high/60 mt-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">store</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Джерело даних: каталог товарів «Сільпо»</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold">100% наявність</span>
+</div>
+</div>
+</div>
+<!-- Mini Visual Inspiration Tile -->
+<div class="rounded-2xl overflow-hidden bg-surface-container-lowest shadow-sm flex flex-col">
+<div class="relative h-32 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Warm high-protein balanced student dinner bowl with roasted chicken breast, quinoa, steamed broccoli florets and avocado slices in a natural rustic ceramic bowl on a sunlit wooden kitchen table with fresh herbs. Warm daylight editorial style with gentle greens and oat tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEBttTRlFr8ECF-zNh1Pi9EyKZi49yMT1nHb7fYh_KZnETpYCq-Fn0w-43S5-gh5frdes48T94FlMJLPliQuJQhmVklo28tFOlNPoBF9_I6IhTGiJptdetUjN78F6K_bVi4mwG3SNySJ8wZDJ0qGksRQGJmrdi_aw3eeGEjvG4dnoYVUHAFA8Mwoud95z7R6YwUTnYp32CfK2KvXjuaKEWlxZWxPoKXrj8ZKpumV_i70cYeKsHS6lYVA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-transparent to-transparent"></div>
+<div class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-surface-container-lowest/90 backdrop-blur-sm text-primary font-label-sm text-label-sm font-semibold">
+            Приклад адаптованої вечері
+          </div>
+</div>
+<div class="p-4 pt-1 flex items-center justify-between">
+<div>
+<div class="font-body-md-bold text-body-md-bold text-on-surface">Боул з куркою су-від та кіноа</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Час: 18 хв • Білок: 42 г • Без арахісу</div>
+</div>
+<span class="font-body-lg-bold text-body-lg-bold text-primary font-bold">~148 ₴</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Interactive Collapsible custom parameters
+  const toggleBtn = document.getElementById('toggle-custom-params');
+  const paramsContent = document.getElementById('custom-params-content');
+  const chevronIcon = document.getElementById('chevron-icon');
+
+  if (toggleBtn && paramsContent) {
+    toggleBtn.addEventListener('click', () => {
+      paramsContent.classList.toggle('hidden');
+      if (paramsContent.classList.contains('hidden')) {
+        chevronIcon.textContent = 'expand_more';
+      } else {
+        chevronIcon.textContent = 'expand_less';
+      }
+    });
+  }
+
+  // Segmented Goal Radio Switcher
+  const goalButtons = document.querySelectorAll('.diet-goal-btn');
+  goalButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      goalButtons.forEach(b => {
+        b.className = 'diet-goal-btn py-3 px-space-sm rounded-lg font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-all flex flex-col items-center justify-center gap-1';
+      });
+      btn.className = 'diet-goal-btn py-3 px-space-sm rounded-lg font-body-md-bold text-body-md-bold bg-primary-container text-on-primary shadow-sm transition-all flex flex-col items-center justify-center gap-1 active-goal';
+    });
+  });
+
+  // Allergy Card Toggle Behavior
+  function toggleAllergy(card) {
+    const isErrorState = card.classList.contains('bg-error-container');
+    const checkIcon = card.querySelector('.material-symbols-outlined:last-child');
+    const checkContainer = card.querySelector('div:last-child');
+
+    if (isErrorState) {
+      card.className = 'p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-all';
+      if (checkContainer) {
+        checkContainer.className = 'w-6 h-6 rounded-md bg-surface-container-high flex items-center justify-center text-transparent';
+      }
+    } else {
+      card.className = 'p-space-md rounded-xl bg-error-container text-on-error-container flex items-center justify-between cursor-pointer transition-all hover:shadow-sm';
+      if (checkContainer) {
+        checkContainer.className = 'w-6 h-6 rounded-md bg-error flex items-center justify-center text-on-error';
+      }
+    }
+  }
+
+  // Priority Chips Single/Multi Select
+  const chips = document.querySelectorAll('.priority-chip');
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const isSelected = chip.classList.contains('bg-primary');
+      if (isSelected) {
+        chip.className = 'priority-chip h-10 px-4 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-body-md text-body-md flex items-center gap-1.5 transition-all';
+        const icon = chip.querySelector('.material-symbols-outlined');
+        if (icon && icon.textContent === 'check') {
+          icon.textContent = 'add';
+        }
+      } else {
+        chip.className = 'priority-chip h-10 px-4 rounded-full bg-primary text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 shadow-sm transition-all';
+        const icon = chip.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = 'check';
+        }
+      }
+    });
+  });
+
+  // Add Dynamic Ingredient Exclusion
+  const addProductBtn = document.getElementById('add-product-btn');
+  const tagWrapper = document.getElementById('disliked-tags-wrapper');
+
+  if (addProductBtn && tagWrapper) {
+    addProductBtn.addEventListener('click', () => {
+      const product = prompt('Введіть назву продукту для виключення (наприклад: Кінза, Броколі):', 'Кінза');
+      if (product && product.trim()) {
+        const newTag = document.createElement('div');
+        newTag.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-body-md-bold text-body-md-bold group';
+        newTag.innerHTML = `
+          <span class="material-symbols-outlined text-[18px] text-tertiary">nutrition</span>
+          <span>${product.trim()}</span>
+          <button type="button" class="ml-1 text-on-surface-variant hover:text-error transition-colors p-0.5" onclick="this.parentElement.remove()">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        `;
+        tagWrapper.insertBefore(newTag, addProductBtn);
+      }
+    });
+  }
+
+  // Textarea Live Character Counter
+  const textarea = document.getElementById('diet-prompt-note');
+  const counter = document.getElementById('char-counter');
+  if (textarea && counter) {
+    textarea.addEventListener('input', () => {
+      counter.textContent = `${textarea.value.length} / 280`;
+    });
+  }
+</script></div></main><footer class="w-full bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)] py-space-xl mt-space-xl"><div class="max-w-7xl mx-auto px-margin flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm text-primary font-bold">cooksi</span><span class="font-body-md text-body-md text-on-surface-variant">— спокійне та турботливе щоденне планування їжі</span></div><div class="flex items-center gap-space-lg"><span class="font-label-md text-label-md text-on-surface-variant">Синхронізація з каталогом та цінами Сільпо</span><span class="font-label-sm text-label-sm text-on-surface-variant">© 2025 Cooksi. Всі права захищено.</span></div></div></footer></body></html>
