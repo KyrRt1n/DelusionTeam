@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-11 (start of Sprint 1 / Week 1 per `docs/04-roadmap-10-weeks.md`).
+Last updated: 2026-09-23 (clickable onboarding demo flow completed in feature branch).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **repository initialization** — workspace structure,
-base configs (TypeScript, ESLint, Prettier, Vitest), empty modules
-per the map from `docs/ARCHITECTURE.md` section 5, with no business logic inside them.
+Active subtask right now: **choose the next queued Week 1 task**. The frontend-only
+onboarding walkthrough is complete in `feature/frontend-demo-flow`; it remains a
+presentation prototype and does not claim a real catalog or AI integration.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -49,13 +49,7 @@ not finished by the time [prisma-schema-draft] starts, it's fine to begin the sc
 draft from `docs/02-architecture-and-mvp.md` data, but the field that depends on the MCP
 response shape should be marked as provisional and refined once [mcp-spike] is done.
 
-1. **[repo-init]** Create npm workspaces (`frontend`, `backend`), a root
-   `package.json` with the scripts from `AGENTS.md` section 4 (`dev`, `lint`, `typecheck`,
-   `test`, `verify`), base `tsconfig.json` (strict) for both workspaces.
-   - Acceptance: `npm install && npm run typecheck --workspaces --if-present`
-     passes without errors on the empty module stubs.
-
-2. **[docker-skeleton]** Add `docker-compose.yml` with `frontend`,
+1. **[docker-skeleton]** Add `docker-compose.yml` with `frontend`,
    `backend`, `postgres` services; `.env.example` with the variables `DATABASE_URL`,
    `CATALOG_PROVIDER=mock`, `LLM_API_KEY`, `LLM_BASE_URL`, `MCP_SERVER_URL`,
    `MCP_OAUTH_CLIENT_ID`.
@@ -64,7 +58,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      configuration per `AGENTS.md` item 1.2 — confirmed by the human within
      Week 1.
 
-3. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
+2. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
    Streamable HTTP, complete OAuth 2.1 + PKCE (test/sandbox credentials), call
    `tools/list`, call one read-only tool (e.g. a store-branch search) and
    log (without secrets) the raw shape of the response for comparison against the schema in
@@ -74,14 +68,14 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      the exact reason for failure (401/domain unreachable/other error) no later than the end
      of Week 1.
 
-4. **[prisma-schema-draft]** Create a first draft of `backend/prisma/schema.prisma`
+3. **[prisma-schema-draft]** Create a first draft of `backend/prisma/schema.prisma`
    based on the data model from `docs/02-architecture-and-mvp.md` section 6 (`User`,
    `UserPreferences`, `StoreSelection`, `MealPlan`, `Meal`, `Ingredient`,
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
 
-5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
+4. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
    "date last reviewed" field for each risk), so that it gets updated over the course of
    sprints instead of staying only in the original project documentation.
@@ -98,6 +92,20 @@ unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
 using `MockCatalogAdapter` as the primary path for this week's demo, without
 stopping the rest of the task queue.)_
 
+### [BLOCKER] ESLint is not declared in repository dependencies
+- Discovered: 2026-09-22, task ui-design-brief
+- Symptom: `npm run verify` stops during lint because both workspace scripts call an `eslint` executable that is absent from every `package.json`.
+- Already checked: `npm install` completed on 2026-09-23 and frontend typecheck, test, and production build pass; rerunning the repository-level `verify` command still returns `sh: eslint: command not found` for both workspaces.
+- Proposed fallback: keep using the passing targeted checks for the current screen; add and configure ESLint as a separate dependency/tooling task after explicit human permission, then rerun `npm run verify`.
+- Who decides: Platform/QA owner and repository owner.
+
+### [BLOCKER] Dependency audit findings after clean install
+- Discovered: 2026-09-23, task frontend-visual-foundation
+- Symptom: `npm install` reports 9 dependency vulnerabilities (5 moderate, 3 high, 1 critical).
+- Already checked: installation completed successfully; no automatic or forced audit fix was run because it may introduce breaking upgrades.
+- Proposed fallback: create a separate dependency-audit task, inspect direct/transitive sources, and apply reviewed non-breaking upgrades only.
+- Who decides: Platform/QA owner and repository owner.
+
 Blocker entry format:
 
 ```
@@ -112,6 +120,27 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-demo-flow — connected onboarding and demo results
+- Date: 2026-09-23
+- What was done: Added a stateful six-screen walkthrough covering store selection, kitchen/budget, goals/restrictions, review, understandable demo planning, and two deterministic meal results. Selections survive back/edit navigation; catalog, price, availability, and nutrition examples are explicitly marked as demo data.
+- Verified by: manually completed the full sequence in the browser and reviewed responsive layouts; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (8/8), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and stops only at the known missing-ESLint blocker.
+- Files affected: `frontend/src/App.tsx`, `frontend/src/DemoFlow.tsx`, `frontend/src/index.css`, `frontend/src/App.test.tsx`, `SCRATCHPAD.md`, and the two referenced Stitch food images.
+- Next step: connect the demo flow to real routes/API contracts only after the corresponding backend/catalog tasks are ready.
+
+### [DONE] frontend-visual-foundation — responsive Cooksi welcome screen
+- Date: 2026-09-23
+- What was done: Replaced the frontend placeholder with the approved mint/cream responsive welcome screen, shared visual tokens, semantic navigation and controls, local food imagery, accessible focus/reduced-motion behavior, and truthful demo-catalog wording. Added a regression test that rejects unsupported live MCP/token claims.
+- Verified by: desktop and 390 × 844 mobile browser review; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (1/1), and `npm run build --workspace=frontend` pass. `npm run verify` was also attempted and is blocked only by the missing ESLint dependency recorded above.
+- Files affected: `frontend/src/App.tsx`, `frontend/src/index.css`, `frontend/src/App.test.tsx`, `frontend/src/vite-env.d.ts`, `SCRATCHPAD.md`.
+- Next step: implement the onboarding/store-selection screen as a separate small frontend task after the lint-tooling decision.
+
+### [DONE] ui-design-brief — Google Stitch visual specification
+- Date: 2026-09-22
+- What was done: Created a paste-ready responsive design brief covering the Cooksi design system, pastel mint/beige palette, Ukrainian UI copy, eleven core screens, system states, accessibility, and the safe cart confirmation flow.
+- Verified by: manual structure/content review; `npm run verify` was attempted but lint could not start because local ESLint dependencies are unavailable.
+- Files affected: `docs/07-ui-design-brief-google-stitch.md`, `SCRATCHPAD.md`.
+- Next step: generate the prototype in Google Stitch and return the Figma/code/screens export for frontend implementation.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14
