@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MealPlanStatus {
+  DRAFT_GENERATING
+  DRAFT_READY
+  VALIDATING
+  MATCHING_PRODUCTS
+  READY
+  OVER_BUDGET
+  CART_CONFIRMED
+  FAILED
+}
+
+enum NutritionSource {
+  PRODUCT
+  REFERENCE_ESTIMATE
+  UNKNOWN
+}
+
+enum Unit {
+  G
+  KG
+  ML
+  L
+  PCS
+}
+
+model User {
+  id              String            @id @default(uuid()) @db.Uuid
+  displayName     String
+  createdAt       DateTime          @default(now())
+  preferences     UserPreferences?
+  storeSelections StoreSelection[]
+  mealPlans       MealPlan[]
+}
+
+model UserPreferences {
+  userId          String   @id @db.Uuid
+  appliances     String[]
+  goals           String[]
+  allergens       String[]
+  exclusions      String[]
+  defaultBudget   Decimal  @db.Decimal(10, 2)
+  dailyCalories   Int?
+  portionScale    Decimal? @db.Decimal(4, 2)
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StoreSelection {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  provider       String
+  branchId       String
+  label          String
+  cityOrDistrict String
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@unique([userId, provider, branchId])
+}
+
+model MealPlan {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @db.Uuid
+  status     MealPlanStatus
+  budget     Decimal        @db.Decimal(10, 2)
+  servings   Int
+  goal       String
+  totalPrice Decimal?       @db.Decimal(10, 2)
+  createdAt  DateTime       @default(now())
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meals      Meal[]
+  aiRuns     AiRun[]
+
+  @@index([userId, createdAt])
+}
+
+model Meal {
+  id              String       @id @default(uuid()) @db.Uuid
+  mealPlanId      String       @db.Uuid
+  title           String
+  instructions    Json
+  minutes         Int
+  kcalEstimate    Decimal?     @db.Decimal(10, 2)
+  proteinEstimate Decimal?     @db.Decimal(10, 2)
+  mealPlan        MealPlan     @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  ingredients     Ingredient[]
+
+  @@index([mealPlanId])
+}
+
+model Ingredient {
+  id            String        @id @default(uuid()) @db.Uuid
+  mealId        String        @db.Uuid
+  canonicalName String
+  amount        Decimal       @db.Decimal(12, 3)
+  unit          Unit
+  optional      Boolean       @default(false)
+  meal          Meal          @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  productMatch  ProductMatch?
+
+  @@index([mealId])
+}
+
+model ProductMatch {
+  id                String          @id @default(uuid()) @db.Uuid
+  ingredientId      String          @unique @db.Uuid
+  providerProductId String
+  name              String
+  packageSize       Decimal         @db.Decimal(12, 3)
+  packageUnit       Unit
+  quantity          Int
+  price             Decimal         @db.Decimal(10, 2)
+  nutritionJson     Json?
+  nutritionSource   NutritionSource
+  checkedAt         DateTime
+  ingredient        Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@index([providerProductId])
+}
+
+model AiRun {
+  id               String   @id @default(uuid()) @db.Uuid
+  mealPlanId       String   @db.Uuid
+  model            String
+  promptVersion    String
+  latencyMs        Int
+  outcome          String
+  validationErrors Json?
+  createdAt        DateTime @default(now())
+  mealPlan         MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+
+  @@index([mealPlanId])
+}

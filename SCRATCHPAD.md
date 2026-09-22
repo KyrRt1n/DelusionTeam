@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-11 (start of Sprint 1 / Week 1 per `docs/04-roadmap-10-weeks.md`).
+Last updated: 2026-09-23 (Prisma schema draft created; full verification pending).
 
 ---
 
@@ -74,12 +74,14 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      the exact reason for failure (401/domain unreachable/other error) no later than the end
      of Week 1.
 
-4. **[prisma-schema-draft]** Create a first draft of `backend/prisma/schema.prisma`
+4. **[prisma-schema-draft | in progress]** Create a first draft of `backend/prisma/schema.prisma`
    based on the data model from `docs/02-architecture-and-mvp.md` section 6 (`User`,
    `UserPreferences`, `StoreSelection`, `MealPlan`, `Meal`, `Ingredient`,
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
+   - Interim status: Draft created; Prisma validation, lint, and workspace typecheck pass.
+     `npm run verify` is blocked only by the repository's empty test suites.
 
 5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
@@ -91,6 +93,18 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 ---
 
 ## Known Blockers
+
+### [BLOCKER] Repository verification baseline is incomplete
+- Discovered: 2026-09-23, task prisma-schema-draft
+- Symptom: `npm run verify` reaches Vitest, but frontend, backend, and adapter contract test
+  commands fail because no test files exist.
+- Already checked: npm 11.19.1 runs from `C:\Program Files\nodejs`; ESLint dependencies and
+  configuration were added with human permission; Prisma validation, lint, and frontend/backend
+  TypeScript checks pass. Frontend Vitest was also rerun outside the restricted sandbox and
+  confirmed the same missing-test-files cause.
+- Proposed fallback: add a small set of real baseline tests in a separately authorized setup
+  task; do not disable tests or treat an empty suite as success.
+- Who decides: Artem (Database owner).
 
 _(empty at the start of Sprint 1 — the first entry will appear as a result of the
 [mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
