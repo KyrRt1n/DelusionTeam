@@ -25,6 +25,13 @@ describe("App routes", () => {
     expect(html).not.toContain("Токен:");
   });
 
+  it("links both welcome-screen actions to real pages", () => {
+    const html = renderRoute(routes.home);
+
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.store}"[^>]*>Підібрати страви`));
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.plans}"[^>]*>Переглянути останні плани</a>`));
+  });
+
   it.each([
     [routes.store, "Де будемо купувати продукти?"],
     [routes.conditions, "Ваші умови на сьогодні"],

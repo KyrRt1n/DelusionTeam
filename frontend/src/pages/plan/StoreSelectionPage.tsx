@@ -1,3 +1,5 @@
+import { useMemo, useState } from "react";
+
 import { FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { routes } from "../../app/routes.js";
 import { stores } from "../../features/mealPlan/demoData.js";
@@ -6,6 +8,14 @@ import type { StoreId } from "../../features/mealPlan/types.js";
 
 export default function StoreSelectionPage() {
   const { form, updateForm } = useMealPlan();
+  const [query, setQuery] = useState("");
+  const visibleStores = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("uk");
+
+    return (Object.entries(stores) as [StoreId, (typeof stores)[StoreId]][]).filter(([, store]) => (
+      !normalizedQuery || `${store.name} ${store.meta}`.toLocaleLowerCase("uk").includes(normalizedQuery)
+    ));
+  }, [query]);
 
   return (
     <main className="flow-page" id="top">
@@ -19,11 +29,11 @@ export default function StoreSelectionPage() {
 
         <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність нижче не є актуальними даними магазину.</span></div>
         <label className="field-label" htmlFor="store-search">Район або адреса</label>
-        <input className="text-input" id="store-search" placeholder="Наприклад, Голосіївський район" />
+        <input className="text-input" id="store-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Наприклад, Голосіївський район" />
         <p className="field-help">Точна адреса не зберігається за замовчуванням.</p>
 
         <div className="store-list" role="radiogroup" aria-label="Демонстраційні магазини">
-          {(Object.entries(stores) as [StoreId, (typeof stores)[StoreId]][]).map(([id, store]) => (
+          {visibleStores.map(([id, store]) => (
             <button className={`store-card${form.storeId === id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={form.storeId === id} onClick={() => updateForm("storeId", id)} key={id}>
               <span className="store-pin" aria-hidden="true">⌖</span>
               <span><strong>{store.name}</strong><small>{store.meta}</small><em>Демо-дані</em></span>
@@ -31,6 +41,11 @@ export default function StoreSelectionPage() {
             </button>
           ))}
         </div>
+        {visibleStores.length === 0 && (
+          <div className="info-callout" role="status">
+            У demo-каталозі немає магазинів за цим запитом. <button className="text-button" type="button" onClick={() => setQuery("")}>Показати всі</button>
+          </div>
+        )}
 
         <FlowActions backTo={routes.home} nextTo={routes.conditions} nextLabel="Далі: умови" />
       </section>

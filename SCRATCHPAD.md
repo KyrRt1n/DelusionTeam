@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (secondary Stitch screens implemented and connected).
+Last updated: 2026-09-24 (frontend navigation and validation audit started).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **choose the next queued Week 1 task**. The approved primary
-and secondary Stitch screens are represented by connected frontend routes with responsive
-navigation and explicit demo-only states. No backend/catalog write behavior is implemented.
+Active subtask right now: **frontend-flow-validation**. Audit the complete demo journey,
+remove navigation dead ends, and add client-side form validation without persistence or
+backend/API integration. No backend/catalog write behavior is implemented.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -81,6 +81,15 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    sprints instead of staying only in the original project documentation.
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
+
+5. **[frontend-flow-validation | in progress]** Finish the frontend-only demo journey
+   in two small stages; do not begin persistence or mock API work.
+   - Stage A — done: audited visible actions and routes; connected the welcome/history
+     action, store search and final demo actions to real frontend destinations.
+   - Stage B — in progress: add accessible client-side validation to the onboarding, settings, and
+     personal-profile forms, including inline messages and invalid-submit focus.
+   - Acceptance: core navigation and form-invalid paths are covered by frontend tests;
+     frontend typecheck, tests, and production build pass.
 
 ---
 

@@ -39,8 +39,8 @@ export default function SuccessPage() {
 
           <aside className="success-actions">
             <div className="external-action-note"><strong>Це лише frontend-візуалізація</strong><span>Реальний статус, ідентифікатор кошика та повідомлення валідації мають прийти з backend.</span></div>
-            <button className="primary-button full-button" type="button" onClick={() => setNotice("У demo немає посилання на зовнішній кошик.")}>Відкрити demo-кошик</button>
-            <button className="secondary-button full-button" type="button" onClick={() => setNotice("Збереження плану підключимо до backend пізніше.")}>Зберегти план</button>
+            <button className="primary-button full-button" type="button" onClick={() => navigate(`${routes.cart}${isOmelette ? "?dish=omelette" : ""}`)}>Переглянути demo-кошик</button>
+            <button className="secondary-button full-button" type="button" onClick={() => navigate(routes.plans)}>Перейти до моїх планів</button>
             <button className="text-button" type="button" onClick={() => navigate(routes.store)}>Створити новий план</button>
             <button className="state-preview-button" type="button" onClick={() => { setShowPartial(!showPartial); setNotice(""); }}>{showPartial ? "Показати повний успіх" : "Показати частковий успіх"}</button>
             <p className="action-notice" aria-live="polite">{notice}</p>
