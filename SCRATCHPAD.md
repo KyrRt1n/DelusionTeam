@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-23 (clickable onboarding demo flow completed in feature branch).
+Last updated: 2026-09-23 (all core Stitch screens implemented as a frontend demo).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **choose the next queued Week 1 task**. The frontend-only
-onboarding walkthrough is complete in `feature/frontend-demo-flow`; it remains a
-presentation prototype and does not claim a real catalog or AI integration.
+Active subtask right now: **choose the next queued Week 1 task**. All eleven core
+Stitch screens are now represented in one connected frontend-only walkthrough in
+`feature/frontend-demo-flow`; no backend/catalog write behavior is implemented.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -120,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-plan-to-cart — remaining core Stitch screens
+- Date: 2026-09-23
+- What was done: Added connected dish details, product/package math, product replacement, consent-gated cart review, and full/partial success screens. Corrected the prototype arithmetic to 216.40 грн before replacement and 201.90 грн after the 14.50 грн saving; all external actions are visibly demo-only and perform no writes.
+- Verified by: completed the full results-to-success sequence in the browser, including replacement, disabled/enabled confirmation, and partial success; reviewed desktop and 390 × 844 layouts; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (13/13), and `npm run build --workspace=frontend` pass. `npm run verify` stops only at the known missing-ESLint blocker.
+- Files affected: `frontend/src/DemoFlow.tsx`, `frontend/src/DemoPlanCompletion.tsx`, `frontend/src/completion.css`, `frontend/src/App.test.tsx`, `SCRATCHPAD.md`.
+- Next step: define backend response contracts for these screens before replacing demo data with API data.
 
 ### [DONE] frontend-demo-flow — connected onboarding and demo results
 - Date: 2026-09-23
