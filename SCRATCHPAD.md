@@ -80,8 +80,18 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
-   - Interim status: Draft created; Prisma validation, lint, and workspace typecheck pass.
-     `npm run verify` is blocked only by the repository's empty test suites.
+   - Interim status: Draft aligned with the profile API contract; Prisma generation, lint,
+     workspace typecheck, and two `ProfileService` unit tests pass. Prisma/HTTP wiring is
+     deferred until a later minimal email/password auth task. Full `npm run verify` is still
+     blocked by the empty frontend and adapter contract test suites. Artem's personal history
+     is tracked in `docs/ARTEM_TODO_AND_DONE.md`; `UserPreferences.sex` is now a Prisma enum.
+   - Follow-up plan requested by the Database owner:
+     1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
+        revalidate the Prisma draft (no migration).
+     2. [done] Add the Zod profile boundary and a tested `ProfileService` independent of
+        HTTP/Prisma.
+     3. [deferred] Connect GET/PUT preferences routes to Prisma after a separate minimal
+        email/password auth task; advanced auth features remain out of scope.
 
 5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
@@ -96,12 +106,12 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ### [BLOCKER] Repository verification baseline is incomplete
 - Discovered: 2026-09-23, task prisma-schema-draft
-- Symptom: `npm run verify` reaches Vitest, but frontend, backend, and adapter contract test
-  commands fail because no test files exist.
+- Symptom: `npm run verify` reaches Vitest, but frontend and adapter contract test commands
+  fail because no test files exist.
 - Already checked: npm 11.19.1 runs from `C:\Program Files\nodejs`; ESLint dependencies and
-  configuration were added with human permission; Prisma validation, lint, and frontend/backend
-  TypeScript checks pass. Frontend Vitest was also rerun outside the restricted sandbox and
-  confirmed the same missing-test-files cause.
+  configuration were added with human permission; Prisma generation, lint, frontend/backend
+  TypeScript checks, and backend profile unit tests pass. Frontend Vitest was also rerun outside
+  the restricted sandbox and confirmed the same missing-test-files cause.
 - Proposed fallback: add a small set of real baseline tests in a separately authorized setup
   task; do not disable tests or treat an empty suite as success.
 - Who decides: Artem (Database owner).

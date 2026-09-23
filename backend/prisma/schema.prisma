@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Sex {
+  MALE        @map("male")
+  FEMALE      @map("female")
+  UNSPECIFIED @map("unspecified")
+}
+
 enum MealPlanStatus {
   DRAFT_GENERATING
   DRAFT_READY
@@ -42,16 +48,26 @@ model User {
 }
 
 model UserPreferences {
-  userId          String   @id @db.Uuid
-  appliances     String[]
-  goals           String[]
-  allergens       String[]
-  exclusions      String[]
-  defaultBudget   Decimal  @db.Decimal(10, 2)
-  dailyCalories   Int?
-  portionScale    Decimal? @db.Decimal(4, 2)
-  updatedAt       DateTime @updatedAt
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String   @id @db.Uuid
+  sex               Sex
+  ageYears          Int
+  heightCm          Decimal  @db.Decimal(5, 2)
+  weightKg          Decimal  @db.Decimal(6, 2)
+  targetWeightKg    Decimal? @db.Decimal(6, 2)
+  activityLevel     String
+  goal              String
+  manualOverride    Json?
+  isDemoProfile     Boolean  @default(true)
+  appliances       String[]
+  budgetPerDay      Decimal  @db.Decimal(10, 2)
+  budgetLevel       String?
+  servings          Int
+  maxCookingMinutes Int
+  allergens         String[]
+  exclusions        String[]
+  goalFreeText      String?
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model StoreSelection {
