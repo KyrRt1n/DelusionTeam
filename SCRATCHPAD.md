@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (frontend navigation and validation audit started).
+Last updated: 2026-09-24 (frontend navigation and validation completed).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **frontend-flow-validation**. Audit the complete demo journey,
-remove navigation dead ends, and add client-side form validation without persistence or
-backend/API integration. No backend/catalog write behavior is implemented.
+Active subtask right now: **choose the next queued Week 1 task**. The frontend demo
+journey has connected destinations and accessible client-side validation. Persistence,
+mock API work, and backend/catalog behavior have not been started.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -82,16 +82,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
-5. **[frontend-flow-validation | in progress]** Finish the frontend-only demo journey
-   in two small stages; do not begin persistence or mock API work.
-   - Stage A — done: audited visible actions and routes; connected the welcome/history
-     action, store search and final demo actions to real frontend destinations.
-   - Stage B — in progress: add accessible client-side validation in two patches.
-     B1 is done for onboarding conditions; B2 is in progress for settings and personal
-     profile. Both include inline messages and invalid-submit focus.
-   - Acceptance: core navigation and form-invalid paths are covered by frontend tests;
-     frontend typecheck, tests, and production build pass.
-
 ---
 
 ## Known Blockers
@@ -130,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-flow-validation — complete navigation and client-side validation
+- Date: 2026-09-24
+- What was done: Removed the remaining frontend navigation dead ends, made store search interactive, and connected final demo actions to existing routes. Added pure, tested validation for onboarding conditions, settings, exclusions, and personal parameters with inline alerts, contract-aligned ranges, and focus on the first invalid field; persistence and API work were intentionally not started.
+- Verified by: exercised invalid submissions for onboarding, settings, and profile in the browser, including focus and route blocking; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (29/29), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
+- Files affected: `frontend/src/App.test.tsx`, `frontend/src/components/flow/FlowNavigation.tsx`, `frontend/src/features/mealPlan/validation.*`, `frontend/src/features/preferences/validation.*`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/SettingsPage.tsx`, `frontend/src/pages/PersonalProfilePage.tsx`, `frontend/src/pages/plan/ConditionsPage.tsx`, `frontend/src/pages/plan/StoreSelectionPage.tsx`, `frontend/src/pages/plan/SecondDishPage.tsx`, `frontend/src/pages/plan/SuccessPage.tsx`, and `SCRATCHPAD.md`.
+- Next step: wait for explicit approval before starting persistence (`localStorage`) or mock API work.
 
 ### [DONE] frontend-secondary-pages — history, settings, second dish, and navigation
 - Date: 2026-09-24
