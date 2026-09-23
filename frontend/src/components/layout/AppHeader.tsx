@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
@@ -6,7 +6,13 @@ import { routes } from "../../app/routes.js";
 export default function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [notice, setNotice] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const isPlanRoute = pathname.startsWith("/plan");
+  const isPlansRoute = pathname.startsWith("/plans");
+  const isSettingsRoute = pathname.startsWith("/settings");
 
   return (
     <>
@@ -25,23 +31,45 @@ export default function AppHeader() {
         </button>
 
         <nav className="desktop-nav" aria-label="Основна навігація">
-          <Link className={`nav-link nav-button${pathname.startsWith("/plan") ? " nav-link-active" : ""}`} to={routes.store}>
+          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} to={routes.store}>
             Створити план
           </Link>
-          <button className="nav-link nav-button" type="button" onClick={() => setNotice("Збережені плани з’являться після першого підбору.")}>
+          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} to={routes.plans}>
             Мої плани
-          </button>
-          <button className="nav-link nav-button" type="button" onClick={() => setNotice("Налаштування профілю додамо після отримання макетів.")}>
+          </Link>
+          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} to={routes.settings}>
             Налаштування
-          </button>
+          </Link>
         </nav>
 
         <span className="catalog-badge">
           <span className="catalog-dot" aria-hidden="true" />
           Демо-каталог
         </span>
+        <Link className="profile-button" to={routes.profile} aria-label="Відкрити особисті параметри">25</Link>
+        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
       </header>
-      {notice && <p className="action-notice header-notice" aria-live="polite">{notice}</p>}
+
+      {menuOpen && (
+        <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
+          <aside className="mobile-drawer" aria-label="Мобільна навігація" onClick={(event) => event.stopPropagation()}>
+            <div className="drawer-profile">
+              <span className="profile-button" aria-hidden="true">25</span>
+              <span><strong>Demo-профіль</strong><small>Frontend-прототип</small></span>
+              <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
+            </div>
+            <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
+            <nav className="drawer-links" aria-label="Мобільне меню">
+              <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><span>＋</span>Створити план</Link>
+              <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><span>▣</span>Мої плани</Link>
+              <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><span>⚙</span>Налаштування</Link>
+              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><span>☷</span>Власні параметри</Link>
+              <Link to={routes.cart}><span>▤</span>Demo-кошик</Link>
+            </nav>
+            <Link className="drawer-states-link" to={routes.systemStates}>Переглянути системні стани</Link>
+          </aside>
+        </div>
+      )}
     </>
   );
 }

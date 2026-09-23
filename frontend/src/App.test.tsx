@@ -19,6 +19,8 @@ describe("App routes", () => {
     expect(html).toContain("Демо-каталог");
     expect(html).toContain("Підібрати страви");
     expect(html).toContain(`href="${routes.store}"`);
+    expect(html).toContain(`href="${routes.plans}"`);
+    expect(html).toContain(`href="${routes.settings}"`);
     expect(html).not.toContain("Онлайн MCP");
     expect(html).not.toContain("Токен:");
   });
@@ -31,9 +33,15 @@ describe("App routes", () => {
     [routes.planning, "Готуємо ваш план"],
     [routes.results, "Ваші варіанти вечері"],
     [routes.dish, "Куряче філе з гречкою та овочами"],
+    [routes.secondDish, "Омлет з тунцем та зеленню"],
     [routes.replacement, "Оберіть заміну"],
     [routes.cart, "Перевірте кошик"],
     [routes.success, "Товари додано до кошика"],
+    [routes.plans, "Мої плани"],
+    [routes.savedPlan, "Куряче філе з гречкою та овочами"],
+    [routes.settings, "Налаштування"],
+    [routes.profile, "Особисті параметри"],
+    [routes.systemStates, "Системні стани Cooksi"],
   ] as const)("renders %s as an explicit page route", (path, title) => {
     const html = renderRoute(path);
 
@@ -68,5 +76,28 @@ describe("App routes", () => {
 
     expect(html).toContain("Я перевірив товари, кількість і обмеження");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Показати demo-підтвердження<\/button>/);
+  });
+
+  it("keeps the second dish total across details, cart, and success routes", () => {
+    const dishHtml = renderRoute(routes.secondDish);
+    const cartHtml = renderRoute(`${routes.cart}?dish=omelette`);
+    const successHtml = renderRoute(`${routes.success}?dish=omelette`);
+
+    expect(dishHtml).toContain("198,70 грн");
+    expect(dishHtml).toContain("51,30 грн");
+    expect(cartHtml).toContain("Тунець у власному соку");
+    expect(cartHtml).toContain("198,70 грн");
+    expect(successHtml).toContain("198,70 грн");
+  });
+
+  it("keeps secondary screens truthful about frontend-only data", () => {
+    const html = [routes.plans, routes.savedPlan, routes.settings, routes.profile, routes.systemStates]
+      .map(renderRoute)
+      .join("");
+
+    expect(html).not.toContain("Онлайн MCP");
+    expect(html).not.toContain("Синхронізація активна");
+    expect(html).not.toContain("Ціни актуальні");
+    expect(html).toContain("не є медичними фактами");
   });
 });

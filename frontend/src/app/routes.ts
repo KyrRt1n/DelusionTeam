@@ -7,7 +7,13 @@ export const routes = {
   planning: "/plan/creating",
   results: "/plan/results",
   dish: "/plan/dishes/chicken-buckwheat",
+  secondDish: "/plan/dishes/tuna-omelette",
   replacement: "/plan/products/chicken/replacement",
   cart: "/plan/cart",
   success: "/plan/success",
+  plans: "/plans",
+  savedPlan: "/plans/chicken-buckwheat",
+  settings: "/settings",
+  profile: "/settings/profile",
+  systemStates: "/demo/system-states",
 } as const;

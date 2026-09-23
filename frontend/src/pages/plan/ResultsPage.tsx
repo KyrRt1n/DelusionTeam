@@ -29,7 +29,7 @@ export default function ResultsPage() {
           <article className="meal-card">
             <span className="meal-badge meal-badge-neutral">Економний варіант</span>
             <div className="meal-photo meal-photo-omelette" role="img" aria-label="Омлет з тунцем та зеленню" />
-            <div className="meal-content"><h2>Омлет з тунцем та зеленню</h2><p>20 хв · Плита · 2 порції</p><div className="meal-metrics"><span><strong>≈ 510</strong><small>ккал / порція*</small></span><span><strong>35 г</strong><small>білка*</small></span></div><div className="meal-price"><span><strong>198,70 грн</strong><small>за демонстраційні покупки</small></span><em>51,30 грн залишиться</em></div><button className="secondary-button" type="button" onClick={() => navigate(routes.review)}>Змінити налаштування</button></div>
+            <div className="meal-content"><h2>Омлет з тунцем та зеленню</h2><p>20 хв · Плита · 2 порції</p><div className="meal-metrics"><span><strong>≈ 510</strong><small>ккал / порція*</small></span><span><strong>35 г</strong><small>білка*</small></span></div><div className="meal-price"><span><strong>198,70 грн</strong><small>за демонстраційні покупки</small></span><em>51,30 грн залишиться</em></div><button className="secondary-button" type="button" onClick={() => navigate(routes.secondDish)}>Переглянути страву</button></div>
           </article>
         </div>
         <p className="result-note">* Орієнтовне значення для демонстрації. Не є медичною або дієтологічною рекомендацією.</p>

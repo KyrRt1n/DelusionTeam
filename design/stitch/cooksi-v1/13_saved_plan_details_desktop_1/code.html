@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+
+<html lang="uk"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Cooksi — Планування раціону та покупок</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "outline": "#717972", "surface-container-high": "#dbeddf", "on-tertiary-fixed": "#331201", "on-tertiary-container": "#ffd3bf", "on-primary-fixed": "#002111", "on-error-container": "#93000a", "surface-container-highest": "#d5e7da", "on-surface-variant": "#404942", "inverse-surface": "#25342b", "surface-container-low": "#e6f8ea", "on-primary-fixed-variant": "#185035", "surface-container": "#e1f2e5", "tertiary-fixed": "#ffdbcb", "tertiary-fixed-dim": "#f8b899", "on-background": "#101f16", "error-container": "#ffdad6", "on-secondary-fixed": "#002112", "on-surface": "#101f16", "surface-dim": "#cdded1", "primary-container": "#356b4d", "secondary-fixed-dim": "#9fd2b2", "error": "#ba1a1a", "secondary-fixed": "#bbeecd", "tertiary": "#6a3e26", "surface-bright": "#ecfef0", "primary-fixed-dim": "#9ad3af", "on-error": "#ffffff", "on-tertiary": "#ffffff", "surface-tint": "#33694b", "on-primary-container": "#afe9c3", "secondary": "#39684e", "surface-variant": "#d5e7da", "surface": "#ecfef0", "secondary-container": "#b8ebca", "on-secondary-fixed-variant": "#204f37", "inverse-on-surface": "#e3f5e8", "tertiary-container": "#86553c", "on-tertiary-fixed-variant": "#673c24", "outline-variant": "#c0c9c0", "inverse-primary": "#9ad3af", "background": "#ecfef0", "on-secondary-container": "#3d6c52", "primary-fixed": "#b5f0ca", "primary": "#1b5337", "on-primary": "#ffffff", "on-secondary": "#ffffff", "surface-container-lowest": "#ffffff" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin-mobile": "1rem", "space-xl": "2.5rem", "space-md": "1rem", "gutter": "1.5rem", "margin": "2rem", "gutter-mobile": "0.75rem", "space-lg": "1.5rem", "space-sm": "0.5rem", "space-xs": "0.25rem" }, fontFamily: { "label-md": ["Inter"], "headline-lg": ["Manrope"], "headline-md": ["Manrope"], "body-lg-bold": ["Inter"], "display-lg-mobile": ["Manrope"], "body-md": ["Inter"], "headline-sm": ["Manrope"], "body-md-bold": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Manrope"], "label-sm": ["Inter"] }, fontSize: { "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0.01em", fontWeight: "500" }], "headline-lg": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" }], "headline-md": ["22px", { lineHeight: "30px", letterSpacing: "-0.01em", fontWeight: "600" }], "body-lg-bold": ["16px", { lineHeight: "24px", fontWeight: "600" }], "display-lg-mobile": ["32px", { lineHeight: "40px", letterSpacing: "-0.015em", fontWeight: "700" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "0em", fontWeight: "600" }], "body-md-bold": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "display-lg": ["40px", { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "700" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.03em", fontWeight: "600" }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-xl"><a class="flex items-center gap-space-sm" href="#"><img alt="Cooksi minimal modern organic logo wordmark. Stylized minimalist warm green bowl with a tiny sprouting mint leaf or spoon silhouette combined with friendly rounded lowercase typography 'cooksi'. Clean, warm, minimalist flat vector icon in #356B4D on transparent background.. Design context: - Primary color: #356b4d
+- Font: manrope
+- Mode: light
+- Roundness: rounded-md
+. The logo should be visually consistent with these brand tokens." class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XOx5XbcCkAKilqouLTsbvuAGMQlQ-Ig6NXxhX-1dy4Ucp8GXB9D3rRRRRrFJ9uNo7ztVHdlA9WkFuwmtwDyibq_lk7n4sN1UzrZDtrmx0vIOcktMESAFP9IhqpC3kkfjhBXCr-IqyzBGHmZ9fYUlisrHJsaSA-SioCg9kHsIq35mQ5vaUk5lyjBwSXb-RxBSt8kks3vPiekaOHlR8hfN5sezOX5mo0IyIXq2o6DHLSeStnvKFR0aKQL_Q"/><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">Cooksi</span></a><nav class="hidden md:flex items-center gap-space-xs p-1 bg-surface-container-low rounded-xl" data-active-classes="bg-primary-container text-on-primary font-body-md-bold rounded-lg shadow-sm"><a class="px-space-md py-space-xs rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="stvoriti-plan" href="#">Створити план</a><a class="px-space-md py-space-xs rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="moyi-plani" href="#">Мої плани</a><a class="px-space-md py-space-xs rounded-lg font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="nalashtuvannya" href="#">Налаштування</a></nav></div><div class="flex items-center gap-space-md"><div class="hidden sm:flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span>Сільпо MCP / Демо-каталог</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full flex-1 pt-16 bg-surface"><div class="max-w-7xl mx-auto px-margin py-space-lg"><div class="flex flex-col w-full">
+<!-- Top Breadcrumbs / Back Navigation Bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<a class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>До моїх планів</span>
+</a>
+<span class="text-outline-variant font-label-md">•</span>
+<span class="inline-flex items-center gap-1 px-space-sm py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px] text-primary">bookmark</span>
+        Збережено • 22 вересня 2026
+      </span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-secondary-container/60 text-secondary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+        Demo-каталог / Сільпо MCP
+      </span>
+</div>
+</div>
+<!-- Main Title & Action Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<div class="inline-flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm uppercase tracking-wider">Збалансований обід</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">ID плану: #CK-8942</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Куряче філе з гречкою та овочами</h1>
+</div>
+<!-- Actions Group -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<button class="inline-flex items-center gap-1.5 h-12 px-space-md rounded-xl bg-error-container/40 hover:bg-error-container text-error font-body-md-bold text-body-md transition-all active:scale-[0.98]" id="open-delete-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+<span>Видалити зі збережених</span>
+</button>
+<button class="inline-flex items-center gap-1.5 h-12 px-space-md rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-body-md-bold text-body-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span>Створити схожий план</span>
+</button>
+<button class="inline-flex items-center gap-2 h-12 px-space-lg rounded-xl bg-primary hover:bg-primary-container text-on-primary font-body-md-bold text-body-md shadow-sm transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">skillet</span>
+<span>Приготувати знову</span>
+</button>
+</div>
+</div>
+<!-- Two-Column Grid: 7 / 5 Split -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN (7 Cols): Dish, Quick Metrics, Allergens, Ingredients, Steps -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Dish Visual Card with Overlapping Meta Pills -->
+<div class="relative w-full rounded-2xl overflow-hidden shadow-sm bg-surface-container-low">
+<div class="relative w-full aspect-[16/10] max-h-[420px] overflow-hidden">
+<img class="w-full h-full object-cover transform hover:scale-[1.02] transition-transform duration-500" data-alt="Close up warm appetizing ceramic bowl filled with sliced tender grilled chicken fillet seasoned with chopped fresh green herbs, fluffy brown cooked buckwheat groats, roasted bright orange carrots, and charred broccoli florets on a rustic sunlit kitchen wooden table with soft linen napkin and natural daylight" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCO6YwdGsIH4AsK2WSuT3hqwa8NqWO2mNCNPxu32pGVJL9xdcxg-dm82ln9pNcZe5-gAYGW7itZ3Nfo63eJOK7p9Ro-CwAM22eYO9JbFP8Q3ZWhvD18BJiRLAAxNC-nNbZtGn4iXhH3-_mvmNDZMYX2yDAMn4HpHxwGMa5MIWLaGgpC5cjInriGmxxoqOwrbAhbx5ue0PRBztWBHMyORxR9sk18dPJPlJ0OQrekMLN5jR7jpwewIyES6w"/>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/75 via-transparent to-black/20 pointer-events-none"></div>
+<!-- Top Badge Floating -->
+<div class="absolute top-4 left-4 flex flex-wrap items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-md text-label-md font-semibold shadow-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[16px]">group</span>
+              2 порції
+            </span>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface font-label-md text-label-md font-semibold shadow-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary text-[16px]">timer</span>
+              25 хв
+            </span>
+</div>
+<!-- Bottom Visual Details Strip inside Hero -->
+<div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest/95 backdrop-blur-sm text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">stream_apps</span>
+                Плита
+              </span>
+<span class="px-2.5 py-1 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm font-semibold">
+                Високий білок
+              </span>
+</div>
+<span class="px-3 py-1 rounded-lg bg-surface-container-lowest/95 backdrop-blur-sm text-on-surface-variant font-label-sm text-label-sm">
+              Код страви: С-201
+            </span>
+</div>
+</div>
+<!-- Quick Parameters Bar (Strip below Image) -->
+<div class="p-space-md grid grid-cols-2 sm:grid-cols-4 gap-space-sm bg-surface-container-lowest text-center">
+<div class="p-space-sm rounded-xl bg-surface-container-low/70">
+<span class="block font-label-sm text-label-sm text-on-surface-variant mb-0.5">Порції</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">2 порції</span>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-low/70">
+<span class="block font-label-sm text-label-sm text-on-surface-variant mb-0.5">Час приготування</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">25 хв</span>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-low/70">
+<span class="block font-label-sm text-label-sm text-on-surface-variant mb-0.5">Ліміт бюджету</span>
+<span class="font-headline-sm text-headline-sm text-on-surface line-through decoration-outline text-on-surface-variant">250,00 ₴</span>
+</div>
+<div class="p-space-sm rounded-xl bg-secondary-container/50">
+<span class="block font-label-sm text-label-sm text-on-secondary-container mb-0.5">Фактичний кошик</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">201,90 ₴</span>
+<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">Економія +48,10 ₴</span>
+</div>
+</div>
+</div>
+<!-- Nutrition Values Card -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">analytics</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Харчова та енергетична цінність</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+            Приблизні demo-дані
+          </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">
+          Показники розраховані на 1 готову порцію з урахуванням заміни птиці та щадного приготування.
+        </p>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm">
+<!-- Cal -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Калорійність</span>
+<div class="my-1">
+<span class="font-headline-md text-headline-md text-primary font-bold">620</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant ml-0.5">ккал</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 65%;"></div>
+</div>
+</div>
+<!-- Protein -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Білки</span>
+<span class="material-symbols-outlined text-[16px] text-primary">fitness_center</span>
+</div>
+<div class="my-1">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">42</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant ml-0.5">г</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Високий рівень</span>
+</div>
+<!-- Fats -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Жири</span>
+<div class="my-1">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">16</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant ml-0.5">г</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Корисні олії</span>
+</div>
+<!-- Carbs -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Вуглеводи</span>
+<div class="my-1">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">68</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant ml-0.5">г</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Повільні (складні)</span>
+</div>
+</div>
+</div>
+<!-- Allergen Check & Replacement Cards -->
+<div class="grid grid-cols-1 gap-space-sm">
+<!-- Allergen Verification Card -->
+<div class="p-space-md rounded-2xl bg-surface-container-low flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[22px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Безпечно для вашого профілю</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">
+              Без арахісу та без грибів. 100% сумісно з demo-профілем безпеки харчування.
+            </p>
+</div>
+</div>
+<!-- Applied Product Replacement Note -->
+<div class="p-space-md rounded-2xl bg-tertiary-fixed/40 flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-tertiary-fixed text-[22px]">swap_horiz</span>
+</div>
+<div class="flex-1">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-headline-sm text-headline-sm text-on-tertiary-fixed">Враховано збережену заміну</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold">
+                -14,50 ₴ від плану
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-tertiary-fixed-variant">
+              Філе куряче охолоджене ➔ <strong class="font-body-md-bold">Філе індички охолоджене «Своя Лінія» 450 г</strong>. Свіжість перевірено та схвалено алгоритмом.
+            </p>
+</div>
+</div>
+</div>
+<!-- Recipe Ingredients Checklist -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Інгредієнти рецепта на 2 порції</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">5 найменувань кулінарної карти</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[22px]">kitchen</span>
+</div>
+<ul class="flex flex-col gap-2">
+<li class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-body-md-bold text-body-md text-on-surface">Гречана крупа ядриця</span>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface">160 г</span>
+</li>
+<li class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<div>
+<span class="font-body-md-bold text-body-md text-on-surface">Філе індички охолоджене</span>
+<span class="block font-label-sm text-label-sm text-on-surface-variant">(активна заміна)</span>
+</div>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface">400 г</span>
+</li>
+<li class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<span class="font-body-md-bold text-body-md text-on-surface">Суміш овочева заморожена (морква, брокколі, брюссельська)</span>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface">300 г</span>
+</li>
+<li class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+<span class="font-body-md text-body-md text-on-surface">Оливкова олія extra virgin</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">є вдома</span>
+<span class="font-body-md-bold text-body-md text-on-surface">15 мл</span>
+</div>
+</li>
+<li class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+<span class="font-body-md text-body-md text-on-surface">Морська сіль, свіжозмелений перець та чебрець</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">є вдома</span>
+<span class="font-body-md-bold text-body-md text-on-surface">за смаком</span>
+</div>
+</li>
+</ul>
+</div>
+<!-- Step-by-Step Cooking Instructions -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[24px]">menu_book</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Покрокове приготування</h2>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">
+            4 кроки • 25 хвилин
+          </span>
+</div>
+<div class="flex flex-col gap-space-md relative">
+<!-- Step 1 -->
+<div class="flex gap-space-md items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">
+              1
+            </div>
+<div class="flex-1 pb-space-sm">
+<div class="flex items-center justify-between gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Варка гречаного гарніру</h3>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm">15 хв</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Промийте 160 г гречаної крупи холодною водою. Залийте 320 мл очищеної води у співвідношенні 1:2, додайте дрібку солі. Доведіть до кипіння, збавте вогонь до мінімуму і варіть під щільною кришкою до повного вбирання вологи.
+              </p>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex gap-space-md items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">
+              2
+            </div>
+<div class="flex-1 pb-space-sm">
+<div class="flex items-center justify-between gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Підготовка та маринування м'яса</h3>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm">5 хв</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Охолоджене філе індички (400 г) промийте, просушіть паперовим рушником. Наріжте акуратними медальйонами або продовгуватими слайсами. Збризніть частиною оливкової олії, додайте чебрець, перець та залиште на 3–5 хвилин для розкриття ароматів.
+              </p>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="flex gap-space-md items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">
+              3
+            </div>
+<div class="flex-1 pb-space-sm">
+<div class="flex items-center justify-between gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Обсмажування та тушкування овочів</h3>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm">7-8 хв</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Розігрійте антипригарну пательню. Обсмажте шматочки філе по 3-4 хвилини з кожного боку до золотавої апетитної скоринки. Перекладіть м'ясо. На тій же сковороді швидко прогрійте суміш овочів на залишках ароматної олії, зберігаючи легкий хруст.
+              </p>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="flex gap-space-md items-start">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shrink-0">
+              4
+            </div>
+<div class="flex-1">
+<div class="flex items-center justify-between gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Подача та відпочинок страви</h3>
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-label-sm text-label-sm">2 хв</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                Викладіть у глибокі керамічні тарілки розсипчасту гречку, поруч викладіть соковиті скибочки індички та теплі сезонні овочі. За бажанням прикрасьте гілочкою свіжого чебрецю або петрушки.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN (5 Cols): Orders, Packages, Leftovers, Budget Summary -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg">
+<!-- Budget Summary Card -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">payments</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Підсумок витрат</h2>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+            У межах бюджету
+          </span>
+</div>
+<div class="space-y-3 pt-2">
+<div class="flex items-center justify-between text-on-surface-variant font-body-md text-body-md">
+<span>Бюджет при створенні плану:</span>
+<span class="font-body-md-bold text-body-md text-on-surface">250,00 ₴</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-md text-body-md">
+<span>Фактична вартість кошика (Сільпо):</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">201,90 ₴</span>
+</div>
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low font-body-md text-body-md">
+<span class="text-on-surface font-semibold">Невикористаний залишок:</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">+48,10 ₴</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>Синхронізовано з кошиком Сільпо</span>
+<span>Ціни актуальні</span>
+</div>
+</div>
+<!-- Products from the Order Card -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Товари зі збереженого замовлення</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3 позиції в чеку + 1 з комори</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[22px]">shopping_bag</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Item 1: Turkey -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<span class="font-body-md-bold text-body-md text-on-surface block">Філе індички охолоджене «Своя Лінія»</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Лоток 450 г • Потрібно: 400 г</span>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface whitespace-nowrap">105,00 ₴</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[13px]">published_with_changes</span>
+                Заміна врахована
+              </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Залишок: 50 г</span>
+</div>
+</div>
+<!-- Item 2: Buckwheat -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<span class="font-body-md-bold text-body-md text-on-surface block">Крупа гречана «Премія» ядриця</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Пачка 800 г • Потрібно: 160 г</span>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface whitespace-nowrap">42,00 ₴</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                Бакалія Сільпо
+              </span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Залишок: 640 г</span>
+</div>
+</div>
+<!-- Item 3: Veggies -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<span class="font-body-md-bold text-body-md text-on-surface block">Суміш овочева заморожена свіжоморожена</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Пачка 400 г • Потрібно: 300 г</span>
+</div>
+<span class="font-body-md-bold text-body-md text-on-surface whitespace-nowrap">54,90 ₴</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                Заморозка
+              </span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Залишок: 100 г</span>
+</div>
+</div>
+<!-- Item 4: Oil from Pantry -->
+<div class="p-space-sm rounded-xl bg-surface-container/70 flex items-center justify-between gap-2 opacity-90">
+<div>
+<span class="font-body-md text-body-md text-on-surface block">Оливкова олія extra virgin</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Потрібно 15 мл</span>
+</div>
+<div class="text-right">
+<span class="font-body-md-bold text-body-md text-primary block">0,00 ₴</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">З розумної комори</span>
+</div>
+</div>
+</div>
+<button class="w-full mt-space-md h-11 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-body-md-bold text-body-md transition-colors flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<span>Переглянути електронний фіскальний чек</span>
+</button>
+</div>
+<!-- Zero-Waste & Smart Pantry Card -->
+<div class="p-space-md rounded-2xl bg-secondary-container/40 shadow-sm relative overflow-hidden">
+<div class="flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">eco</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Залишки та розумна комора</h3>
+<span class="px-2 py-0.2 rounded-full bg-primary text-on-primary font-label-sm text-label-sm font-semibold">Zero-Waste</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Після приготування <strong>790 г інгредієнтів</strong> (640 г гречки, 100 г овочів та 50 г індички) автоматично збережені у вашій цифровій коморі для наступних кулінарних планів.
+            </p>
+</div>
+</div>
+<!-- Pantry Leftovers Metric visual -->
+<div class="mt-space-md grid grid-cols-2 gap-2 text-center">
+<div class="p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Гречка у шафі</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">640 г</span>
+</div>
+<div class="p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Овочі в морозилці</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">100 г</span>
+</div>
+</div>
+</div>
+<!-- Helpful Kitchen Tip Box -->
+<div class="p-space-md rounded-2xl bg-surface-container-low flex items-start gap-3">
+<span class="material-symbols-outlined text-tertiary text-[24px]">tips_and_updates</span>
+<div>
+<h4 class="font-body-lg-bold text-body-lg text-on-surface">Порада шефа Cooksi</h4>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+            Для ще ніжнішого м'яса дайте обсмаженому філе «відпочити» під фольгою протягом 2 хвилин перед подачею — волокна збережуть максимум соковитості.
+          </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Delete Confirmation Modal Component (Initially hidden, controllable via JS) -->
+<div class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" id="delete-modal">
+<!-- Backdrop overlay -->
+<div class="absolute inset-0 bg-inverse-surface/60 backdrop-blur-sm transition-opacity" id="modal-backdrop"></div>
+<!-- Modal Card Content -->
+<div class="relative w-full max-w-lg p-space-lg rounded-2xl bg-surface-container-lowest shadow-2xl z-10 flex flex-col transform transition-all animate-in fade-in zoom-in-95 duration-200">
+<!-- Close icon button -->
+<button class="absolute top-4 right-4 w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" id="close-modal-x" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<!-- Warning Icon in soft red circle -->
+<div class="w-14 h-14 rounded-2xl bg-error-container/60 text-error flex items-center justify-center mb-space-md">
+<span class="material-symbols-outlined text-[32px]">warning</span>
+</div>
+<!-- Title & Explanation -->
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">Видалити збережений план?</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-lg leading-relaxed">
+        Цю дію не можна буде скасувати. План <strong class="font-body-md-bold text-on-surface">«Куряче філе з гречкою та овочами»</strong> від 22 вересня 2026 буде остаточно видалено з вашого списку збережених рецептів та зв'язаних чернеток кошика.
+      </p>
+<!-- Modal Action Buttons -->
+<div class="flex flex-col sm:flex-row items-center justify-end gap-space-sm pt-2">
+<button class="w-full sm:w-auto h-12 px-space-lg rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-body-md-bold text-body-md transition-all active:scale-[0.98]" id="cancel-delete-btn" type="button">
+          Скасувати
+        </button>
+<button class="w-full sm:w-auto h-12 px-space-lg rounded-xl bg-error hover:bg-on-error-container text-on-error font-body-md-bold text-body-md shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2" id="confirm-delete-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">delete_forever</span>
+<span>Видалити план</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Inline Micro-interactions Script -->
+<script>
+    (function() {
+      const openBtn = document.getElementById('open-delete-btn');
+      const modal = document.getElementById('delete-modal');
+      const closeX = document.getElementById('close-modal-x');
+      const cancelBtn = document.getElementById('cancel-delete-btn');
+      const backdrop = document.getElementById('modal-backdrop');
+      const confirmBtn = document.getElementById('confirm-delete-btn');
+
+      function openModal() {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (closeX) closeX.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      if (backdrop) backdrop.addEventListener('click', closeModal);
+
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', function() {
+          confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Видалення...</span>';
+          setTimeout(function() {
+            closeModal();
+            alert('План успішно видалено зі списку збережених.');
+          }, 800);
+        });
+      }
+
+      // Escape key closes modal
+      window.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</div></div></main><footer class="w-full bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)] mt-auto"><div class="max-w-7xl mx-auto px-margin py-space-xl flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm text-primary font-bold">Cooksi</span><span class="font-body-md text-body-md text-on-surface-variant">© 2025 Всі права захищені.</span></div><div class="flex flex-wrap items-center gap-space-lg text-on-surface-variant font-label-md text-label-md"><a class="hover:text-on-surface transition-colors" href="#">Каталог Сільпо</a><a class="hover:text-on-surface transition-colors" href="#">Конструктор раціону</a><a class="hover:text-on-surface transition-colors" href="#">Харчові алергії</a><a class="hover:text-on-surface transition-colors" href="#">Умови використання</a><a class="hover:text-on-surface transition-colors" href="#">Підтримка</a></div></div></footer></body></html>

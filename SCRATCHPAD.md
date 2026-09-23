@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-23 (frontend structure and route refactor complete).
+Last updated: 2026-09-24 (secondary Stitch screens implemented and connected).
 
 ---
 
@@ -24,10 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **wait for confirmation that the new Stitch export is
-complete**, then review and connect the approved history/settings/profile/second-dish
-screens and mobile navigation. The existing eleven-screen demo now uses readable page
-modules and explicit React Router URLs; no backend/catalog write behavior is implemented.
+Active subtask right now: **choose the next queued Week 1 task**. The approved primary
+and secondary Stitch screens are represented by connected frontend routes with responsive
+navigation and explicit demo-only states. No backend/catalog write behavior is implemented.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -121,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-secondary-pages — history, settings, second dish, and navigation
+- Date: 2026-09-24
+- What was done: Reviewed all 14 new Stitch desktop/mobile frames and implemented connected routes for previous plans, saved-plan details and delete confirmation, settings, personal parameters, the tuna-omelette dish, and a reusable system-state library. Added responsive desktop/mobile navigation; every visible primary action now has a route, disabled state, or explicit frontend-demo response.
+- Verified by: visually reviewed every Stitch frame and the implemented desktop routes in the browser, including navigation, saved plan, settings, and delete dialog; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (22/22), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
+- Files affected: `design/stitch/cooksi-v1/12_*` through `17_*`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/app/routes.ts`, `frontend/src/components/layout/AppHeader.tsx`, `frontend/src/components/system/**`, `frontend/src/features/preferences/**`, `frontend/src/features/savedPlans/**`, `frontend/src/features/mealPlan/demoData.ts`, `frontend/src/pages/**`, `frontend/src/index.css`, `frontend/src/secondary.css`, and `SCRATCHPAD.md`.
+- Next step: define backend response contracts and replace isolated demo state with API data only when the corresponding backend/catalog tasks are ready.
 
 ### [DONE] frontend-route-structure — pages, shared state, and readable URLs
 - Date: 2026-09-23

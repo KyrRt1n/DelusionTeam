@@ -1,15 +1,22 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
-import { formatMoney } from "../../features/mealPlan/demoData.js";
+import { formatMoney, omeletteProducts } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import "../../completion.css";
 
 export default function SuccessPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [notice, setNotice] = useState("");
   const { products, setShowPartial, showPartial, total } = useMealPlan();
+  const isOmelette = searchParams.get("dish") === "omelette";
+  const displayProducts = isOmelette ? omeletteProducts : products;
+  const displayTotal = isOmelette ? 198.7 : total;
+  const paidProducts = displayProducts.filter((product) => product.price > 0);
+  const visibleProducts = showPartial ? paidProducts.slice(0, -1) : paidProducts;
+  const partialTotal = visibleProducts.reduce((sum, product) => sum + product.price, 0);
 
   return (
     <main className="completion-flow-root" id="top">
@@ -23,11 +30,11 @@ export default function SuccessPage() {
 
         <div className="success-layout">
           <div className="success-summary">
-            <div className="success-total"><span><small>Сума до сплати</small><strong>{formatMoney(showPartial ? total - 54.9 : total)}</strong></span><em>{showPartial ? "2 з 3 товарів" : "3 товари"}</em></div>
+            <div className="success-total"><span><small>Сума до сплати</small><strong>{formatMoney(showPartial ? partialTotal : displayTotal)}</strong></span><em>{showPartial ? `${visibleProducts.length} з ${paidProducts.length} товарів` : `${paidProducts.length} товари`}</em></div>
             <div className="store-summary"><span className="product-icon" aria-hidden="true">⌖</span><span><strong>Пункт отримання</strong><small>Сільпо · Голосіївський район · Самовивіз</small></span></div>
-            {showPartial && <div className="partial-warning"><strong>Не додано: овочева суміш</strong><span>Demo-причина: товар став недоступним. Поверніться до кошика та оберіть заміну.</span><button type="button" onClick={() => navigate(routes.cart)}>Повернутися до кошика</button></div>}
+          {showPartial && <div className="partial-warning"><strong>Не додано: {paidProducts.at(-1)?.name}</strong><span>Demo-причина: товар став недоступним. Поверніться до кошика та оберіть заміну.</span><button type="button" onClick={() => navigate(`${routes.cart}${isOmelette ? "?dish=omelette" : ""}`)}>Повернутися до кошика</button></div>}
             <h2 className="section-title">Склад demo-відповіді</h2>
-            {products.slice(0, showPartial ? 2 : 3).map((product) => <div className="success-product" key={product.name}><span className="product-icon" aria-hidden="true">{product.icon}</span><span><strong>{product.name}</strong><small>{product.meta.split(" · ")[0]}</small></span><b>{formatMoney(product.price)}</b></div>)}
+            {visibleProducts.map((product) => <div className="success-product" key={product.name}><span className="product-icon" aria-hidden="true">{product.icon}</span><span><strong>{product.name}</strong><small>{product.meta.split(" · ")[0]}</small></span><b>{formatMoney(product.price)}</b></div>)}
           </div>
 
           <aside className="success-actions">

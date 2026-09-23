@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
@@ -8,6 +9,7 @@ import "../../completion.css";
 
 export default function DishDetailsPage() {
   const navigate = useNavigate();
+  const [portionNotice, setPortionNotice] = useState("");
   const { products, replacementApplied, total, remaining } = useMealPlan();
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
@@ -30,8 +32,9 @@ export default function DishDetailsPage() {
 
             <div className="portion-row">
               <span><small>Кількість</small><strong>2 порції</strong></span>
-              <div><button type="button">Порція замала</button><button type="button">Порція завелика</button></div>
+              <div><button type="button" onClick={() => setPortionNotice("У робочій версії backend запропонує більшу порцію.")}>Порція замала</button><button type="button" onClick={() => setPortionNotice("У робочій версії backend запропонує меншу порцію.")}>Порція завелика</button></div>
             </div>
+            <p className="action-notice" aria-live="polite">{portionNotice}</p>
 
             <div className="nutrition-grid" aria-label="Орієнтовна поживність">
               <span><small>Калорії*</small><strong>≈ 620 ккал</strong></span>
