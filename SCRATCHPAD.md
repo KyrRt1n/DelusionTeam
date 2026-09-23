@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-23 (all core Stitch screens implemented as a frontend demo).
+Last updated: 2026-09-23 (frontend structure and route refactor complete).
 
 ---
 
@@ -24,9 +24,10 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **choose the next queued Week 1 task**. All eleven core
-Stitch screens are now represented in one connected frontend-only walkthrough in
-`feature/frontend-demo-flow`; no backend/catalog write behavior is implemented.
+Active subtask right now: **wait for confirmation that the new Stitch export is
+complete**, then review and connect the approved history/settings/profile/second-dish
+screens and mobile navigation. The existing eleven-screen demo now uses readable page
+modules and explicit React Router URLs; no backend/catalog write behavior is implemented.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -120,6 +121,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-route-structure — pages, shared state, and readable URLs
+- Date: 2026-09-23
+- What was done: Split the eleven-screen prototype into focused `pages`, shared layout/flow components, typed feature state, centralized demo data, and explicit React Router routes. Preserved selections and product replacement across navigation and removed the two superseded monolithic demo components.
+- Verified by: manually completed the full home-to-success route sequence in the browser, including the 201.90 грн replacement total and consent gate; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (14/14), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
+- Files affected: `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/app/**`, `frontend/src/components/**`, `frontend/src/features/mealPlan/**`, `frontend/src/pages/**`, `frontend/src/index.css`, removed `frontend/src/DemoFlow.tsx` and `frontend/src/DemoPlanCompletion.tsx`, and `SCRATCHPAD.md`.
+- Next step: after the human confirms the new Stitch export is complete, review those untracked design folders and implement the secondary pages/navigation as a separate frontend task.
 
 ### [DONE] frontend-plan-to-cart — remaining core Stitch screens
 - Date: 2026-09-23

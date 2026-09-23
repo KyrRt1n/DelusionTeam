@@ -75,6 +75,12 @@ a {
   gap: 32px;
 }
 
+.header-notice {
+  width: min(1180px, calc(100% - 48px));
+  margin: -8px auto 8px;
+  text-align: right;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
