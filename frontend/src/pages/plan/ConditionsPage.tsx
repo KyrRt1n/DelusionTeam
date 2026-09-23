@@ -1,10 +1,34 @@
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { applianceOptions, timeOptions } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
+import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 
 export default function ConditionsPage() {
+  const navigate = useNavigate();
   const { form, toggleAppliance, updateForm } = useMealPlan();
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const appliancesRef = useRef<HTMLFieldSetElement>(null);
+  const budgetRef = useRef<HTMLInputElement>(null);
+  const errors = validateMealPlanConditions(form);
+
+  const continueToRestrictions = () => {
+    setValidationAttempted(true);
+
+    if (errors.appliances) {
+      appliancesRef.current?.focus();
+      return;
+    }
+    if (errors.budget) {
+      budgetRef.current?.focus();
+      return;
+    }
+
+    navigate(routes.restrictions);
+  };
 
   return (
     <main className="flow-page" id="top">
@@ -17,18 +41,19 @@ export default function ConditionsPage() {
         </div>
 
         <div className="form-grid">
-          <fieldset className="form-section form-section-wide">
+          <fieldset className="form-section form-section-wide" ref={appliancesRef} tabIndex={-1} aria-describedby={validationAttempted && errors.appliances ? "appliances-error" : undefined}>
             <legend>Що є на кухні?</legend>
             <div className="choice-grid">
               {applianceOptions.map((appliance) => (
                 <ChoiceButton active={form.appliances.includes(appliance)} onClick={() => toggleAppliance(appliance)} key={appliance}>{appliance}</ChoiceButton>
               ))}
             </div>
-            {form.appliances.length === 0 && <p className="field-error">Оберіть хоча б один прилад.</p>}
+            {validationAttempted && errors.appliances && <p className="field-error" id="appliances-error" role="alert">{errors.appliances}</p>}
           </fieldset>
 
           <label className="form-section">Бюджет, грн
-            <input className="text-input" type="number" min="1" value={form.budget} onChange={(event) => updateForm("budget", Number(event.target.value))} />
+            <input ref={budgetRef} className={`text-input${validationAttempted && errors.budget ? " has-error" : ""}`} type="number" min="1" max="100000" value={form.budget} aria-invalid={Boolean(validationAttempted && errors.budget)} aria-describedby={validationAttempted && errors.budget ? "budget-error" : undefined} onChange={(event) => updateForm("budget", Number(event.target.value))} />
+            {validationAttempted && errors.budget && <small className="field-error" id="budget-error" role="alert">{errors.budget}</small>}
           </label>
 
           <div className="form-section">
@@ -50,7 +75,7 @@ export default function ConditionsPage() {
           </fieldset>
         </div>
 
-        <FlowActions backTo={routes.store} nextTo={routes.restrictions} nextLabel="Далі: обмеження" />
+        <FlowActions backTo={routes.store} nextTo={routes.restrictions} nextLabel="Далі: обмеження" onNext={continueToRestrictions} />
       </section>
     </main>
   );

@@ -86,8 +86,9 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    in two small stages; do not begin persistence or mock API work.
    - Stage A — done: audited visible actions and routes; connected the welcome/history
      action, store search and final demo actions to real frontend destinations.
-   - Stage B — in progress: add accessible client-side validation to the onboarding, settings, and
-     personal-profile forms, including inline messages and invalid-submit focus.
+   - Stage B — in progress: add accessible client-side validation in two patches.
+     B1 is done for onboarding conditions; B2 is in progress for settings and personal
+     profile. Both include inline messages and invalid-submit focus.
    - Acceptance: core navigation and form-invalid paths are covered by frontend tests;
      frontend typecheck, tests, and production build pass.
 

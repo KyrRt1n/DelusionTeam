@@ -30,13 +30,13 @@ export function ChoiceButton({ active, children, onClick }: { active: boolean; c
   );
 }
 
-export function FlowActions({ backTo, nextTo, nextLabel = "Далі" }: { backTo: string; nextTo: string; nextLabel?: string }) {
+export function FlowActions({ backTo, nextTo, nextLabel = "Далі", onNext }: { backTo: string; nextTo: string; nextLabel?: string; onNext?: () => void }) {
   const navigate = useNavigate();
 
   return (
     <div className="flow-actions">
       <button className="secondary-button" type="button" onClick={() => navigate(backTo)}>← Назад</button>
-      <button className="primary-button" type="button" onClick={() => navigate(nextTo)}>{nextLabel} <span aria-hidden="true">→</span></button>
+      <button className="primary-button" type="button" onClick={() => onNext ? onNext() : navigate(nextTo)}>{nextLabel} <span aria-hidden="true">→</span></button>
     </div>
   );
 }
