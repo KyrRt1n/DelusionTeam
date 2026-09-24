@@ -83,6 +83,15 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
+5. **[frontend-a11y-empty-states | in progress]** Complete the approved accessibility
+   and saved-plan empty-state pass without new dependencies.
+   - Subtask A (done): trap focus, close on Escape, lock background scroll, and restore focus for
+     confirmation dialogs and the mobile navigation drawer.
+   - Subtask B: add explicit accessible names to the settings serving stepper.
+   - Subtask C: distinguish an empty saved-plan collection from a search/filter with no matches.
+   - Acceptance: focus cannot escape active overlays, icon-only controls have meaningful
+     names, saved-plan messaging matches the real state, and frontend checks pass.
+
 ---
 
 ## Known Blockers

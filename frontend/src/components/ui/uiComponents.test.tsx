@@ -38,7 +38,9 @@ describe("shared UI components", () => {
     const html = render(<ConfirmationModal titleId="dialog-title" icon="!" title="Підтвердити дію?" description="Опис дії" confirmLabel="Підтвердити" onCancel={vi.fn()} onConfirm={vi.fn()} />);
 
     expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
     expect(html).toContain('aria-labelledby="dialog-title"');
+    expect(html).toContain('tabindex="-1"');
     expect(html).toContain("Підтвердити дію?");
     expect(html).toContain("Скасувати");
   });

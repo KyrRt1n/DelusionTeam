@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
+import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 export default function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -47,12 +49,12 @@ export default function AppHeader() {
           Демо-каталог
         </span>
         <Link className="profile-button" to={routes.profile} aria-label="Відкрити особисті параметри">25</Link>
-        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰</button>
+        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
       {menuOpen && (
         <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
-          <aside className="mobile-drawer" aria-label="Мобільна навігація" onClick={(event) => event.stopPropagation()}>
+          <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-profile">
               <span className="profile-button" aria-hidden="true">25</span>
               <span><strong>Demo-профіль</strong><small>Frontend-прототип</small></span>

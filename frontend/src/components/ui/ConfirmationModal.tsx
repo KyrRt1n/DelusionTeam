@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Button, type ButtonVariant } from "./Button.js";
+import { useFocusTrap } from "./useFocusTrap.js";
 
 type ConfirmationModalProps = {
   titleId: string;
@@ -27,9 +28,11 @@ export default function ConfirmationModal({
   onCancel,
   onConfirm,
 }: ConfirmationModalProps) {
+  const dialogRef = useFocusTrap<HTMLDivElement>(onCancel);
+
   return (
     <div className="modal-backdrop" role="presentation" onClick={onCancel}>
-      <div className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(event) => event.stopPropagation()}>
+      <div ref={dialogRef} className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <span className="modal-danger-icon" aria-hidden="true">{icon}</span>
         <div><h2 id={titleId}>{title}</h2><p>{description}</p></div>
         <div className="modal-actions">
