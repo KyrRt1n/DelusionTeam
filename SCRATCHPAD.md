@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-11 (start of Sprint 1 / Week 1 per `docs/04-roadmap-10-weeks.md`).
+Last updated: 2026-09-24.
 
 ---
 
@@ -92,11 +92,22 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
-_(empty at the start of Sprint 1 — the first entry will appear as a result of the
-[mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
-unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
-using `MockCatalogAdapter` as the primary path for this week's demo, without
-stopping the rest of the task queue.)_
+### [BLOCKER] Catalog contract tests are not present
+- Discovered: 2026-09-24, task constraint-validator-validate
+- Symptom: `npm run test:contract --workspace=backend` exits with code 1 because
+  `src/infra/catalog/__contract__` contains no test files.
+- Already checked: `ConstraintValidator` does not depend on `CatalogPort`; its 10 backend
+  tests and the workspace typecheck pass, so this does not block the current task.
+- Proposed fallback: Add catalog adapter contract tests in the catalog integration task.
+- Who decides: repository maintainer.
+
+### [BLOCKER] Full verify cannot start lint
+- Discovered: 2026-09-24, task constraint-validator-types
+- Symptom: `npm run verify` stops during workspace lint because the `eslint` executable is unavailable.
+- Already checked: `npm run typecheck --workspaces --if-present` and the focused
+  `ConstraintValidator` backend tests pass with zero errors.
+- Proposed fallback: Run `npm install` only after explicit human permission, then rerun `npm run verify`.
+- Who decides: repository maintainer.
 
 Blocker entry format:
 
@@ -112,6 +123,53 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] constraint-validator-validate — aggregate per-dish validation
+- Date: 2026-09-24
+- What was done: Added `ConstraintValidator.validate` to return a result for every draft
+  dish, including safe dishes with an empty violations list. Validation combines appliance
+  subset checks, fail-closed declared-allergen checks, and case-insensitive exclusion text
+  matching.
+- Verified by: `npm run test --workspace=backend` — 10 tests pass;
+  `npm run typecheck --workspaces --if-present` — zero errors. `npm run verify` was run but
+  cannot pass because of the separately recorded missing `eslint` executable and catalog
+  contract tests.
+- Files affected: `backend/src/domain/planning/ConstraintValidator.ts`,
+  `backend/src/domain/planning/ConstraintValidator.test.ts`, `SCRATCHPAD.md`.
+- Next step: Integrate the per-dish validation results in `MealPlanner` as a separate task.
+
+### [DONE] constraint-validator-exclusions — case-insensitive substring match
+- Date: 2026-09-24
+- What was done: Added `ConstraintValidator.checkExclusions`, returning one `exclusion`
+  violation when an ingredient canonical name contains a user exclusion, ignoring case.
+  Substring matching follows the section 4 pseudocode and intentionally performs no
+  additional linguistic normalization.
+- Verified by: `npm run test --workspace=backend -- ConstraintValidator` — 9 tests pass;
+  `npm run verify` attempted but remains blocked by the unavailable `eslint` executable
+  recorded above.
+- Files affected: `backend/src/domain/planning/ConstraintValidator.ts`,
+  `backend/src/domain/planning/ConstraintValidator.test.ts`, `SCRATCHPAD.md`.
+- Next step: Review the substring matching policy if product requirements later define
+  word boundaries or canonical-name normalization.
+
+### [DONE] constraint-validator-declared-allergens — fail-closed direct match
+- Date: 2026-09-24
+- What was done: Added `ConstraintValidator.checkDeclaredAllergens`, which returns one
+  `allergen` violation when a dish declares any allergen from the user's constraints.
+  Exclusion-name matching remains intentionally out of scope.
+- Verified by: `npm run test --workspace=backend -- ConstraintValidator` — 6 tests pass;
+  `npm run typecheck --workspaces --if-present` — zero errors; `npm run verify` attempted
+  but blocked by the unavailable `eslint` executable recorded above.
+- Files affected: `backend/src/domain/planning/ConstraintValidator.ts`,
+  `backend/src/domain/planning/ConstraintValidator.test.ts`, `SCRATCHPAD.md`.
+- Next step: Implement exclusion-name matching as a separate task.
+
+### [DONE] constraint-validator-types — internal planning domain types
+- Date: 2026-09-24
+- What was done: Added pure TypeScript types for appliances, allergens, units, the minimal dish and meal-plan draft shapes, plan constraints, and validation violations. No runtime validation or HTTP types were added.
+- Verified by: `npm run typecheck --workspace=backend` — zero errors; `npm run verify` attempted but blocked by the unavailable `eslint` executable recorded above.
+- Files affected: `backend/src/domain/planning/types.ts`, `SCRATCHPAD.md`.
+- Next step: Implement `ConstraintValidator` separately; it was intentionally not changed in this task.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14
