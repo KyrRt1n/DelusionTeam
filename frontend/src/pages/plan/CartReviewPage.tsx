@@ -3,14 +3,16 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { routes } from "../../app/routes.js";
 import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney, omeletteProducts } from "../../features/mealPlan/demoData.js";
-import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
+import { useMealPlan, type DemoCartId } from "../../features/mealPlan/MealPlanProvider.js";
 import "../../completion.css";
 
 export default function CartReviewPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { confirmed, products, remaining, replacementApplied, selectedStore, setConfirmed, total } = useMealPlan();
+  const { confirmedCartId, products, remaining, replacementApplied, selectedStore, setCartConfirmed, total } = useMealPlan();
   const isOmelette = searchParams.get("dish") === "omelette";
+  const cartId: DemoCartId = isOmelette ? "omelette" : "chicken";
+  const confirmed = confirmedCartId === cartId;
   const displayProducts = isOmelette ? omeletteProducts : products;
   const displayTotal = isOmelette ? 198.7 : total;
   const displayRemaining = isOmelette ? 51.3 : remaining;
@@ -50,7 +52,7 @@ export default function CartReviewPage() {
               <div className="price-summary-total"><dt>Залишок</dt><dd>{formatMoney(displayRemaining)}</dd></div>
             </dl>
             <div className="external-action-note"><strong>Майбутня зовнішня дія</strong><span>У робочій версії після підтвердження backend передасть перевірені позиції до зовнішнього кошика.</span></div>
-            <label className="confirmation-checkbox"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Я перевірив товари, кількість і обмеження</span></label>
+            <label className="confirmation-checkbox"><input type="checkbox" checked={confirmed} onChange={(event) => setCartConfirmed(cartId, event.target.checked)} /><span>Я перевірив товари, кількість і обмеження</span></label>
             <Button fullWidth disabled={!confirmed} onClick={() => navigate(`${routes.success}${isOmelette ? "?dish=omelette" : ""}`)}>Показати demo-підтвердження</Button>
             <p className="button-help">Кнопка лише відкриє наступний екран інтерфейсу.</p>
           </aside>

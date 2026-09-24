@@ -43,7 +43,7 @@ describe("App routes", () => {
     [routes.secondDish, "Омлет з тунцем та зеленню"],
     [routes.replacement, "Оберіть заміну"],
     [routes.cart, "Перевірте кошик"],
-    [routes.success, "Товари додано до кошика"],
+    [routes.success, "Спочатку підтвердіть demo-кошик"],
     [routes.plans, "Мої плани"],
     [routes.savedPlan, "Куряче філе з гречкою та овочами"],
     [routes.settings, "Налаштування"],
@@ -85,16 +85,22 @@ describe("App routes", () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Показати demo-підтвердження<\/button>/);
   });
 
-  it("keeps the second dish total across details, cart, and success routes", () => {
+  it("keeps the second dish total across details and cart routes", () => {
     const dishHtml = renderRoute(routes.secondDish);
     const cartHtml = renderRoute(`${routes.cart}?dish=omelette`);
-    const successHtml = renderRoute(`${routes.success}?dish=omelette`);
 
     expect(dishHtml).toContain("198,70 грн");
     expect(dishHtml).toContain("51,30 грн");
     expect(cartHtml).toContain("Тунець у власному соку");
     expect(cartHtml).toContain("198,70 грн");
-    expect(successHtml).toContain("198,70 грн");
+  });
+
+  it("guards a direct success route until the matching cart is confirmed", () => {
+    const successHtml = renderRoute(`${routes.success}?dish=omelette`);
+
+    expect(successHtml).toContain("Спочатку підтвердіть demo-кошик");
+    expect(successHtml).toContain(`href="${routes.cart}?dish=omelette"`);
+    expect(successHtml).not.toContain("Товари додано до кошика");
   });
 
   it("keeps secondary screens truthful about frontend-only data", () => {

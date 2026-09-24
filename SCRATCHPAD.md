@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (frontend asset optimization completed).
+Last updated: 2026-09-25 (frontend Safe-Write UI completed).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-No frontend subtask is active right now. The approved responsive, component, and asset
-cleanup is complete. CSS decomposition, route/data decoupling, persistence, mock API work,
-frontend API contracts, and backend/catalog behavior remain explicitly out of scope.
+No frontend subtask is active right now. The approved responsive, component, asset, and
+Safe-Write UI cleanup is complete. CSS decomposition, persistence, mock API work, frontend
+API contracts, and backend/catalog behavior remain explicitly out of scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -120,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-safe-write-ui — confirmation scoped to the reviewed demo basket
+- Date: 2026-09-25
+- What was done: Replaced the global confirmation flag with a confirmation tied to the chicken or omelette demo basket. Plan and replacement changes invalidate prior consent, direct success-route access shows a Safe-Write guard, and partial success now returns to the usable results screen instead of a cart with no replacement action.
+- Verified by: `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (34/34) pass.
+- Files affected: `frontend/src/features/mealPlan/MealPlanProvider.tsx`, `frontend/src/pages/plan/CartReviewPage.tsx`, `frontend/src/pages/plan/SuccessPage.tsx`, `frontend/src/App.test.tsx`, and `SCRATCHPAD.md`.
+- Next step: synchronize the remaining fixed demo prices and portions with the selected frontend conditions as a separate UI task.
 
 ### [DONE] frontend-asset-optimization — local optimized WebP assets
 - Date: 2026-09-24

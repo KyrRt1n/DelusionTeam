@@ -16,23 +16,36 @@ type MealPlanContextValue = {
   products: DemoProduct[];
   total: number;
   remaining: number;
-  confirmed: boolean;
-  setConfirmed: (confirmed: boolean) => void;
+  confirmedCartId: DemoCartId | null;
+  setCartConfirmed: (cartId: DemoCartId, confirmed: boolean) => void;
   showPartial: boolean;
   setShowPartial: (showPartial: boolean) => void;
 };
+
+export type DemoCartId = "chicken" | "omelette";
 
 const MealPlanContext = createContext<MealPlanContextValue | null>(null);
 
 export function MealPlanProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<MealPlanForm>(initialMealPlanForm);
   const [replacementApplied, setReplacementApplied] = useState(false);
-  const [selectedAlternativeId, setSelectedAlternativeId] = useState<Alternative["id"]>("turkey");
-  const [confirmed, setConfirmed] = useState(false);
+  const [selectedAlternativeId, setSelectedAlternativeIdState] = useState<Alternative["id"]>("turkey");
+  const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
 
   const updateForm = <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => {
     setForm((current) => ({ ...current, [key]: value }));
+    setConfirmedCartId(null);
+  };
+
+  const setSelectedAlternativeId = (id: Alternative["id"]) => {
+    setSelectedAlternativeIdState(id);
+    setConfirmedCartId(null);
+  };
+
+  const applyReplacement = () => {
+    setReplacementApplied(true);
+    setConfirmedCartId(null);
   };
 
   const toggleAppliance = (appliance: string) => {
@@ -72,12 +85,12 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
         selectedAlternative,
         selectedAlternativeId,
         setSelectedAlternativeId,
-        applyReplacement: () => setReplacementApplied(true),
+        applyReplacement,
         products,
         total,
         remaining,
-        confirmed,
-        setConfirmed,
+        confirmedCartId,
+        setCartConfirmed: (cartId, confirmed) => setConfirmedCartId(confirmed ? cartId : null),
         showPartial,
         setShowPartial,
       }}
