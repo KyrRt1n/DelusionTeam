@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import chickenImage from "../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
 import omeletteImage from "../../../design/stitch/cooksi-v1/appetizing_warm_lunch_bowl_with_fluffy_omelette_canned_tuna_fresh_greens_cherry/screen.png";
 import { routes } from "../app/routes.js";
+import { ButtonLink } from "../components/ui/Button.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
 
 type Filter = "all" | "quick" | "protein";
@@ -32,7 +33,7 @@ export default function SavedPlansPage() {
           <h1>Мої плани</h1>
           <p>Переглядайте збережені варіанти та повертайтеся до улюблених страв.</p>
         </div>
-        <Link className="primary-button" to={routes.store}>＋ Створити новий план</Link>
+        <ButtonLink to={routes.store}>＋ Створити новий план</ButtonLink>
       </div>
 
       {deletedId && <div className="success-banner" role="status">Збережений план видалено у frontend-demo.</div>}
@@ -63,7 +64,7 @@ export default function SavedPlansPage() {
                 <h2>{plan.title}</h2>
                 <div className="plan-meta"><span>♧ {plan.servings} порції</span><span>◷ {plan.minutes} хв</span><span>Плита</span></div>
                 <p>{plan.description}</p>
-                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><Link className="primary-button" to={plan.route}>Відкрити план →</Link></div>
+                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><ButtonLink to={plan.route}>Відкрити план →</ButtonLink></div>
               </div>
             </article>
           ))}
@@ -73,7 +74,7 @@ export default function SavedPlansPage() {
           <span aria-hidden="true">🍽</span>
           <h2 id="empty-plans-title">У вас ще немає збережених планів</h2>
           <p>Створіть перший план харчування — він з’явиться на цій сторінці.</p>
-          <Link className="primary-button" to={routes.store}>Підібрати страви</Link>
+          <ButtonLink to={routes.store}>Підібрати страви</ButtonLink>
         </section>
       )}
     </main>

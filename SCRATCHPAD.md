@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (responsive frontend pass completed).
+Last updated: 2026-09-24 (frontend asset optimization started).
 
 ---
 
@@ -24,9 +24,10 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **begin the approved reusable UI component extraction** after
-the responsive pass commit. Persistence, mock API work, frontend API contracts, and
-backend/catalog behavior remain explicitly out of scope.
+Active subtask right now: **frontend-asset-optimization**. Replace the two heavy PNG
+food assets used by the frontend with compressed WebP equivalents and update imports.
+Persistence, mock API work, frontend API contracts, and backend/catalog behavior remain
+explicitly out of scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -82,6 +83,12 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
+5. **[frontend-asset-optimization | in progress]** Convert the two heavy food PNGs used
+   by the frontend to compressed WebP and update all runtime imports.
+   - Acceptance: visuals remain usable, both assets are materially smaller, no runtime
+     import references the heavy PNGs, frontend typecheck and tests pass, and the result
+     is committed separately with a UI-scoped commit message.
+
 ---
 
 ## Known Blockers
@@ -120,6 +127,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-ui-components — reusable actions, fields, dish cards, and modals
+- Date: 2026-09-24
+- What was done: Added typed shared `Button`/`ButtonLink`, `InputField`, `DishCard`, and `ConfirmationModal` components. Replaced all manually styled primary, secondary, text, and danger actions across the pages, consolidated validated inputs, results cards, and both confirmation dialogs without changing routes or frontend-only data flow.
+- Verified by: visually reviewed result cards, the 390 px profile form, and both modal uses in the browser; `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (33/33) pass. `npm run verify` still stops at the known missing-ESLint blocker.
+- Files affected: `frontend/src/components/ui/**`, `frontend/src/components/mealPlan/DishCard.tsx`, `frontend/src/components/flow/FlowNavigation.tsx`, affected files under `frontend/src/pages/**`, and `SCRATCHPAD.md`.
+- Next step: optimize the two heavy runtime food assets as a separate commit.
 
 ### [DONE] frontend-responsive-pass — aligned mobile, tablet, and desktop layouts
 - Date: 2026-09-24

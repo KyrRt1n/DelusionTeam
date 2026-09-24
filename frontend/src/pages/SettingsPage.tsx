@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
+import { Button, ButtonLink } from "../components/ui/Button.js";
+import { InputField } from "../components/ui/InputField.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals, preferencePriorities, type PreferenceGoal, type PreferencePriority } from "../features/preferences/demoPreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 
@@ -75,7 +77,7 @@ export default function SettingsPage() {
             </div>
             {validationAttempted && errors.appliances && <p className="field-error" id="settings-appliances-error" role="alert">{errors.appliances}</p>}
             <div className="settings-form-grid">
-              <label>Типовий бюджет, грн<input ref={budgetRef} className={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={budget} aria-invalid={Boolean(validationAttempted && errors.budget)} aria-describedby={validationAttempted && errors.budget ? "settings-budget-error" : undefined} onChange={(event) => { setBudget(Number(event.target.value)); setSaved(false); }} />{validationAttempted && errors.budget && <small className="validation-message" id="settings-budget-error" role="alert">{errors.budget}</small>}</label>
+              <InputField ref={budgetRef} label="Типовий бюджет, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={budget} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => { setBudget(Number(event.target.value)); setSaved(false); }} />
               <fieldset><legend>Бюджет на</legend><div className="settings-segments"><button className={period === "meal" ? "is-selected" : ""} type="button" onClick={() => { setPeriod("meal"); setSaved(false); }}>Один прийом їжі</button><button className={period === "day" ? "is-selected" : ""} type="button" onClick={() => { setPeriod("day"); setSaved(false); }}>День</button></div></fieldset>
               <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" onClick={() => { setServings(Math.max(1, servings - 1)); setSaved(false); }}>−</button><strong>{servings} порції</strong><button type="button" onClick={() => { setServings(Math.min(8, servings + 1)); setSaved(false); }}>＋</button></div></div>
               <fieldset><legend>Максимальний час</legend><div className="settings-segments">{[15, 25, 40, 60].map((value) => <button className={minutes === value ? "is-selected" : ""} type="button" onClick={() => { setMinutes(value); setSaved(false); }} key={value}>{value === 60 ? "Будь-який" : `${value} хв`}</button>)}</div></fieldset>
@@ -98,9 +100,9 @@ export default function SettingsPage() {
         </div>
 
         <aside className="settings-aside">
-          <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>Demo-профіль</h2><p>25 років · 180 см · 73 кг</p><Link className="secondary-button full-button" to={routes.profile}>Редагувати параметри</Link></section>
+          <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>Demo-профіль</h2><p>25 років · 180 см · 73 кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <section className="secondary-card privacy-card"><h2>Приватність та дані</h2><ul><li>Точна адреса не зберігається.</li><li>Поживність є приблизною оцінкою.</li><li>Зовнішні дії потребують підтвердження.</li></ul></section>
-          <section className="settings-save-card"><p>Зміни застосовуються лише до frontend-demo у поточній вкладці.</p><button className="primary-button full-button" type="button" onClick={saveSettings}>Зберегти налаштування</button><button className="text-button full-button" type="button" onClick={() => window.location.reload()}>Скасувати зміни</button></section>
+          <section className="settings-save-card"><p>Зміни застосовуються лише до frontend-demo у поточній вкладці.</p><Button fullWidth onClick={saveSettings}>Зберегти налаштування</Button><Button variant="text" fullWidth onClick={() => window.location.reload()}>Скасувати зміни</Button></section>
         </aside>
       </div>
     </main>

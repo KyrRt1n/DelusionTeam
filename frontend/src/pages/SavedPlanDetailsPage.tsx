@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import heroImage from "../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
 import { routes } from "../app/routes.js";
+import { Button, ButtonLink } from "../components/ui/Button.js";
+import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { recipeSteps } from "../features/mealPlan/demoData.js";
 
 const savedProducts = [
@@ -19,7 +21,7 @@ export default function SavedPlanDetailsPage() {
   return (
     <main className="secondary-page saved-detail-page" id="top">
       <div className="saved-detail-topline"><Link to={routes.plans}>← До моїх планів</Link><span>Збережено · 22 вересня 2026</span></div>
-      <div className="saved-detail-title"><div><p className="eyebrow">Збалансований обід</p><h1>Куряче філе з гречкою та овочами</h1></div><div><button className="danger-button" type="button" onClick={() => setDeleteOpen(true)}>Видалити зі збережених</button><Link className="secondary-button" to={routes.store}>Створити схожий план</Link><Link className="primary-button" to={routes.dish}>Приготувати знову</Link></div></div>
+      <div className="saved-detail-title"><div><p className="eyebrow">Збалансований обід</p><h1>Куряче філе з гречкою та овочами</h1></div><div><Button variant="danger" onClick={() => setDeleteOpen(true)}>Видалити зі збережених</Button><ButtonLink variant="secondary" to={routes.store}>Створити схожий план</ButtonLink><ButtonLink to={routes.dish}>Приготувати знову</ButtonLink></div></div>
 
       <div className="saved-detail-layout">
         <div className="saved-detail-main">
@@ -44,13 +46,7 @@ export default function SavedPlanDetailsPage() {
       </div>
 
       {deleteOpen && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setDeleteOpen(false)}>
-          <div className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title" onClick={(event) => event.stopPropagation()}>
-            <span className="modal-danger-icon" aria-hidden="true">⌫</span>
-            <div><h2 id="delete-title">Видалити збережений план?</h2><p>Frontend-demo прибере цей план зі списку до наступного оновлення сторінки.</p></div>
-            <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setDeleteOpen(false)}>Скасувати</button><button className="danger-button solid" type="button" onClick={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })}>Видалити план</button></div>
-          </div>
-        </div>
+        <ConfirmationModal titleId="delete-title" icon="⌫" title="Видалити збережений план?" description="Frontend-demo прибере цей план зі списку до наступного оновлення сторінки." confirmLabel="Видалити план" confirmVariant="danger" confirmClassName="solid" onCancel={() => setDeleteOpen(false)} onConfirm={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })} />
       )}
     </main>
   );

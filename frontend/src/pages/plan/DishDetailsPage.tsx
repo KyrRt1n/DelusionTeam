@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
 import { routes } from "../../app/routes.js";
+import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import "../../completion.css";
@@ -16,7 +17,7 @@ export default function DishDetailsPage() {
   return (
     <main className="completion-flow-root" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
-        <button className="text-button completion-back" type="button" onClick={() => navigate(routes.results)}>← До варіантів вечері</button>
+        <ButtonLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</ButtonLink>
 
         <div className="details-layout">
           <div className="details-main">
@@ -82,7 +83,7 @@ export default function DishDetailsPage() {
               <div><dt>Бюджет</dt><dd>250,00 грн</dd></div>
               <div className="price-summary-total"><dt>Залишок</dt><dd>{formatMoney(remaining)}</dd></div>
             </dl>
-            <button className="primary-button full-button" type="button" onClick={() => navigate(routes.cart)}>Переглянути demo-кошик →</button>
+            <ButtonLink fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
           </aside>
         </div>
       </section>

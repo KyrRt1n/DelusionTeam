@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
+import { Button } from "../../components/ui/Button.js";
 import { alternatives, formatMoney } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import "../../completion.css";
@@ -41,8 +42,8 @@ export default function ProductReplacementPage() {
           </div>
 
           <div className="replacement-actions">
-            <button className="text-button" type="button" onClick={() => navigate(routes.dish)}>Залишити початковий товар</button>
-            <button className="primary-button" type="button" onClick={() => { applyReplacement(); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</button>
+            <Button variant="text" onClick={() => navigate(routes.dish)}>Залишити початковий товар</Button>
+            <Button onClick={() => { applyReplacement(); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
           </div>
         </div>
       </section>

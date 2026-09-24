@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { progressLabels } from "../../features/mealPlan/demoData.js";
+import { Button } from "../ui/Button.js";
 
 export function Progress({ step }: { step: 1 | 2 | 3 | 4 }) {
   return (
@@ -35,8 +36,8 @@ export function FlowActions({ backTo, nextTo, nextLabel = "Далі", onNext }: 
 
   return (
     <div className="flow-actions">
-      <button className="secondary-button" type="button" onClick={() => navigate(backTo)}>← Назад</button>
-      <button className="primary-button" type="button" onClick={() => onNext ? onNext() : navigate(nextTo)}>{nextLabel} <span aria-hidden="true">→</span></button>
+      <Button variant="secondary" onClick={() => navigate(backTo)}>← Назад</Button>
+      <Button onClick={() => onNext ? onNext() : navigate(nextTo)}>{nextLabel} <span aria-hidden="true">→</span></Button>
     </div>
   );
 }

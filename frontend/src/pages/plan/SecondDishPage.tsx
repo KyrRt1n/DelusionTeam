@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import omeletteImage from "../../../../design/stitch/cooksi-v1/appetizing_warm_lunch_bowl_with_fluffy_omelette_canned_tuna_fresh_greens_cherry/screen.png";
 import { routes } from "../../app/routes.js";
+import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney, omeletteProducts, omeletteRecipeSteps } from "../../features/mealPlan/demoData.js";
 
 export default function SecondDishPage() {
-  const navigate = useNavigate();
   const [notice, setNotice] = useState("");
 
   return (
@@ -28,10 +28,10 @@ export default function SecondDishPage() {
         </div>
 
         <aside className="second-dish-aside">
-          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>Demo-каталог</span></div><dl><div><dt>Фактична вартість</dt><dd>198,70 грн</dd></div><div><dt>Бюджет</dt><dd>250,00 грн</dd></div><div><dt>Залишок</dt><dd>51,30 грн</dd></div></dl><button className="primary-button full-button" type="button" onClick={() => navigate(`${routes.cart}?dish=omelette`)}>Переглянути demo-кошик</button><Link className="secondary-button full-button" to={routes.plans}>Переглянути у «Моїх планах»</Link></section>
+          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>Demo-каталог</span></div><dl><div><dt>Фактична вартість</dt><dd>198,70 грн</dd></div><div><dt>Бюджет</dt><dd>250,00 грн</dd></div><div><dt>Залишок</dt><dd>51,30 грн</dd></div></dl><ButtonLink fullWidth to={`${routes.cart}?dish=omelette`}>Переглянути demo-кошик</ButtonLink><ButtonLink variant="secondary" fullWidth to={routes.plans}>Переглянути у «Моїх планах»</ButtonLink></section>
           <section className="secondary-card"><div className="card-heading"><h2>Харчова цінність</h2><span>На 1 порцію*</span></div><div className="saved-nutrition"><span><strong>≈ 510</strong><small>ккал</small></span><span><strong>35 г</strong><small>білки</small></span><span><strong>24 г</strong><small>жири</small></span><span><strong>18 г</strong><small>вуглеводи</small></span></div><p className="source-note">* Орієнтовна demo-оцінка, не медична рекомендація.</p></section>
           <section className="allergen-warning"><strong>Алергени: яйця та риба</strong><span>Перед реальною покупкою склад консервованого тунця та інших продуктів потрібно перевірити повторно.</span></section>
-          <button className="secondary-button full-button" type="button" onClick={() => navigate(routes.results)}>Спробувати іншу страву</button>
+          <ButtonLink variant="secondary" fullWidth to={routes.results}>Спробувати іншу страву</ButtonLink>
         </aside>
       </div>
     </main>

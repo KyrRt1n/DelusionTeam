@@ -1,7 +1,6 @@
-import { Link } from "react-router-dom";
-
 import heroImage from "../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
 import { routes } from "../app/routes.js";
+import { ButtonLink } from "../components/ui/Button.js";
 
 const features = [
   { icon: "₴", title: "Під ваш бюджет і техніку", description: "Враховуємо суму, час і прилади, які є на вашій кухні." },
@@ -18,8 +17,8 @@ export default function HomePage() {
           <h1 id="hero-title">Що приготувати сьогодні?</h1>
           <p className="hero-lead">Складіть реалістичний план харчування з урахуванням бюджету, кухонної техніки та ваших уподобань.</p>
           <div className="hero-actions">
-            <Link className="primary-button" to={routes.store}>Підібрати страви <span aria-hidden="true">→</span></Link>
-            <Link className="secondary-button" to={routes.plans}>Переглянути останні плани</Link>
+            <ButtonLink to={routes.store}>Підібрати страви <span aria-hidden="true">→</span></ButtonLink>
+            <ButtonLink variant="secondary" to={routes.plans}>Переглянути останні плани</ButtonLink>
           </div>
         </div>
 

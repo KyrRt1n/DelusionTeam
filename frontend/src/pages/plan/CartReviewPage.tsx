@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
+import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney, omeletteProducts } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import "../../completion.css";
@@ -17,7 +18,7 @@ export default function CartReviewPage() {
   return (
     <main className="completion-flow-root" id="top">
       <section className="completion-screen cart-screen" aria-labelledby="cart-title">
-        <button className="text-button completion-back" type="button" onClick={() => navigate(isOmelette ? routes.secondDish : routes.dish)}>← Повернутися до страви</button>
+        <ButtonLink variant="text" className="completion-back" to={isOmelette ? routes.secondDish : routes.dish}>← Повернутися до страви</ButtonLink>
         <div className="completion-heading">
           <p className="eyebrow">Фінальна frontend-перевірка</p>
           <h1 id="cart-title">Перевірте кошик</h1>
@@ -50,7 +51,7 @@ export default function CartReviewPage() {
             </dl>
             <div className="external-action-note"><strong>Майбутня зовнішня дія</strong><span>У робочій версії після підтвердження backend передасть перевірені позиції до зовнішнього кошика.</span></div>
             <label className="confirmation-checkbox"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Я перевірив товари, кількість і обмеження</span></label>
-            <button className="primary-button full-button" type="button" disabled={!confirmed} onClick={() => navigate(`${routes.success}${isOmelette ? "?dish=omelette" : ""}`)}>Показати demo-підтвердження</button>
+            <Button fullWidth disabled={!confirmed} onClick={() => navigate(`${routes.success}${isOmelette ? "?dish=omelette" : ""}`)}>Показати demo-підтвердження</Button>
             <p className="button-help">Кнопка лише відкриє наступний екран інтерфейсу.</p>
           </aside>
         </div>
