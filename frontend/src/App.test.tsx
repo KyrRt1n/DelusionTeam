@@ -122,4 +122,11 @@ describe("App routes", () => {
     expect(html).not.toContain("Ціни актуальні");
     expect(html).toContain("не є медичними фактами");
   });
+
+  it("names the settings serving controls for assistive technology", () => {
+    const html = renderRoute(routes.settings);
+
+    expect(html).toContain('aria-label="Зменшити кількість порцій"');
+    expect(html).toContain('aria-label="Збільшити кількість порцій"');
+  });
 });
