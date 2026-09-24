@@ -14,6 +14,7 @@ export const stores: Record<StoreId, { name: string; meta: string }> = {
 export const applianceOptions = ["Плита", "Духовка", "Мікрохвильовка", "Блендер"] as const;
 export const timeOptions = [15, 30, 45, 60] as const;
 export const progressLabels = ["Магазин", "Умови", "Обмеження", "Перевірка"] as const;
+export const demoServings = 2;
 
 export const initialMealPlanForm: MealPlanForm = {
   storeId: "vasylkivska",
@@ -82,3 +83,9 @@ export const omeletteProducts = [
 ] satisfies import("./types.js").DemoProduct[];
 
 export const formatMoney = (value: number) => `${value.toFixed(2).replace(".", ",")} грн`;
+
+export const omeletteTotal = omeletteProducts.reduce((sum, product) => sum + product.price, 0);
+
+export const formatDemoBudgetStatus = (budget: number, total: number) => budget < total
+  ? `Демо-приклад не вкладається у вибраний бюджет · не вистачає ${formatMoney(total - budget)}`
+  : formatMoney(budget - total);

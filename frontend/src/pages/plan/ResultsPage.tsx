@@ -1,10 +1,11 @@
 import { routes } from "../../app/routes.js";
 import DishCard from "../../components/mealPlan/DishCard.js";
 import { ButtonLink } from "../../components/ui/Button.js";
+import { demoServings, formatDemoBudgetStatus, formatMoney, omeletteTotal } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 
 export default function ResultsPage() {
-  const { form } = useMealPlan();
+  const { form, total } = useMealPlan();
 
   return (
     <main className="flow-page" id="top">
@@ -20,10 +21,10 @@ export default function ResultsPage() {
         </div>
 
         <div className="meal-grid">
-          <DishCard badge="Рекомендуємо" photoClassName="meal-photo-chicken" title="Куряче філе з гречкою та овочами" meta="25 хв · Плита · 2 порції" calories="≈ 620" protein="42 г" price="216,40 грн" remaining="33,60 грн" to={routes.dish} />
-          <DishCard badge="Економний варіант" badgeTone="neutral" photoClassName="meal-photo-omelette" title="Омлет з тунцем та зеленню" meta="20 хв · Плита · 2 порції" calories="≈ 510" protein="35 г" price="198,70 грн" remaining="51,30 грн" to={routes.secondDish} actionVariant="secondary" />
+          <DishCard badge="Рекомендуємо" photoClassName="meal-photo-chicken" title="Куряче філе з гречкою та овочами" meta={`25 хв · Плита · ${demoServings} порції`} calories="≈ 620" protein="42 г" price={formatMoney(total)} remaining={formatDemoBudgetStatus(form.budget, total)} overBudget={form.budget < total} to={routes.dish} />
+          <DishCard badge="Економний варіант" badgeTone="neutral" photoClassName="meal-photo-omelette" title="Омлет з тунцем та зеленню" meta={`20 хв · Плита · ${demoServings} порції`} calories="≈ 510" protein="35 г" price={formatMoney(omeletteTotal)} remaining={formatDemoBudgetStatus(form.budget, omeletteTotal)} overBudget={form.budget < omeletteTotal} to={routes.secondDish} actionVariant="secondary" />
         </div>
-        <p className="result-note">* Орієнтовне значення для демонстрації. Не є медичною або дієтологічною рекомендацією.</p>
+        <p className="result-note">* Орієнтовне значення для демонстрації на {demoServings} порції. Обрані {form.servings} порції backend перерахує після інтеграції. Не є медичною або дієтологічною рекомендацією.</p>
         <ButtonLink variant="text" to={routes.home}>← Повернутися на головну</ButtonLink>
       </section>
     </main>

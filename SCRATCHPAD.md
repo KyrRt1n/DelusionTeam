@@ -82,6 +82,15 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
+5. **[frontend-demo-budget-honesty | in progress]** Keep the static meal examples
+   internally consistent without pretending that the frontend can perform backend package
+   recalculation.
+   - Subtask A (done): centralize the omelette total and demo serving count; render truthful
+     within/over-budget messages on result cards.
+   - Subtask B: reuse the same values and budget state on the second-dish and cart screens.
+   - Acceptance: prices and portions agree across results, dish, and cart screens; a budget
+     below a demo total produces an explicit warning; frontend typecheck and tests pass.
+
 ---
 
 ## Known Blockers

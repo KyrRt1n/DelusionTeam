@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
 import { routes } from "./app/routes.js";
+import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
 
 const renderRoute = (path: string) => renderToStaticMarkup(
   <MemoryRouter initialEntries={[path]}>
@@ -66,6 +67,12 @@ describe("App routes", () => {
     expect(html).toContain("198,70 грн");
     expect(html).toContain("51,30 грн залишиться");
     expect(html).toContain("Демо-дані");
+  });
+
+  it("explains when a fixed demo example exceeds the selected budget", () => {
+    expect(formatDemoBudgetStatus(150, 198.7)).toBe(
+      "Демо-приклад не вкладається у вибраний бюджет · не вистачає 48,70 грн",
+    );
   });
 
   it("uses the same package total on dish and cart routes", () => {

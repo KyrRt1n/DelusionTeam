@@ -10,6 +10,7 @@ type DishCardProps = {
   protein: string;
   price: string;
   remaining: string;
+  overBudget?: boolean;
   to: string;
   actionVariant?: ButtonVariant;
 };
@@ -24,6 +25,7 @@ export default function DishCard({
   protein,
   price,
   remaining,
+  overBudget = false,
   to,
   actionVariant = "primary",
 }: DishCardProps) {
@@ -40,7 +42,7 @@ export default function DishCard({
         </div>
         <div className="meal-price">
           <span><strong>{price}</strong><small>за демонстраційні покупки</small></span>
-          <em>{remaining} залишиться</em>
+          <em>{overBudget ? remaining : `${remaining} залишиться`}</em>
         </div>
         <ButtonLink variant={actionVariant} to={to}>Переглянути страву</ButtonLink>
       </div>
