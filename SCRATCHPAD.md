@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (frontend navigation and validation completed).
+Last updated: 2026-09-24 (responsive frontend pass completed).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **choose the next queued Week 1 task**. The frontend demo
-journey has connected destinations and accessible client-side validation. Persistence,
-mock API work, and backend/catalog behavior have not been started.
+Active subtask right now: **begin the approved reusable UI component extraction** after
+the responsive pass commit. Persistence, mock API work, frontend API contracts, and
+backend/catalog behavior remain explicitly out of scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -120,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-responsive-pass — aligned mobile, tablet, and desktop layouts
+- Date: 2026-09-24
+- What was done: Audited every frontend route at 390 × 844, 768 × 1024, and 1440 × 1000. Standardized mobile/tablet side gutters at 16 px, fixed secondary-link button sizing, kept settings content before its summary on narrow screens, and collapsed wide heading rows before they became cramped.
+- Verified by: automated browser measurements across 17 routes and three viewport classes found no horizontal overflow; visually reviewed representative home, onboarding, results, dish, cart, saved-plan, modal, settings, profile, replacement, and system-state screens. `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (29/29) pass; `npm run verify` still stops at the known missing-ESLint blocker.
+- Files affected: `frontend/src/index.css`, `frontend/src/secondary.css`, `frontend/src/completion.css`, and `SCRATCHPAD.md`.
+- Next step: extract approved repeated UI primitives as a separate commit.
 
 ### [DONE] frontend-flow-validation — complete navigation and client-side validation
 - Date: 2026-09-24

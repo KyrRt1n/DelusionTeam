@@ -725,6 +725,11 @@
 }
 
 @media (max-width: 900px) {
+  .completion-screen,
+  .replacement-screen {
+    width: min(100% - 32px, 1180px);
+  }
+
   .details-layout,
   .cart-layout,
   .success-layout {
@@ -761,7 +766,7 @@
 @media (max-width: 560px) {
   .completion-screen,
   .replacement-screen {
-    width: min(100% - 24px, 1180px);
+    width: min(100% - 32px, 1180px);
     padding-top: 18px;
   }
 

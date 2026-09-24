@@ -331,17 +331,18 @@ h1 {
 
 .primary-button,
 .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 52px;
   padding: 0 21px;
   border-radius: 14px;
   font-weight: 700;
+  text-align: center;
   transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 14px;
   border: 1px solid var(--color-primary);
   background: var(--color-primary);
@@ -499,6 +500,13 @@ h1 {
 }
 
 @media (max-width: 900px) {
+  .site-header,
+  .site-footer,
+  .hero,
+  .features {
+    width: min(100% - 32px, 1180px);
+  }
+
   .desktop-nav {
     display: none;
   }
@@ -1306,7 +1314,7 @@ fieldset.form-section {
 
 @media (max-width: 560px) {
   .flow-page {
-    width: min(100% - 24px, 960px);
+    width: min(100% - 32px, 960px);
     padding-top: 18px;
   }
 

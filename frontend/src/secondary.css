@@ -295,6 +295,7 @@
 .modal-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
 
 @media (max-width: 900px) {
+  .secondary-page { width: min(100% - 32px, 1180px); }
   .plans-toolbar { grid-template-columns: 1fr; }
   .saved-plan-grid,
   .saved-detail-layout { grid-template-columns: 1fr; }
@@ -427,7 +428,7 @@
 @media (max-width: 900px) {
   .settings-layout,
   .profile-layout { grid-template-columns: 1fr; }
-  .settings-aside { order: -1; grid-template-columns: repeat(2, 1fr); }
+  .settings-aside { grid-template-columns: repeat(2, 1fr); }
   .settings-save-card { grid-column: 1 / -1; }
 }
 
@@ -536,12 +537,12 @@
 }
 
 @media (max-width: 680px) {
+  .secondary-heading-row { align-items: flex-start; flex-direction: column; }
   .validation-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
-  .secondary-page { width: calc(100% - 24px); padding: 28px 0 60px; }
-  .secondary-heading-row { align-items: flex-start; flex-direction: column; }
+  .secondary-page { width: calc(100% - 32px); padding: 28px 0 60px; }
   .secondary-heading-row .primary-button { width: 100%; }
   .plans-toolbar { padding: 0; border: 0; background: transparent; }
   .plans-filters { overflow-x: auto; }
