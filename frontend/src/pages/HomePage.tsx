@@ -1,4 +1,4 @@
-import heroImage from "../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
+import heroImage from "../assets/images/chicken-buckwheat.webp";
 import { routes } from "../app/routes.js";
 import { ButtonLink } from "../components/ui/Button.js";
 

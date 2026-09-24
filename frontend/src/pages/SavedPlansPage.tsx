@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import chickenImage from "../../../design/stitch/cooksi-v1/appetizing_overhead_or_45_degree_angle_food_photography_of_cooked_chicken/screen.png";
-import omeletteImage from "../../../design/stitch/cooksi-v1/appetizing_warm_lunch_bowl_with_fluffy_omelette_canned_tuna_fresh_greens_cherry/screen.png";
+import chickenImage from "../assets/images/chicken-buckwheat.webp";
+import omeletteImage from "../assets/images/tuna-omelette.webp";
 import { routes } from "../app/routes.js";
 import { ButtonLink } from "../components/ui/Button.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";

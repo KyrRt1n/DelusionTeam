@@ -5,6 +5,13 @@ the most recent decisions needed for current task orientation.
 
 ## Archived Decisions
 
+### [DONE] frontend-secondary-pages — history, settings, second dish, and navigation
+- Date: 2026-09-24
+- What was done: Reviewed all 14 new Stitch desktop/mobile frames and implemented connected routes for previous plans, saved-plan details and delete confirmation, settings, personal parameters, the tuna-omelette dish, and a reusable system-state library. Added responsive desktop/mobile navigation; every visible primary action now has a route, disabled state, or explicit frontend-demo response.
+- Verified by: visually reviewed every Stitch frame and the implemented desktop routes in the browser, including navigation, saved plan, settings, and delete dialog; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (22/22), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
+- Files affected: `design/stitch/cooksi-v1/12_*` through `17_*`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/app/routes.ts`, `frontend/src/components/layout/AppHeader.tsx`, `frontend/src/components/system/**`, `frontend/src/features/preferences/**`, `frontend/src/features/savedPlans/**`, `frontend/src/features/mealPlan/demoData.ts`, `frontend/src/pages/**`, `frontend/src/index.css`, `frontend/src/secondary.css`, and `SCRATCHPAD.md`.
+- Next step: define backend response contracts and replace isolated demo state with API data only when the corresponding backend/catalog tasks are ready.
+
 ### [DONE] frontend-route-structure — pages, shared state, and readable URLs
 - Date: 2026-09-23
 - What was done: Split the eleven-screen prototype into focused `pages`, shared layout/flow components, typed feature state, centralized demo data, and explicit React Router routes. Preserved selections and product replacement across navigation and removed the two superseded monolithic demo components.

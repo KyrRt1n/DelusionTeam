@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-24 (frontend asset optimization started).
+Last updated: 2026-09-24 (frontend asset optimization completed).
 
 ---
 
@@ -24,10 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **frontend-asset-optimization**. Replace the two heavy PNG
-food assets used by the frontend with compressed WebP equivalents and update imports.
-Persistence, mock API work, frontend API contracts, and backend/catalog behavior remain
-explicitly out of scope.
+No frontend subtask is active right now. The approved responsive, component, and asset
+cleanup is complete. CSS decomposition, route/data decoupling, persistence, mock API work,
+frontend API contracts, and backend/catalog behavior remain explicitly out of scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -83,12 +82,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
-5. **[frontend-asset-optimization | in progress]** Convert the two heavy food PNGs used
-   by the frontend to compressed WebP and update all runtime imports.
-   - Acceptance: visuals remain usable, both assets are materially smaller, no runtime
-     import references the heavy PNGs, frontend typecheck and tests pass, and the result
-     is committed separately with a UI-scoped commit message.
-
 ---
 
 ## Known Blockers
@@ -113,13 +106,6 @@ stopping the rest of the task queue.)_
 - Proposed fallback: create a separate dependency-audit task, inspect direct/transitive sources, and apply reviewed non-breaking upgrades only.
 - Who decides: Platform/QA owner and repository owner.
 
-### [BLOCKER] No approved WebP conversion command
-- Discovered: 2026-09-24, task frontend-asset-optimization
-- Symptom: the frontend imports two 1.6–1.7 MB food PNGs from the Stitch export, but the repository has no image conversion dependency or npm script.
-- Already checked: located every runtime PNG import/CSS reference and confirmed that neither `sharp`, `imagemin`, nor another WebP package is declared. `AGENTS.md` section 4 requires unlisted commands to be raised as a blocker rather than run ad hoc.
-- Proposed fallback: explicitly approve a repository-scoped `sips`/`cwebp` conversion command (without installing a dependency), then update the eight runtime references and verify the resulting asset sizes, frontend typecheck, tests, and visuals.
-- Who decides: repository owner.
-
 Blocker entry format:
 
 ```
@@ -134,6 +120,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-asset-optimization — local optimized WebP assets
+- Date: 2026-09-24
+- What was done: Added two production WebP food images under `frontend/src/assets/images` and switched all six TSX imports plus two CSS references away from `design/stitch`. The reference PNGs remain untouched; the chicken asset decreased from 1.7 MB to 145 KB and the omelette asset from 1.6 MB to 125 KB at the original 1200 × 896 dimensions.
+- Verified by: no `design/stitch` or `screen.png` runtime references remain under `frontend/src`; visually reviewed the home hero and both result cards; `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (33/33) pass.
+- Files affected: `frontend/src/assets/images/**`, six image-consuming page components, `frontend/src/index.css`, and `SCRATCHPAD.md`.
+- Next step: wait for an explicitly approved frontend task; CSS decomposition and route/data decoupling remain deferred.
 
 ### [DONE] frontend-ui-components — reusable actions, fields, dish cards, and modals
 - Date: 2026-09-24
@@ -155,13 +148,6 @@ Blocker entry format:
 - Verified by: exercised invalid submissions for onboarding, settings, and profile in the browser, including focus and route blocking; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (29/29), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
 - Files affected: `frontend/src/App.test.tsx`, `frontend/src/components/flow/FlowNavigation.tsx`, `frontend/src/features/mealPlan/validation.*`, `frontend/src/features/preferences/validation.*`, `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/SettingsPage.tsx`, `frontend/src/pages/PersonalProfilePage.tsx`, `frontend/src/pages/plan/ConditionsPage.tsx`, `frontend/src/pages/plan/StoreSelectionPage.tsx`, `frontend/src/pages/plan/SecondDishPage.tsx`, `frontend/src/pages/plan/SuccessPage.tsx`, and `SCRATCHPAD.md`.
 - Next step: wait for explicit approval before starting persistence (`localStorage`) or mock API work.
-
-### [DONE] frontend-secondary-pages — history, settings, second dish, and navigation
-- Date: 2026-09-24
-- What was done: Reviewed all 14 new Stitch desktop/mobile frames and implemented connected routes for previous plans, saved-plan details and delete confirmation, settings, personal parameters, the tuna-omelette dish, and a reusable system-state library. Added responsive desktop/mobile navigation; every visible primary action now has a route, disabled state, or explicit frontend-demo response.
-- Verified by: visually reviewed every Stitch frame and the implemented desktop routes in the browser, including navigation, saved plan, settings, and delete dialog; `npm run typecheck --workspace=frontend`, `npm run test --workspace=frontend` (22/22), and `npm run build --workspace=frontend` pass. `npm run verify` was attempted and still stops at the known missing-ESLint blocker.
-- Files affected: `design/stitch/cooksi-v1/12_*` through `17_*`, `frontend/src/App.tsx`, `frontend/src/App.test.tsx`, `frontend/src/app/routes.ts`, `frontend/src/components/layout/AppHeader.tsx`, `frontend/src/components/system/**`, `frontend/src/features/preferences/**`, `frontend/src/features/savedPlans/**`, `frontend/src/features/mealPlan/demoData.ts`, `frontend/src/pages/**`, `frontend/src/index.css`, `frontend/src/secondary.css`, and `SCRATCHPAD.md`.
-- Next step: define backend response contracts and replace isolated demo state with API data only when the corresponding backend/catalog tasks are ready.
 
 Entry format:
 

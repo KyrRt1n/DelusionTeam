@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import omeletteImage from "../../../../design/stitch/cooksi-v1/appetizing_warm_lunch_bowl_with_fluffy_omelette_canned_tuna_fresh_greens_cherry/screen.png";
+import omeletteImage from "../../assets/images/tuna-omelette.webp";
 import { routes } from "../../app/routes.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney, omeletteProducts, omeletteRecipeSteps } from "../../features/mealPlan/demoData.js";
