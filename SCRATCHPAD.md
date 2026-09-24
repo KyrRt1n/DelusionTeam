@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-25 (frontend Safe-Write UI completed).
+Last updated: 2026-09-25 (frontend demo budget honesty completed).
 
 ---
 
@@ -24,9 +24,10 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-No frontend subtask is active right now. The approved responsive, component, asset, and
-Safe-Write UI cleanup is complete. CSS decomposition, persistence, mock API work, frontend
-API contracts, and backend/catalog behavior remain explicitly out of scope.
+No frontend subtask is active right now. The approved responsive, component, asset,
+Safe-Write, and demo-budget UI cleanup is complete. CSS decomposition, persistence, mock
+API work, frontend API contracts, and backend/catalog behavior remain explicitly out of
+scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -82,15 +83,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
-5. **[frontend-demo-budget-honesty | in progress]** Keep the static meal examples
-   internally consistent without pretending that the frontend can perform backend package
-   recalculation.
-   - Subtask A (done): centralize the omelette total and demo serving count; render truthful
-     within/over-budget messages on result cards.
-   - Subtask B: reuse the same values and budget state on the second-dish and cart screens.
-   - Acceptance: prices and portions agree across results, dish, and cart screens; a budget
-     below a demo total produces an explicit warning; frontend typecheck and tests pass.
-
 ---
 
 ## Known Blockers
@@ -129,6 +121,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-demo-budget-honesty — consistent static totals and budget states
+- Date: 2026-09-25
+- What was done: Centralized the two-serving demo basis and omelette total, reused the selected budget across results, second-dish, and cart screens, and replaced negative remaining amounts with a clear over-budget message. The UI explicitly says that exact package scaling for a different serving count belongs to the future backend.
+- Verified by: `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (35/35) pass after each of the two atomic subtasks.
+- Files affected: `frontend/src/features/mealPlan/demoData.ts`, `frontend/src/components/mealPlan/DishCard.tsx`, `frontend/src/pages/plan/ResultsPage.tsx`, `frontend/src/pages/plan/SecondDishPage.tsx`, `frontend/src/pages/plan/CartReviewPage.tsx`, `frontend/src/App.test.tsx`, and `SCRATCHPAD.md` across two commits.
+- Next step: complete the explicitly approved modal, mobile-menu, control-label, and saved-plan empty-state accessibility pass.
 
 ### [DONE] frontend-safe-write-ui — confirmation scoped to the reviewed demo basket
 - Date: 2026-09-25

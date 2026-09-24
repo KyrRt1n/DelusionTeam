@@ -98,8 +98,10 @@ describe("App routes", () => {
 
     expect(dishHtml).toContain("198,70 грн");
     expect(dishHtml).toContain("51,30 грн");
+    expect(dishHtml).toContain("2 порції");
     expect(cartHtml).toContain("Тунець у власному соку");
     expect(cartHtml).toContain("198,70 грн");
+    expect(cartHtml).toContain("Товари для demo-рецепта на 2 порції");
   });
 
   it("guards a direct success route until the matching cart is confirmed", () => {
