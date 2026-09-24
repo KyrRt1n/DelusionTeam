@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import App from "./App.js";
 import { routes } from "./app/routes.js";
 import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
+import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
 const renderRoute = (path: string) => renderToStaticMarkup(
   <MemoryRouter initialEntries={[path]}>
@@ -128,5 +129,10 @@ describe("App routes", () => {
 
     expect(html).toContain('aria-label="Зменшити кількість порцій"');
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
+  });
+
+  it("distinguishes no saved plans from a search with no matches", () => {
+    expect(getSavedPlansEmptyState(0, false).title).toBe("У вас ще немає збережених планів");
+    expect(getSavedPlansEmptyState(2, true).title).toBe("Нічого не знайдено");
   });
 });

@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-25 (frontend demo budget honesty completed).
+Last updated: 2026-09-25 (frontend accessibility and empty-state pass completed).
 
 ---
 
@@ -25,9 +25,9 @@ skeleton; confirm that the technical spike toward the "Silpo" MCP either works, 
 produces a written, documented blocker by the end of the week.
 
 No frontend subtask is active right now. The approved responsive, component, asset,
-Safe-Write, and demo-budget UI cleanup is complete. CSS decomposition, persistence, mock
-API work, frontend API contracts, and backend/catalog behavior remain explicitly out of
-scope.
+Safe-Write, demo-budget, accessibility, and empty-state UI cleanup is complete. CSS
+decomposition, persistence, mock API work, frontend API contracts, and backend/catalog
+behavior remain explicitly out of scope.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -83,15 +83,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: the file is created, contains all 11 risks from the original table,
      plus two new empty fields per risk.
 
-5. **[frontend-a11y-empty-states | in progress]** Complete the approved accessibility
-   and saved-plan empty-state pass without new dependencies.
-   - Subtask A (done): trap focus, close on Escape, lock background scroll, and restore focus for
-     confirmation dialogs and the mobile navigation drawer.
-   - Subtask B (done): add explicit accessible names to the settings serving stepper.
-   - Subtask C: distinguish an empty saved-plan collection from a search/filter with no matches.
-   - Acceptance: focus cannot escape active overlays, icon-only controls have meaningful
-     names, saved-plan messaging matches the real state, and frontend checks pass.
-
 ---
 
 ## Known Blockers
@@ -130,6 +121,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] frontend-a11y-empty-states — accessible overlays, controls, and search feedback
+- Date: 2026-09-25
+- What was done: Added a shared focus trap used by confirmation dialogs and the mobile drawer, including initial focus, Tab wrapping, Escape close, background scroll lock, and focus restoration. Named the settings serving controls and split the saved-plans empty collection state from a search/filter with no matches and a working reset action.
+- Verified by: `npm run typecheck --workspace=frontend` and `npm run test --workspace=frontend` (37/37) pass. At a 390 × 844 browser viewport, manually verified drawer focus wrapping and Escape return, modal initial/returned focus, scroll lock cleanup, and saved-plan search reset back to two cards.
+- Files affected: `frontend/src/components/ui/useFocusTrap.ts`, `frontend/src/components/ui/ConfirmationModal.tsx`, `frontend/src/components/layout/AppHeader.tsx`, `frontend/src/pages/SettingsPage.tsx`, `frontend/src/pages/SavedPlansPage.tsx`, frontend tests, and `SCRATCHPAD.md` across three commits.
+- Next step: wait for the next explicitly approved frontend-only task; tooling and repository-wide CI remain owned by Platform/QA.
 
 ### [DONE] frontend-demo-budget-honesty — consistent static totals and budget states
 - Date: 2026-09-25

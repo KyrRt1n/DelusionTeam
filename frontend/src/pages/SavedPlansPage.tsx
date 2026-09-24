@@ -1,13 +1,27 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import chickenImage from "../assets/images/chicken-buckwheat.webp";
 import omeletteImage from "../assets/images/tuna-omelette.webp";
 import { routes } from "../app/routes.js";
-import { ButtonLink } from "../components/ui/Button.js";
+import { Button, ButtonLink } from "../components/ui/Button.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
 
 type Filter = "all" | "quick" | "protein";
+
+export function getSavedPlansEmptyState(availableCount: number, hasActiveFilters: boolean) {
+  if (availableCount > 0 && hasActiveFilters) {
+    return {
+      title: "Нічого не знайдено",
+      description: "Спробуйте змінити пошуковий запит або скинути фільтри.",
+    };
+  }
+
+  return {
+    title: "У вас ще немає збережених планів",
+    description: "Створіть перший план харчування — він з’явиться на цій сторінці.",
+  };
+}
 
 export default function SavedPlansPage() {
   const location = useLocation();
@@ -16,14 +30,14 @@ export default function SavedPlansPage() {
   const [sort, setSort] = useState<"newest" | "price">("newest");
   const deletedId = (location.state as { deletedId?: string } | null)?.deletedId;
 
-  const visiblePlans = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("uk");
-    return [...savedPlans]
-      .filter((plan) => plan.id !== deletedId)
-      .filter((plan) => filter === "all" || plan.tags.includes(filter))
-      .filter((plan) => !normalizedQuery || plan.title.toLocaleLowerCase("uk").includes(normalizedQuery))
-      .sort((left, right) => sort === "price" ? left.price.localeCompare(right.price) : right.date.localeCompare(left.date));
-  }, [deletedId, filter, query, sort]);
+  const normalizedQuery = query.trim().toLocaleLowerCase("uk");
+  const availablePlans = savedPlans.filter((plan) => plan.id !== deletedId);
+  const hasActiveFilters = Boolean(normalizedQuery) || filter !== "all";
+  const visiblePlans = [...availablePlans]
+    .filter((plan) => filter === "all" || plan.tags.includes(filter))
+    .filter((plan) => !normalizedQuery || plan.title.toLocaleLowerCase("uk").includes(normalizedQuery))
+    .sort((left, right) => sort === "price" ? left.price.localeCompare(right.price) : right.date.localeCompare(left.date));
+  const emptyState = getSavedPlansEmptyState(availablePlans.length, hasActiveFilters);
 
   return (
     <main className="secondary-page plans-page" id="top">
@@ -72,9 +86,11 @@ export default function SavedPlansPage() {
       ) : (
         <section className="plans-empty" aria-labelledby="empty-plans-title">
           <span aria-hidden="true">🍽</span>
-          <h2 id="empty-plans-title">У вас ще немає збережених планів</h2>
-          <p>Створіть перший план харчування — він з’явиться на цій сторінці.</p>
-          <ButtonLink to={routes.store}>Підібрати страви</ButtonLink>
+          <h2 id="empty-plans-title">{emptyState.title}</h2>
+          <p>{emptyState.description}</p>
+          {hasActiveFilters
+            ? <Button onClick={() => { setQuery(""); setFilter("all"); }}>Скинути пошук і фільтри</Button>
+            : <ButtonLink to={routes.store}>Підібрати страви</ButtonLink>}
         </section>
       )}
     </main>
