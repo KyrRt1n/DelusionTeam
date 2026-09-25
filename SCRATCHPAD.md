@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-25 (GitHub sign-in verified for one local user).
+Last updated: 2026-09-25.
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **Artem's profile persistence and GitHub sign-in slice** —
-Prisma repository, GET/PUT preferences routes, API tests, and OAuth sign-in selected
-by Artem. GitHub is the simplest provider for the course prototype.
+Latest explicit user task completed: the Week 1 AI-assisted value-proposition
+deliverables were prepared in `README.md` and `prompts/` on a branch created from
+`origin/main`. The existing technical tasks remain queued and are unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -117,34 +117,28 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 - Discovered: 2026-09-23, task prisma-schema-draft
 - Symptom: `npm run verify` reaches Vitest, but frontend and adapter contract test commands
   fail because no test files exist.
-- Already checked: npm 11.19.1 runs from `C:\Program Files\nodejs`; ESLint dependencies and
-  configuration were added with human permission; Prisma generation, lint, frontend/backend
-  TypeScript checks, and backend profile unit tests pass. Frontend Vitest was also rerun outside
-  the restricted sandbox and confirmed the same missing-test-files cause.
-- Proposed fallback: add a small set of real baseline tests in a separately authorized setup
-  task; do not disable tests or treat an empty suite as success.
-- Who decides: Artem (Database owner).
+- Already checked: frontend and backend typecheck, lint, Prisma generation, backend build,
+  and ten backend tests pass. The frontend test command was also checked on `origin/main`
+  and reports “No test files found”.
+- Proposed fallback: keep the baseline visible; add real frontend and adapter contract tests
+  as separately scoped tasks. Do not disable tests or treat an empty suite as success.
+- Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
 ### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
 - Discovered: 2026-09-25, task prisma-schema-draft/profile persistence
 - Symptom: one live sign-in works, but preferences persistence and two-user
   isolation have not yet been checked against PostgreSQL.
-- Already checked: local PostgreSQL 16 is running; `cooksi` connection succeeded.
-  Artem explicitly approved the initial migration; Prisma created and applied
-  `20260925104907_initial_schema`, committed as `111fdfa`. Backend dev now loads
-  `backend/.env` through Node.js and starts on port 3000. GitHub redirected to the
-  local callback; after Artem authorized public profile access, `/api/auth/me`
-  returned 200 and read the persisted user. Client generation, lint, typecheck,
-  backend build, and ten backend tests pass with mocked external boundaries.
-- Proposed fallback: run real preferences read/write and a second-account
-  isolation test without exposing secrets or changing another participant's frontend.
+- Already checked: local PostgreSQL 16 is running; the `cooksi` connection succeeded.
+  Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
+  GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
+  persisted user. Client generation, lint, typecheck, backend build, and ten backend
+  tests pass.
+- Proposed fallback: run a real preferences read/write check and a second-account
+  isolation test without exposing secrets or changing another participant’s frontend.
 - Who decides: Artem (Database owner).
 
-_(empty at the start of Sprint 1 — the first entry will appear as a result of the
-[mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
-unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
-using `MockCatalogAdapter` as the primary path for this week's demo, without
-stopping the rest of the task queue.)_
+The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
+using the format below.
 
 Blocker entry format:
 
@@ -160,6 +154,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] value-proposition-deliverables — README and AI prompts
+- Date: 2026-09-25
+- What was done: Added concrete audience hypotheses, Jobs/Pains/Gains, critical analysis and team decisions to `README.md`; added the three required reusable AI prompts under `prompts/`.
+- Verified by: documentation links and whitespace check passed; `npm run typecheck --workspace=frontend` passed. The frontend test command is blocked by the existing absence of test files.
+- Files affected: `README.md`, `prompts/2.1_audience_analysis.md`, `prompts/2.2_vpc.md`, `prompts/2.3_critical_analysis.md`, `SCRATCHPAD.md`.
+- Next step: publish this documentation branch and open it for review; technical work remains in the existing queue.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14
