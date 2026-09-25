@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-09-26 (personal frontend progress moved to an ignored local log).
+Last updated: 2026-09-25.
 
 ---
 
@@ -20,10 +20,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Shared technical work remains limited to the queued tasks below. Product/frontend
-progress is maintained by its owner in `PERSONAL_PROGRESS.md`; CSS decomposition,
-persistence, mock API work, frontend API contracts, and backend/catalog behavior are
-not implicitly approved by this file.
+Latest explicit user task completed: the Week 1 AI-assisted value-proposition
+deliverables were prepared in `README.md` and `prompts/` on a branch created from
+`origin/main`. The existing technical tasks remain queued and are unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -65,12 +64,33 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      the exact reason for failure (401/domain unreachable/other error) no later than the end
      of Week 1.
 
-3. **[prisma-schema-draft]** Create a first draft of `backend/prisma/schema.prisma`
+4. **[prisma-schema-draft | in progress]** Create a first draft of `backend/prisma/schema.prisma`
    based on the data model from `docs/02-architecture-and-mvp.md` section 6 (`User`,
    `UserPreferences`, `StoreSelection`, `MealPlan`, `Meal`, `Ingredient`,
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
+   - Interim status: Draft aligned with the profile API contract. Prisma repository,
+     preferences routes, GitHub sign-in backend flow, and ten backend tests now pass lint,
+     typecheck and backend build. Artem approved and applied the initial migration to local
+     PostgreSQL on 2026-09-25; GitHub OAuth App is registered. One live GitHub
+     sign-in succeeded: `/api/auth/me` returned 200 with a user read from PostgreSQL.
+     Preferences persistence and two-user isolation remain to be verified.
+     Full `npm run verify` remains blocked by empty
+     frontend and adapter contract test suites outside Artem's scope.
+   - Follow-up plan requested by the Database owner:
+     1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
+        revalidate the Prisma draft (no migration).
+     2. [done] Add the Zod profile boundary and a tested `ProfileService` independent of
+        HTTP/Prisma.
+     3. [done in code] Connect GET/PUT preferences routes to Prisma and GitHub session
+        identity; live DB/API verification remains pending.
+   - 2026-09-25 scope update authorized by Artem: implement the repository and routes now,
+     with an injectable authenticated-user resolver and fail-closed 401 behavior until auth
+     exists. Subsequent update: Artem authorized Cooksi OAuth; GitHub chosen for the
+     course prototype. Small steps: (1) Prisma mapping/repository tests and preferences API,
+     (2) GitHub OAuth flow and local session, (3) checks and documentation. Migration follows
+     schema review and local PostgreSQL availability.
 
 4. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
@@ -83,11 +103,32 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
-_(empty at the start of Sprint 1 — the first entry will appear as a result of the
-[mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
-unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
-using `MockCatalogAdapter` as the primary path for this week's demo, without
-stopping the rest of the task queue.)_
+### [BLOCKER] Repository verification baseline is incomplete
+- Discovered: 2026-09-23, task prisma-schema-draft
+- Symptom: `npm run verify` reaches Vitest, but frontend and adapter contract test commands
+  fail because no test files exist.
+- Already checked: frontend and backend typecheck, lint, Prisma generation, backend build,
+  and ten backend tests pass. The frontend test command was also checked on `origin/main`
+  and reports “No test files found”.
+- Proposed fallback: keep the baseline visible; add real frontend and adapter contract tests
+  as separately scoped tasks. Do not disable tests or treat an empty suite as success.
+- Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
+
+### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
+- Discovered: 2026-09-25, task prisma-schema-draft/profile persistence
+- Symptom: one live sign-in works, but preferences persistence and two-user
+  isolation have not yet been checked against PostgreSQL.
+- Already checked: local PostgreSQL 16 is running; the `cooksi` connection succeeded.
+  Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
+  GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
+  persisted user. Client generation, lint, typecheck, backend build, and ten backend
+  tests pass.
+- Proposed fallback: run a real preferences read/write check and a second-account
+  isolation test without exposing secrets or changing another participant’s frontend.
+- Who decides: Artem (Database owner).
+
+The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
+using the format below.
 
 ### [BLOCKER] ESLint is not declared in repository dependencies
 - Discovered: 2026-09-22, task ui-design-brief
@@ -118,10 +159,19 @@ Blocker entry format:
 
 ## Recent Decisions
 
-### [SHARED] Personal work logs are local and ignored
-- Date: 2026-09-26
-- Decision: detailed frontend progress, completed-task notes, and local-only limitations were moved to `PERSONAL_PROGRESS.md`, which is ignored by Git.
-- Shared rule: keep this section for decisions that change team scope, cross-team work, architecture, or shared delivery status.
+### [DONE] value-proposition-deliverables — README and AI prompts
+- Date: 2026-09-25
+- What was done: Added concrete audience hypotheses, Jobs/Pains/Gains, critical analysis and team decisions to `README.md`; added the three required reusable AI prompts under `prompts/`.
+- Verified by: documentation links and whitespace check passed; `npm run typecheck --workspace=frontend` passed. The frontend test command is blocked by the existing absence of test files.
+- Files affected: `README.md`, `prompts/2.1_audience_analysis.md`, `prompts/2.2_vpc.md`, `prompts/2.3_critical_analysis.md`, `SCRATCHPAD.md`.
+- Next step: publish this documentation branch and open it for review; technical work remains in the existing queue.
+
+### [DONE] repo-init — npm workspaces, tsconfig, module stubs
+- Date: 2026-09-14
+- What was done: Created `frontend/` and `backend/` workspaces with `package.json` and `tsconfig.json`; created all domain/infra/http stubs from `docs/ARCHITECTURE.md` section 5; `StoreCatalogPort` interface written in full.
+- Verified by: `npm install && npm run typecheck --workspaces --if-present` — zero errors on Node v24 / npm 11.
+- Files affected: `backend/package.json`, `backend/tsconfig.json`, `backend/src/**` (17 files), `frontend/package.json`, `frontend/tsconfig.json`, `frontend/vite.config.ts`, `frontend/index.html`, `frontend/src/**` (3 files), root `package.json` (engine range updated).
+- Next step: [prisma-schema-draft] — first draft of `backend/prisma/schema.prisma`.
 
 Entry format:
 

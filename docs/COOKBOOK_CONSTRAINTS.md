@@ -241,88 +241,107 @@ compared to what the recipe needs (e.g., "200 g required, 1 package × 800 g
 purchased") — this is a requirement from `docs/06-risks-demo-and-dod.md` ("account
 for real packages; show leftovers and the actual total").
 
-## 4. Allergen blocking rules (fail-closed)
+## 4. Allergen checks (MVP: block obvious conflicts, warn on uncertainty)
 
-### 4.1. Basic principle
+### 4.1. Scope and positioning
 
-Any uncertainty about an allergen is treated as a risk being present, unless
-proven otherwise by product data. This applies symmetrically to both the LLM
-draft and the catalog data.
+Cooksi performs an automated best-effort check. It blocks direct conflicts that
+it can recognize, but it does not claim that a product or dish is allergen-free.
+Missing, ambiguous, or precautionary composition text produces a warning and
+does not automatically reject the plan. The UI tells users with allergies to
+verify the product composition and label themselves.
 
-### 4.2. Sources of allergen information (in order of trust)
+The supported MVP taxonomy is:
 
-1. **User-declared exclusions** (`UserProfile.allergens`,
-   `UserProfile.exclusions`) — highest priority, never overridden.
-2. **Product composition** (`ProductDetails.composition`), if available from
-   `StoreCatalogPort`.
-3. **Allergens declared by the model for the dish** (`Dish.containsAllergens`)
-   — used only as an additional signal for the *early* rejection of a draft,
-   never as the sole basis for admitting a dish.
-
-### 4.3. Verification algorithm (`ConstraintValidator.checkAllergens`)
-
-```ts
-type AllergenVerdict = "safe" | "blocked" | "unconfirmed";
-
-function checkDishAllergens(
-  dish: Dish,
-  matchedIngredients: MatchedIngredient[],
-  userAllergens: Allergen[],
-  userExclusions: string[],
-): AllergenVerdict {
-  // 1. A direct match with a model-declared allergen — block, no exceptions.
-  if (dish.containsAllergens.some((a) => userAllergens.includes(a))) {
-    return "blocked";
-  }
-
-  // 2. A direct text match between an ingredient name and a user exclusion.
-  const nameHasExclusion = dish.ingredients.some((ing) =>
-    userExclusions.some((ex) =>
-      ing.canonicalName.toLowerCase().includes(ex.toLowerCase()),
-    ),
-  );
-  if (nameHasExclusion) {
-    return "blocked";
-  }
-
-  // 3. Check the composition of the actually matched products.
-  for (const mi of matchedIngredients) {
-    if (mi.dishId !== dish.dishId) continue;
-    if (mi.match === null) {
-      // Product not found — the composition's safety cannot be confirmed.
-      return "unconfirmed";
-    }
-    // A missing composition, or one that does not explicitly confirm
-    // "does not contain X", is treated as unconfirmed, NOT as safe.
-    // The actual composition check runs against a normalized allergen
-    // ingredient dictionary (see 4.4), not against the mere presence of
-    // the field.
-  }
-
-  return "safe";
-}
+```
+peanuts | tree_nuts | milk | gluten | seafood | eggs | soy
 ```
 
-### 4.4. What happens for each verdict
+`milk` is an umbrella restriction for milk, milk-derived components, and
+lactose. `seafood` is intentionally not split into subcategories. `other`,
+free-text exclusions, vegetarian preferences, and vegan preferences are not
+part of this MVP rule.
 
-| Verdict | System behavior |
-| --- | --- |
-| `blocked` | The dish is fully excluded from the plan; `MealPlanner` does not silently swap out just the allergen within the same dish — it generates an alternative dish instead. |
-| `unconfirmed` | The dish is **not** automatically blocked, but is flagged in the UI with an explicit warning ("check the label — composition not confirmed by the catalog") and is not counted as unconditionally meeting the constraints when computing the "% of dishes meeting constraints" metric (see `docs/01-project-concept.md`, section 8). |
-| `safe` | The dish passes without any additional flags regarding this specific allergen. |
+### 4.2. Sources and two-phase flow
 
-### 4.5. Prohibition of implicit assumptions
+1. **User allergens** (`UserProfile.allergens`) are the constraints against
+   which all checks are evaluated.
+2. **Draft validation**, before `CatalogMatcher`, checks
+   `Dish.containsAllergens` and recipe ingredient names for direct supported
+   matches. Every initial or repaired LLM response passes this phase.
+3. **Post-catalog validation**, after matching, checks the composition of only
+   the selected product for each `MatchedIngredient`. Unselected search
+   candidates are not evaluated as part of the final plan.
 
-- The absence of the word "nuts" in a product name is **not** proof of the
-  absence of nuts in the composition (e.g., confectionery made on shared
-  equipment). If `composition` does not provide explicit confirmation, the
-  verdict is `unconfirmed`, never `safe` "by default."
-- The model has no authority to independently decide that a small amount of
-  an allergen can be disregarded. Any presence is grounds for `blocked`,
-  regardless of the gram amount.
-- Ultimate responsibility for checking the label remains with the user — the
-  system states this directly in the UI (positioning from
-  `docs/01-project-concept.md`, section 9), rather than hiding the residual risk.
+Product composition from `ProductDetails` is the source for the post-catalog
+check. The model's declaration is useful for early rejection but is never the
+sole evidence that a selected product has no relevant allergen.
+
+### 4.3. Normalized composition dictionary
+
+The MVP dictionary supports Ukrainian and English terms plus curated aliases.
+Matching normalizes case and punctuation and uses word or phrase boundaries;
+an arbitrary substring inside another word is not a match.
+
+The parser must recognize context rather than treating every alias occurrence
+identically:
+
+- a direct ingredient/composition occurrence of a selected allergen is
+  `blocked`;
+- “may contain”, “traces”, and their supported Ukrainian equivalents produce
+  `warning` with reason `possible_trace`;
+- a missing composition produces `warning` with reason
+  `composition_missing`;
+- wording that cannot be interpreted produces `warning` with reason
+  `composition_unrecognized`;
+- an unmatched product produces `warning` with reason
+  `product_not_matched`;
+- explicit absence wording, or parsed composition with no detected relevant
+  evidence, produces `none_detected`.
+
+`none_detected` describes the automated check result; it is not a synonym for
+“safe” and must not be presented as a guarantee.
+
+The exact alias lists, explicit-absence phrases, negation scope, Ukrainian
+word-form handling, and mixed-phrase precedence are BLOCKED pending the human
+decision recorded in `docs/planning-validation-decisions.md`, item 3.
+
+### 4.4. Internal and public outcomes
+
+| Outcome | Visibility | System behavior |
+| --- | --- | --- |
+| `blocked` | Internal only | Starts the bounded repair flow; it does not appear in a `ready` plan. |
+| `warning` | Public on `MatchedIngredient.allergenRisk` | The plan may be shown. The UI explains the reason and asks the user to verify the label. No automatic repair is started solely because of uncertainty. |
+| `none_detected` | Public on `MatchedIngredient.allergenRisk` | The automated check found no supported evidence. The general limitation notice still applies. |
+
+The public result is relative to the allergens selected in the user's profile
+and includes relevant allergens and structured warning reasons as defined in
+`docs/API_CONTRACTS.md`.
+
+### 4.5. Direct-conflict repair flow
+
+For a direct post-catalog conflict, `MealPlanner` receives the blocked
+`ingredientId` and asks the LLM to replace or remove that recipe ingredient.
+The LLM must update the title, ingredient list, recipe steps, and estimates so
+that the dish remains coherent. Backend code never silently swaps one food for
+another while leaving the recipe unchanged.
+
+The repaired dish passes draft validation and catalog matching again. If the
+direct conflict remains, `MealPlanner` may generate one whole replacement dish.
+If that replacement still has a direct conflict, the plan ends with `failed`.
+There are no further automatic allergen-repair attempts.
+
+This cap is specific to direct allergen conflicts. It does not define the
+repair policy for malformed LLM output or unrelated validation failures.
+Replacement `ingredientId` lifecycle and rematching scope are also BLOCKED by
+`docs/planning-validation-decisions.md`, item 7.
+
+### 4.6. User-facing limitation notice
+
+The allergen input and every result containing an allergen warning must state,
+in clear product copy, that automated checking may be incomplete and that the
+user must verify the composition and package label before consumption. Exact
+legal wording is outside this technical rule and requires separate review.
 
 ## 5. Budget rules (deterministic, mirroring `docs/06-risks-demo-and-dod.md`)
 
