@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-11 (start of Sprint 1 / Week 1 per `docs/04-roadmap-10-weeks.md`).
+Last updated: 2026-09-25 (Session 0A documentation prepared for PR; Task Queue unchanged).
 
 ---
 
@@ -31,6 +31,13 @@ per the map from `docs/ARCHITECTURE.md` section 5, with no business logic inside
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
 2–5 per the roadmap.
+
+Completed documentation alignment (2026-09-24; Task Queue was not reprioritized):
+
+1. Align the planning-validation decision record, public API contract, and cookbook;
+   keep unresolved implementation choices explicitly BLOCKED.
+2. Align `docs/ARCHITECTURE.md` and `docs/02-architecture-and-mvp.md` with the decided
+   two-phase validation and bounded ingredient-first repair flow, then re-run typecheck.
 
 ---
 
@@ -92,11 +99,25 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
-_(empty at the start of Sprint 1 — the first entry will appear as a result of the
-[mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
-unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
-using `MockCatalogAdapter` as the primary path for this week's demo, without
-stopping the rest of the task queue.)_
+### [BLOCKER] Planning-validation policy gaps
+- Discovered: 2026-09-24, task planning-validation-decision-record
+- Symptom: The maintainer resolved the allergen taxonomy, composition matching,
+  two-phase flow, public warning semantics, and allergen-repair cap, and explicitly
+  authorized alignment of the API, cookbook, architecture, and high-level MVP document.
+  Production work is still blocked on the concrete allergen aliases/phrase precedence,
+  `allergenRisk` cross-field invariants, the general malformed/schema/appliance/time
+  repair and terminal response, replacement `ingredientId`/rematching semantics, and
+  the MVP recipe-step/appliance detector. Permission to reprioritize this Task Queue has
+  not been granted.
+- Already checked: Current `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`
+  sections 2 and 4 plus the repair rule in section 1.7, `docs/ARCHITECTURE.md` sections
+  3–5, and both files under `backend/src/domain/planning/`. Detailed item-by-item status
+  is recorded in `docs/planning-validation-decisions.md`.
+- Proposed fallback: Treat the aligned documents as authoritative only for decisions
+  marked DECIDED. Do not implement items marked BLOCKED in
+  `docs/planning-validation-decisions.md`; keep the Task Queue unchanged.
+- Who decides: Maintainer/product owner; explicit maintainer authorization is still
+  required for Task Queue reprioritization and any further unrelated public API change.
 
 Blocker entry format:
 
@@ -112,6 +133,59 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] session-0a-contract-clarification — public allergen risk naming
+- Date: 2026-09-24
+- What was done: With explicit human approval for Session 0A, standardized the public
+  per-product result as `MatchedIngredient.allergenRisk` / `AllergenRiskSchema` while
+  preserving the approved taxonomy, warning semantics, internal `blocked` outcome, and
+  two-phase draft/post-catalog validation flow. No production code or Task Queue item was
+  changed.
+- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
+- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
+  `docs/ARCHITECTURE.md`, `docs/02-architecture-and-mvp.md`,
+  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
+- Next step: Resolve the remaining implementation blockers already listed below before
+  production implementation.
+
+### [DONE] planning-validation-document-alignment — architecture and open questions
+- Date: 2026-09-24
+- What was done: Aligned the detailed architecture and high-level MVP document with the
+  approved two-phase validation, selected-product details, public warning, and bounded
+  ingredient-first repair flow. Reclassified partially specified decisions and listed
+  the remaining questions by severity instead of inventing implementation rules.
+- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
+- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
+  `docs/ARCHITECTURE.md`, `docs/02-architecture-and-mvp.md`,
+  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
+- Next step: Maintainer resolves open items 3, 4, 6, 7, 8, and Task Queue permission in
+  item 10 before production implementation.
+
+### [DONE] planning-validation-contract-alignment — allergen API and cookbook rules
+- Date: 2026-09-24
+- What was done: With explicit maintainer permission, replaced `lactose`/`other` with
+  the approved `milk` taxonomy, removed free-text `exclusions`, added a public per-product
+  `allergenCheck` (renamed to `allergenRisk` by Session 0A), and aligned cookbook rules
+  with warning-on-uncertainty and bounded
+  ingredient-first repair. This keeps the MVP useful without presenting automated checks
+  as a safety guarantee.
+- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
+- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
+  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
+- Next step: Architecture alignment is recorded in the newer entry above; resolve the
+  remaining blocked decisions before implementation.
+
+### [DONE] planning-validation-decision-record — audit decisions and blockers
+- Date: 2026-09-24
+- What was done: Added and refined a targeted decision record for all ten requested
+  planning-validation questions. Maintainer-approved MVP decisions now cover the `milk`
+  umbrella taxonomy, removal of `other`, Ukrainian/English composition aliases, warning
+  semantics, two-phase validation, and ingredient-first allergen repair. Feedback and
+  vegetarian/vegan preferences are explicitly deferred.
+- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
+- Files affected: `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
+- Next step: API/cookbook alignment is recorded in the newer entry above; resolve the
+  remaining blockers before implementation. The Task Queue order remains unchanged.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14

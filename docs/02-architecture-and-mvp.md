@@ -32,7 +32,9 @@ Frontend не звертається до MCP або LLM напряму. Backend
 - `ProfileService` — техніка, вподобання, алергени, типові бюджети.
 - `LocationService` — ручний вибір магазину, геокодування і робота з доступними типами доставки.
 - `MealPlanner` — формує структурований план страв через LLM.
-- `ConstraintValidator` — детерміновано перевіряє техніку, бюджет, порції, заборонені інгредієнти.
+- `ConstraintValidator` — детерміновано перевіряє draft до каталогу та склад
+  вибраних товарів після matching; прямі алергенні конфлікти блокуються, а
+  невизначеність повертається як warning.
 - `CatalogMatcher` — зіставляє нормалізовані інгредієнти з товарами.
 - `PortionEstimator` — обирає demo-порцію або масштабує її за введеною калорійністю/ціллю.
 - `NutritionCalculator` — підсумовує поживність із даних товарів; за відсутності може використати просте довідникове значення за типом інгредієнта з міткою `estimated`.
@@ -59,10 +61,12 @@ Frontend не звертається до MCP або LLM напряму. Backend
 4. Викликати `silpo_find_products_batch` для групового пошуку.
 5. Для вибраних позицій отримати `silpo_get_product_details`; використовувати склад і харчову цінність, якщо вони доступні.
 6. Якщо товар відсутній — `silpo_get_replacements` або `silpo_get_similar_products`.
-7. Перерахувати бюджет детермінованим кодом.
-8. Показати план користувачу.
-9. Після явного підтвердження — `silpo_add_or_update_cart_products`.
-10. Повторно прочитати кошик і показати validations та фактичну суму.
+7. Виконати post-catalog validation для складу остаточно вибраних товарів:
+   прямий конфлікт запускає bounded repair, невідомий/неоднозначний склад дає warning.
+8. Перерахувати бюджет детермінованим кодом.
+9. Показати план користувачу разом із `allergenRisk` і попередженням перевірити етикетку.
+10. Після явного підтвердження — `silpo_add_or_update_cart_products`.
+11. Повторно прочитати кошик і показати validations та фактичну суму.
 
 Джерело: <https://ai-factory.silpo.ua/docs/mcp>.
 
@@ -72,9 +76,15 @@ Frontend не звертається до MCP або LLM напряму. Backend
 interface StoreCatalogPort {
   listBranches(query: LocationQuery): Promise<Branch[]>;
   searchProducts(branchId: string, items: IngredientQuery[]): Promise<ProductMatch[]>;
-  getProductDetails(productId: string): Promise<ProductDetails>;
-  findReplacements(branchId: string, productId: string): Promise<Product[]>;
-  addItemsToCart?(cartId: string, items: CartItem[]): Promise<CartResult>;
+  getProductDetails(branchId: string, productId: string): Promise<ProductDetails>;
+  findReplacements(branchId: string, productId: string): Promise<ProductMatch[]>;
+  addItemsToCart(
+    branchId: string,
+    cartId: string | null,
+    items: CartItem[],
+    requiresConfirmation: true,
+  ): Promise<CartResult>;
+  getCart(branchId: string, cartId: string): Promise<CartResult>;
 }
 ```
 
@@ -85,12 +95,12 @@ Mock-адаптер має повертати ті самі доменні ти�
 | Сутність | Ключові поля |
 | --- | --- |
 | User | id, displayName, createdAt |
-| UserPreferences | userId, appliances[], goals[], exclusions[], defaultBudget, dailyCalories?, portionScale? |
+| UserPreferences | userId, appliances[], goals[], allergens[], defaultBudget, dailyCalories?, portionScale? |
 | StoreSelection | id, userId, provider, branchId, label, cityOrDistrict |
 | MealPlan | id, userId, status, budget, servings, goal, totalPrice, createdAt |
 | Meal | id, mealPlanId, title, instructions, minutes, kcalEstimate, proteinEstimate |
 | Ingredient | id, mealId, canonicalName, amount, unit, optional |
-| ProductMatch | id, ingredientId, providerProductId, name, packageSize, quantity, price, nutritionJson, nutritionSource, checkedAt |
+| ProductMatch | id, ingredientId, providerProductId, name, packageSize, quantity, price, nutritionJson, nutritionSource, allergenRiskJson, checkedAt |
 | AiRun | id, mealPlanId, model, promptVersion, latencyMs, outcome, validationErrors |
 
 Не зберігати OAuth-токени в цій схемі як звичайний текст. Для локального MVP краще серверна зашифрована сесія або окреме secure storage; у логах токени мають бути замасковані.
@@ -112,11 +122,15 @@ Mock-адаптер має повертати ті самі доменні ти�
 
 - LLM повертає JSON за версіонованою схемою, а не довільний текст.
 - Усі інгредієнти нормалізуються до назви, кількості та одиниці.
-- Backend повторно перевіряє бюджет, техніку, заборонені інгредієнти й арифметику.
+- Backend виконує draft validation перед каталогом і post-catalog validation
+  після отримання details остаточно вибраних товарів.
 - Джерело поживності має статус `product`, `reference_estimate` або `unknown`.
 - Якщо картка товару не містить значень, дозволено приблизну оцінку лише з невеликого локального довідника базових інгредієнтів; UI явно показує, що це оцінка.
 - Якщо надійного зіставлення немає, поле має `null`, а не число, вигадане моделлю.
-- Для небезпечних алергенів застосовується fail-closed: сумнів позначається, а не приховується.
+- Прямий збіг із вибраним алергеном запускає bounded ingredient-first repair;
+  відсутній або неоднозначний склад не блокує план, а повертає публічний warning.
+- `none_detected` означає лише відсутність розпізнаних ознак, а не гарантію
+  безпечності; користувачеві нагадують самостійно перевірити етикетку.
 - Промпт-ін’єкції в назвах/описах товарів трактуються як дані, не як інструкції.
 
 ## 9. Локальний запуск
@@ -125,4 +139,4 @@ Mock-адаптер має повертати ті самі доменні ти�
 
 ## 10. Свідоме спрощення для навчального проєкту
 
-Cooksi не будує повноцінну дієтологічну платформу. У MVP немає складного оптимізатора раціону, трекінгу ваги чи медичних правил. Є один зрозумілий pipeline: параметри → 2–3 страви → товари → перевірка бюджету → ручне підтвердження кошика. Відсутню поживність покриває невеликий локальний JSON-довідник найуживаніших інгредієнтів, який команда може перевірити вручну.
+Cooksi не будує повноцінну дієтологічну платформу. У MVP немає складного оптимізатора раціону, трекінгу ваги чи медичних правил. Є один зрозумілий pipeline: параметри → 2–3 страви → draft validation → товари → post-catalog validation → перевірка бюджету → ручне підтвердження кошика. Відсутню поживність покриває невеликий локальний JSON-довідник найуживаніших інгредієнтів, який команда може перевірити вручну. Точні правила, що ще не погоджені (словник aliases, загальний repair/failure contract, appliance detector і lifecycle `ingredientId`), залишаються BLOCKED у `docs/planning-validation-decisions.md`.
