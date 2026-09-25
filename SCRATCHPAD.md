@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-11 (start of Sprint 1 / Week 1 per `docs/04-roadmap-10-weeks.md`).
+Last updated: 2026-09-25.
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **repository initialization** — workspace structure,
-base configs (TypeScript, ESLint, Prettier, Vitest), empty modules
-per the map from `docs/ARCHITECTURE.md` section 5, with no business logic inside them.
+Latest explicit user task completed: the Week 1 AI-assisted value-proposition
+deliverables were prepared in `README.md` and `prompts/` on a branch created from
+`origin/main`. The existing technical tasks remain queued and are unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -92,11 +92,16 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
-_(empty at the start of Sprint 1 — the first entry will appear as a result of the
-[mcp-spike] task, if OAuth/sandbox access to `https://mcp.silpo.ua/mcp` turns out to be
-unavailable by the end of Week 1. If such a blocker arises, the roadmap assumes
-using `MockCatalogAdapter` as the primary path for this week's demo, without
-stopping the rest of the task queue.)_
+The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
+using the format below. The existing frontend-test baseline blocker is unrelated to
+this documentation task.
+
+### [BLOCKER] frontend test baseline has no test files
+- Discovered: 2026-09-25, task value-proposition-deliverables
+- Symptom: `npm run test --workspace=frontend` runs Vitest, reports “No test files found” and exits with code 1 on `origin/main`.
+- Already checked: frontend typecheck passes; this documentation branch does not change frontend source or test configuration.
+- Proposed fallback: keep the baseline visible; Platform/QA should decide whether to add tests or alter the test-run policy as part of a separate scoped task.
+- Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
 Blocker entry format:
 
@@ -112,6 +117,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] value-proposition-deliverables — README and AI prompts
+- Date: 2026-09-25
+- What was done: Added concrete audience hypotheses, Jobs/Pains/Gains, critical analysis and team decisions to `README.md`; added the three required reusable AI prompts under `prompts/`.
+- Verified by: documentation links and whitespace check passed; `npm run typecheck --workspace=frontend` passed. The frontend test command is blocked by the existing absence of test files.
+- Files affected: `README.md`, `prompts/2.1_audience_analysis.md`, `prompts/2.2_vpc.md`, `prompts/2.3_critical_analysis.md`, `SCRATCHPAD.md`.
+- Next step: publish this documentation branch and open it for review; technical work remains in the existing queue.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14
