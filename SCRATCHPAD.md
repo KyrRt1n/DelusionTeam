@@ -1,16 +1,12 @@
-# SCRATCHPAD.md — Current Session Working File
+# SCRATCHPAD.md — Shared Team Coordination
 
-This file is the single source of truth for "what's happening right now" for any agent
-connecting to the repository. Before starting work, an agent must read this file
-in full (it's designed to be short). After completing a task, an agent must update it
-(see `AGENTS.md`, section 6). Don't turn this file into an archive — old entries from
-`Recent Decisions` older than ~10 items are moved to `docs/decisions-log.md` (once it
-has been created) manually by a human or as a separate task, not automatically at every step.
+This tracked file contains only information that is useful to the whole team: shared
+scope, shared tasks, and team-wide blockers. Before starting work, every agent reads
+it in full. Detailed personal progress belongs in the ignored `PERSONAL_PROGRESS.md`
+file and must not be copied here.
 
-If multiple agents, or an agent and a human, are working on the repository at the same
-time, edits to this file follow a "last write wins" policy: before saving its own
-changes, an agent must re-read the current version of the file and carefully merge
-its edit into it, rather than overwriting the whole file from memory.
+When a shared update is necessary, an agent must re-read this file immediately before
+saving and carefully merge the targeted change rather than overwrite unrelated context.
 
 Last updated: 2026-09-25.
 
@@ -49,13 +45,7 @@ not finished by the time [prisma-schema-draft] starts, it's fine to begin the sc
 draft from `docs/02-architecture-and-mvp.md` data, but the field that depends on the MCP
 response shape should be marked as provisional and refined once [mcp-spike] is done.
 
-1. **[repo-init]** Create npm workspaces (`frontend`, `backend`), a root
-   `package.json` with the scripts from `AGENTS.md` section 4 (`dev`, `lint`, `typecheck`,
-   `test`, `verify`), base `tsconfig.json` (strict) for both workspaces.
-   - Acceptance: `npm install && npm run typecheck --workspaces --if-present`
-     passes without errors on the empty module stubs.
-
-2. **[docker-skeleton]** Add `docker-compose.yml` with `frontend`,
+1. **[docker-skeleton]** Add `docker-compose.yml` with `frontend`,
    `backend`, `postgres` services; `.env.example` with the variables `DATABASE_URL`,
    `CATALOG_PROVIDER=mock`, `LLM_API_KEY`, `LLM_BASE_URL`, `MCP_SERVER_URL`,
    `MCP_OAUTH_CLIENT_ID`.
@@ -64,7 +54,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      configuration per `AGENTS.md` item 1.2 — confirmed by the human within
      Week 1.
 
-3. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
+2. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
    Streamable HTTP, complete OAuth 2.1 + PKCE (test/sandbox credentials), call
    `tools/list`, call one read-only tool (e.g. a store-branch search) and
    log (without secrets) the raw shape of the response for comparison against the schema in
@@ -102,7 +92,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      (2) GitHub OAuth flow and local session, (3) checks and documentation. Migration follows
      schema review and local PostgreSQL availability.
 
-5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
+4. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
    "date last reviewed" field for each risk), so that it gets updated over the course of
    sprints instead of staying only in the original project documentation.
@@ -139,6 +129,20 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
 using the format below.
+
+### [BLOCKER] ESLint is not declared in repository dependencies
+- Discovered: 2026-09-22, task ui-design-brief
+- Symptom: `npm run verify` stops during lint because both workspace scripts call an `eslint` executable that is absent from every `package.json`.
+- Already checked: `npm install` completed on 2026-09-23 and frontend typecheck, test, and production build pass; rerunning the repository-level `verify` command still returns `sh: eslint: command not found` for both workspaces.
+- Proposed fallback: keep using the passing targeted checks for the current screen; add and configure ESLint as a separate dependency/tooling task after explicit human permission, then rerun `npm run verify`.
+- Who decides: Platform/QA owner and repository owner.
+
+### [BLOCKER] Dependency audit findings after clean install
+- Discovered: 2026-09-23, task frontend-visual-foundation
+- Symptom: `npm install` reports 9 dependency vulnerabilities (5 moderate, 3 high, 1 critical).
+- Already checked: installation completed successfully; no automatic or forced audit fix was run because it may introduce breaking upgrades.
+- Proposed fallback: create a separate dependency-audit task, inspect direct/transitive sources, and apply reviewed non-breaking upgrades only.
+- Who decides: Platform/QA owner and repository owner.
 
 Blocker entry format:
 

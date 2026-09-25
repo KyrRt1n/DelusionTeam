@@ -1,0 +1,43 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+import omeletteImage from "../../assets/images/tuna-omelette.webp";
+import { routes } from "../../app/routes.js";
+import { ButtonLink } from "../../components/ui/Button.js";
+import { demoServings, formatMoney, omeletteProducts, omeletteRecipeSteps, omeletteTotal } from "../../features/mealPlan/demoData.js";
+import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
+
+export default function SecondDishPage() {
+  const [notice, setNotice] = useState("");
+  const { form } = useMealPlan();
+  const isOverBudget = form.budget < omeletteTotal;
+  const budgetDifference = Math.abs(form.budget - omeletteTotal);
+
+  return (
+    <main className="secondary-page second-dish-page" id="top">
+      <div className="saved-detail-topline"><Link to={routes.results}>← До варіантів вечері</Link><span>Економний demo-варіант · 20 хв</span></div>
+      <div className="second-dish-layout">
+        <div className="second-dish-main">
+          <section className="secondary-card second-dish-hero">
+            <div className="detail-badges"><span>Економний варіант</span><span>20 хв</span><span>Плита</span><span>{demoServings} порції</span></div>
+            <h1>Омлет з тунцем та зеленню</h1>
+            <p>Швидка демонстраційна вечеря з яйцями, тунцем, свіжою зеленню та томатами.</p>
+            <img src={omeletteImage} alt="Омлет з тунцем, зеленню та свіжими овочами" />
+            <div className="why-card" role={isOverBudget ? "status" : undefined}><strong>{isOverBudget ? "Демо-приклад не вкладається у вибраний бюджет" : "Чому ця страва підходить"}</strong><span>{isOverBudget ? `Для цього фіксованого demo-набору не вистачає ${formatMoney(budgetDifference)}.` : "Готується приблизно за 20 хвилин на плиті та вкладається у вибраний demo-бюджет."}</span></div>
+          </section>
+
+          <section className="secondary-card"><div className="card-heading"><h2>Інгредієнти та товари</h2><span>6 позицій</span></div><div className="second-products">{omeletteProducts.map((product) => <article key={product.name}><span className="product-icon" aria-hidden="true">{product.icon}</span><span><strong>{product.name}</strong><small>{product.meta}</small></span><b>{formatMoney(product.price)}</b>{product.price > 0 && <button type="button" onClick={() => setNotice(`Demo-заміни для «${product.name}» з’являться після підключення каталогу.`)}>Замінити</button>}</article>)}</div><p className="action-notice" aria-live="polite">{notice}</p></section>
+
+          <section className="secondary-card"><div className="card-heading"><h2>Покрокове приготування</h2><span>5 кроків</span></div><ol className="saved-recipe">{omeletteRecipeSteps.map(([title, description], index) => <li key={title}><span>{index + 1}</span><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></section>
+        </div>
+
+        <aside className="second-dish-aside">
+          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>Demo-каталог</span></div><dl><div><dt>Фактична вартість</dt><dd>{formatMoney(omeletteTotal)}</dd></div><div><dt>Бюджет</dt><dd>{formatMoney(form.budget)}</dd></div><div><dt>{isOverBudget ? "Не вистачає" : "Залишок"}</dt><dd>{formatMoney(budgetDifference)}</dd></div></dl><ButtonLink fullWidth to={`${routes.cart}?dish=omelette`}>Переглянути demo-кошик</ButtonLink><ButtonLink variant="secondary" fullWidth to={routes.plans}>Переглянути у «Моїх планах»</ButtonLink></section>
+          <section className="secondary-card"><div className="card-heading"><h2>Харчова цінність</h2><span>На 1 порцію*</span></div><div className="saved-nutrition"><span><strong>≈ 510</strong><small>ккал</small></span><span><strong>35 г</strong><small>білки</small></span><span><strong>24 г</strong><small>жири</small></span><span><strong>18 г</strong><small>вуглеводи</small></span></div><p className="source-note">* Орієнтовна demo-оцінка, не медична рекомендація.</p></section>
+          <section className="allergen-warning"><strong>Алергени: яйця та риба</strong><span>Перед реальною покупкою склад консервованого тунця та інших продуктів потрібно перевірити повторно.</span></section>
+          <ButtonLink variant="secondary" fullWidth to={routes.results}>Спробувати іншу страву</ButtonLink>
+        </aside>
+      </div>
+    </main>
+  );
+}

@@ -9,13 +9,13 @@ to codebase workflow, token economy, and autonomy boundaries. Business rules are
 
 ## 0. Quick checklist before any action
 
-1. `SCRATCHPAD.md` has been read → Current Focus and Task Queue are understood.
+1. `SCRATCHPAD.md` has been read → shared focus, shared queue, and shared blockers are understood. If present locally, `PERSONAL_PROGRESS.md` has also been read for the agent's detailed work history.
 2. The task fits into one small, verifiable step (not "build the whole feature").
 3. The change is a diff/patch to existing files, not a full rewrite.
 4. No file from `.promptignore` is being read or written into context in full.
 5. After the change, the corresponding script from section 5 (typecheck/lint/test)
    will be run.
-6. `SCRATCHPAD.md` will be updated based on the results of this step.
+6. `PERSONAL_PROGRESS.md` will be updated with this agent's detailed progress. `SCRATCHPAD.md` is updated only if the result changes shared scope, queue, architecture, or a blocker relevant to the team.
 
 If even one item is not satisfied — fix that first, then write code.
 
@@ -23,13 +23,13 @@ If even one item is not satisfied — fix that first, then write code.
 
 ### 1.1. What the agent DOES by default
 
-- Implements one task from `SCRATCHPAD.md → Task Queue` in a single pass.
+- Implements one small, approved task from the shared queue or the current explicit user request in a single pass.
 - Reads only the files necessary for the specific task (see section 3).
 - Makes targeted changes via diff/patch tools (`apply_patch`, `str_replace`,
   `git apply`), not by fully rewriting a file.
 - Runs lint/typecheck/tests locally after every non-trivial change.
 - Writes and updates tests for the code it changes.
-- Updates `SCRATCHPAD.md` (Recent Decisions, Task Queue, Known Blockers).
+- Updates the ignored `PERSONAL_PROGRESS.md` with detailed status, checks, and next steps. Updates `SCRATCHPAD.md` only for shared decisions, the shared queue, or team-wide blockers.
 - Records AI usage in the PR description (template in the project's
   `docs/05-ai-assisted-development.md`, if it is attached to the repository).
 
@@ -85,10 +85,10 @@ The context window and tokens are an expensive, limited resource. The agent must
    code into the explanation of what you are about to do — reference the path and
    line numbers instead.
 
-4. **Break large tasks down**: if a task from the `Task Queue` requires more than
-   ~300 lines of changes or touches more than 5 files — first propose a plan of
-   2–4 subtasks and record them in `SCRATCHPAD.md`, do not attempt to do
-   everything in a single patch.
+4. **Break large tasks down**: if a task requires more than ~300 lines of changes
+   or touches more than 5 files — first propose a plan of 2–4 subtasks. Record it
+   in `PERSONAL_PROGRESS.md`; use `SCRATCHPAD.md` only when the plan changes the
+   shared task queue or needs a team decision.
 
 5. **Do not generate code "just in case"**: do not create abstractions, configs,
    helpers, or test utilities that the current queued task does not require.
@@ -122,7 +122,8 @@ the source (schema, config), not the file itself. Fix the source and regenerate.
 
 The agent uses **only** these commands (or their exact arguments) for the
 corresponding actions. If the required command is missing from this list — do not
-invent your own, raise it via `SCRATCHPAD.md → Known Blockers`.
+invent your own. Record a local limitation in `PERSONAL_PROGRESS.md`; record it in
+`SCRATCHPAD.md → Known Blockers` only when it blocks other team members too.
 
 ### 4.1. Install and run
 
@@ -250,19 +251,19 @@ Code style rules:
 
 ## 6. Task workflow (mandatory protocol)
 
-1. Open `SCRATCHPAD.md`, take the first unfinished task from `Task Queue`.
+1. Open `SCRATCHPAD.md` to understand the shared state; then read or create the ignored `PERSONAL_PROGRESS.md` for detailed local progress. Work on the current explicit user request or an approved shared-queue task.
 2. If the task does not meet the criteria in section 1.1 (small, verifiable step)
-   — break it down into subtasks, write the plan into `SCRATCHPAD.md`, and start
-   with the first subtask.
+   — break it down into subtasks, write the plan into `PERSONAL_PROGRESS.md`, and
+   start with the first subtask. Mirror only team-impacting queue changes in `SCRATCHPAD.md`.
 3. Read only the relevant files (see `docs/ARCHITECTURE.md` for the module map).
 4. Make the change via diff/patch.
 5. Run `npm run verify` (or its individual parts, if a full run is excessive for
    a trivial edit — but `verify` is mandatory at least once before finishing the
    task).
 6. If tests fail — fix them within the scope of the same task, do not leave CI red.
-7. Update `SCRATCHPAD.md`: move the task from `Task Queue` to `Recent Decisions`
-   with a brief summary; if a blocker arose, record it in `Known Blockers` — do
-   not silently work around it with a non-standard solution without flagging it.
+7. Update `PERSONAL_PROGRESS.md` with the completed task, checks, files, and next
+   step. Update `SCRATCHPAD.md` only for a shared decision, shared queue change, or
+   team-wide blocker; do not silently work around a non-standard solution.
 8. Prepare a commit with a clear message; if a PR is required, fill in the
    `AI assistance` section (see `docs/05-ai-assisted-development.md`).
 9. Do not start the next task from the queue until the current one has passed
@@ -271,12 +272,14 @@ Code style rules:
 ## 7. Handling ambiguity
 
 - If a task conflicts with `docs/COOKBOOK_CONSTRAINTS.md` or `docs/ARCHITECTURE.md` —
-  `docs/COOKBOOK_CONSTRAINTS.md`/`docs/ARCHITECTURE.md` take priority, and the discrepancy
-  is recorded in `SCRATCHPAD.md → Known Blockers` for a human to resolve.
+  `docs/COOKBOOK_CONSTRAINTS.md`/`docs/ARCHITECTURE.md` take priority. Record the
+  discrepancy in `SCRATCHPAD.md → Known Blockers` when it affects the team; otherwise
+  record it in `PERSONAL_PROGRESS.md` and ask the human to resolve it.
 - If a task lacks the data needed (e.g., a unit of measure or an MCP tool's
   response format is unspecified) — the agent **does not invent** a value.
   Instead: query additional tools via `tools/list`, cross-check with the spec in
-  `docs/API_CONTRACTS.md`, or raise an explicit question in `Known Blockers`.
+  `docs/API_CONTRACTS.md`, or raise an explicit question in the appropriate local or
+  shared progress log.
 - The agent does not expand the scope of a task "while at it" (e.g., refactoring
   a neighboring module that wasn't requested) — that is a separate task for a
   separate queue step.

@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
@@ -69,3 +68,6 @@ prisma/migrations/dev.db
 .turbo/
 dist-ssr/
 *.pem
+
+# Local agent/user work log (personal; never commit)
+PERSONAL_PROGRESS.md
