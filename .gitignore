@@ -68,3 +68,6 @@ prisma/migrations/dev.db
 .turbo/
 dist-ssr/
 *.pem
+
+# Local agent/user work log (personal; never commit)
+PERSONAL_PROGRESS.md
