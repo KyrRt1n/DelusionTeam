@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-23 (Prisma schema draft created; full verification pending).
+Last updated: 2026-09-25 (GitHub sign-in verified for one local user).
 
 ---
 
@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **repository initialization** — workspace structure,
-base configs (TypeScript, ESLint, Prettier, Vitest), empty modules
-per the map from `docs/ARCHITECTURE.md` section 5, with no business logic inside them.
+Active subtask right now: **Artem's profile persistence and GitHub sign-in slice** —
+Prisma repository, GET/PUT preferences routes, API tests, and OAuth sign-in selected
+by Artem. GitHub is the simplest provider for the course prototype.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -80,18 +80,27 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
-   - Interim status: Draft aligned with the profile API contract; Prisma generation, lint,
-     workspace typecheck, and two `ProfileService` unit tests pass. Prisma/HTTP wiring is
-     deferred until a later minimal email/password auth task. Full `npm run verify` is still
-     blocked by the empty frontend and adapter contract test suites. Artem's personal history
-     is tracked in `docs/ARTEM_TODO_AND_DONE.md`; `UserPreferences.sex` is now a Prisma enum.
+   - Interim status: Draft aligned with the profile API contract. Prisma repository,
+     preferences routes, GitHub sign-in backend flow, and ten backend tests now pass lint,
+     typecheck and backend build. Artem approved and applied the initial migration to local
+     PostgreSQL on 2026-09-25; GitHub OAuth App is registered. One live GitHub
+     sign-in succeeded: `/api/auth/me` returned 200 with a user read from PostgreSQL.
+     Preferences persistence and two-user isolation remain to be verified.
+     Full `npm run verify` remains blocked by empty
+     frontend and adapter contract test suites outside Artem's scope.
    - Follow-up plan requested by the Database owner:
      1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
         revalidate the Prisma draft (no migration).
      2. [done] Add the Zod profile boundary and a tested `ProfileService` independent of
         HTTP/Prisma.
-     3. [deferred] Connect GET/PUT preferences routes to Prisma after a separate minimal
-        email/password auth task; advanced auth features remain out of scope.
+     3. [done in code] Connect GET/PUT preferences routes to Prisma and GitHub session
+        identity; live DB/API verification remains pending.
+   - 2026-09-25 scope update authorized by Artem: implement the repository and routes now,
+     with an injectable authenticated-user resolver and fail-closed 401 behavior until auth
+     exists. Subsequent update: Artem authorized Cooksi OAuth; GitHub chosen for the
+     course prototype. Small steps: (1) Prisma mapping/repository tests and preferences API,
+     (2) GitHub OAuth flow and local session, (3) checks and documentation. Migration follows
+     schema review and local PostgreSQL availability.
 
 5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
@@ -114,6 +123,21 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   the restricted sandbox and confirmed the same missing-test-files cause.
 - Proposed fallback: add a small set of real baseline tests in a separately authorized setup
   task; do not disable tests or treat an empty suite as success.
+- Who decides: Artem (Database owner).
+
+### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
+- Discovered: 2026-09-25, task prisma-schema-draft/profile persistence
+- Symptom: one live sign-in works, but preferences persistence and two-user
+  isolation have not yet been checked against PostgreSQL.
+- Already checked: local PostgreSQL 16 is running; `cooksi` connection succeeded.
+  Artem explicitly approved the initial migration; Prisma created and applied
+  `20260925104907_initial_schema`, committed as `111fdfa`. Backend dev now loads
+  `backend/.env` through Node.js and starts on port 3000. GitHub redirected to the
+  local callback; after Artem authorized public profile access, `/api/auth/me`
+  returned 200 and read the persisted user. Client generation, lint, typecheck,
+  backend build, and ten backend tests pass with mocked external boundaries.
+- Proposed fallback: run real preferences read/write and a second-account
+  isolation test without exposing secrets or changing another participant's frontend.
 - Who decides: Artem (Database owner).
 
 _(empty at the start of Sprint 1 — the first entry will appear as a result of the

@@ -20,30 +20,21 @@ Full-stack «Профіль і локація», Database owner, branch flow, pr
   - реалізовано незалежний від HTTP і Prisma `ProfileService`;
   - додано два unit-тести `ProfileService`.
 - Залишилося:
-  - пізніше реалізувати спрощену email/password автентифікацію;
-  - реалізувати Prisma repository;
-  - підключити `GET /api/preferences` і `PUT /api/preferences`;
-  - додати API-тести;
-  - провести командний review перед створенням міграції.
-- Blocker: підключення preferences до HTTP/Prisma відкладено до мінімальної автентифікації.
+  - перевірити збереження preferences у реальній PostgreSQL та ізоляцію двох користувачів;
+  - отримати командний review перед злиттям міграції в main.
+- Backend-реалізація: Prisma repository, `GET/PUT /api/preferences` і API-тести додані.
+- Blocker: повна перевірка preferences та двох облікових записів ще не проведена.
 
 ## Todo
 
-### Реалізувати спрощену email/password автентифікацію
+### Перевірити вхід у Cooksi через GitHub OAuth
 
-- Status: відкладено, зараз не реалізовувати.
-- Мінімальний scope: реєстрація, вхід, вихід і серверне визначення поточного користувача.
-- Пароль зберігати лише як безпечний хеш; ніколи не зберігати й не логувати відкритий пароль.
-- Не включати до першої версії підтвердження email, відновлення пароля, OAuth і складний
-  захист від перебору.
-- Перед реалізацією окремо погодити зміну Prisma-схеми та публічних auth routes.
+- Status: один реальний вхід через GitHub пройшов; `/api/auth/me` повернув 200
+  і прочитав користувача з PostgreSQL. Ізоляція двох користувачів ще не перевірена.
+- Мінімальний scope: GitHub Authorization Code + PKCE, серверна сесія, вихід і поточний користувач.
+- OAuth Silpo MCP належить інтеграційному потоку Олександра й не використовується для входу в Cooksi.
+- Токен GitHub не зберігається в основній БД; cookie підписується серверним секретом.
 - Acceptance: два користувачі можуть увійти незалежно й працювати лише зі своїм профілем.
-
-### Створити першу Prisma migration
-
-- Виконувати лише після review та явного схвалення схеми.
-- Міграцію створювати командою Prisma, не редагувати файли міграції вручну.
-- Acceptance: міграція застосовується до чистої PostgreSQL, а Prisma Client генерується.
 
 ### Реалізувати вибір магазину
 
@@ -54,13 +45,30 @@ Full-stack «Профіль і локація», Database owner, branch flow, pr
 
 ### Додати тести своєї зони
 
-- API-тести GET/PUT preferences;
 - перевірка некоректного бюджету, кількості порцій і часу;
 - перевірка збереження алергенів і техніки;
 - перевірка відсутності точної адреси та секретів у БД/логах;
 - тести вибору та повторного вибору магазину.
 
 ## Done
+
+### Перша Prisma-міграція для локальної PostgreSQL
+
+- Date: 2026-09-25.
+- Result: Артем явно схвалив створення міграції; Prisma згенерувала
+  `20260925104907_initial_schema` і застосувала її до локальної бази `cooksi`.
+- Verification: Prisma підтвердила відповідність бази схемі та згенерувала Client.
+- Follow-up: командний review міграції перед злиттям у main.
+
+### Backend профілю та GitHub входу
+
+- Date: 2026-09-25.
+- Result: додано Prisma repository, `GET/PUT /api/preferences`, API-тести,
+  GitHub OAuth callback із PKCE, підписану серверну сесію та вихід.
+- Verification: lint, typecheck, backend build, Prisma Client generation і десять
+  backend тестів проходять.
+- Limitation: один живий GitHub-вхід і читання користувача з БД підтверджені;
+  preferences persistence та два користувачі ще не перевірені.
 
 ### Чернетка Prisma-схеми
 
@@ -85,7 +93,8 @@ Full-stack «Профіль і локація», Database owner, branch flow, pr
 - Date: 2026-09-23.
 - Result: додано доменні типи, Zod boundary і `ProfileService` через інтерфейс repository.
 - Verification: два backend unit-тести проходять; workspace typecheck і lint проходять.
-- Limitation: Prisma repository і HTTP routes ще не підключено.
+- Follow-up: Prisma repository, HTTP routes і міграцію додано 2026-09-25;
+  потрібна жива перевірка API з PostgreSQL.
 
 ## Decisions
 
@@ -97,25 +106,25 @@ Full-stack «Профіль і локація», Database owner, branch flow, pr
 
 ### Ідентифікація користувача
 
-- Status: схвалено Артемом 2026-09-24.
-- Decision: не використовувати постійного demo-користувача; пізніше реалізувати просту
-  email/password автентифікацію.
-- Deferred scope: підтвердження email, відновлення пароля, OAuth і розширені механізми
-  захисту не входять до першої реалізації.
-- Consequence: Prisma repository і GET/PUT preferences routes залишаються непідключеними до
-  окремого auth-завдання.
+- Status: оновлено Артемом 2026-09-25.
+- Decision: вхід у Cooksi через GitHub OAuth для першого прототипу; постійного
+  demo-користувача немає. Silpo MCP OAuth залишається окремою інтеграцією.
+- Consequence: `User.githubId` додано міграцією; preferences прив'язані до
+  локального `User.id`, отриманого лише з підписаної сесії.
 
 ### Prisma migration
 
-- Status: очікує командного review схеми.
-- Rule: не створювати й не редагувати міграцію до схвалення draft.
+- Status: Артем схвалив локальне створення та застосування 2026-09-25;
+  командний review потрібен перед злиттям.
+- Rule: файли міграції генерує Prisma; не редагувати їх вручну.
 
 ## Known Blockers
 
 - Повний `npm run verify` не проходить, тому що frontend і adapter contract test suites поки
-  порожні. Backend profile tests проходять. Перевірку не можна вимикати або підміняти
+  порожні. Десять backend тестів проходять. Перевірку не можна вимикати або підміняти
   фіктивними тестами.
-- Реалізацію preferences HTTP routes відкладено до мінімальної email/password автентифікації.
+- Реальний GitHub-вхід і читання користувача з PostgreSQL працюють;
+  залишилися live preferences write/read та перевірка ізоляції двох користувачів.
 
 ## AI Assistance
 
