@@ -81,7 +81,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
 
-5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
+5. **[risk-register-seed | done]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
    "date last reviewed" field for each risk), so that it gets updated over the course of
    sprints instead of staying only in the original project documentation.
@@ -112,6 +112,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] risk-register-seed — living risk register initialized
+- Date: 2026-09-25
+- What was done: Seeded `docs/risk-register.md` with all 11 risks from `docs/06-risks-demo-and-dod.md`, adding `Статус` and `Дата останнього перегляду` columns for ongoing sprint tracking.
+- Verified by: Manual inspection against `docs/06-risks-demo-and-dod.md` section 1.
+- Files affected: `docs/risk-register.md`, `SCRATCHPAD.md`.
+- Next step: [docker-skeleton] — `docker-compose.yml` and `.env.example`.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14
