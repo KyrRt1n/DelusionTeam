@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: cooksi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cooksi
+      POSTGRES_PASSWORD: cooksi_dev_password
+      POSTGRES_DB: cooksi
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cooksi -d cooksi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: cooksi-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      HOST: "0.0.0.0"
+      DATABASE_URL: postgresql://cooksi:cooksi_dev_password@postgres:5432/cooksi?schema=public
+      CATALOG_PROVIDER: ${CATALOG_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      MCP_SERVER_URL: ${MCP_SERVER_URL:-https://mcp.silpo.ua/mcp}
+      MCP_OAUTH_CLIENT_ID: ${MCP_OAUTH_CLIENT_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: cooksi-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_BACKEND_URL: http://backend:3000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
