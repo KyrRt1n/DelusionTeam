@@ -50,12 +50,11 @@ export const ApplianceSchema = z.enum([
 export const AllergenSchema = z.enum([
   "peanuts",
   "tree_nuts",
-  "lactose",
+  "milk",
   "gluten",
   "seafood",
   "eggs",
   "soy",
-  "other",
 ]);
 
 export const UnitSchema = z.enum(["g", "kg", "ml", "l", "pcs"]);
@@ -100,7 +99,6 @@ export const UserProfileSchema = z.object({
 
   // Constraints
   allergens: z.array(AllergenSchema),
-  exclusions: z.array(z.string().min(1).max(80)), // arbitrary unwanted products, e.g. "mushrooms"
 
   goalFreeText: z.string().max(280).nullable(), // free-text goal, in addition to GoalSchema
 
@@ -216,12 +214,36 @@ export const ProductNutritionSchema = z.object({
 });
 export type ProductNutrition = z.infer<typeof ProductNutritionSchema>;
 
+export const AllergenRiskStatusSchema = z.enum(["none_detected", "warning"]);
+
+export const AllergenWarningReasonSchema = z.enum([
+  "product_not_matched",
+  "composition_missing",
+  "possible_trace",
+  "composition_unrecognized",
+]);
+
+// Relative to the allergens selected in UserProfile. This is an automated check,
+// not a guarantee that the product is allergen-free. A direct detected conflict is
+// handled internally through repair and never appears in a ready plan.
+export const AllergenRiskSchema = z.object({
+  status: AllergenRiskStatusSchema,
+  relevantAllergens: z.array(AllergenSchema),
+  warningReasons: z.array(AllergenWarningReasonSchema),
+});
+export type AllergenRisk = z.infer<typeof AllergenRiskSchema>;
+
+// BLOCKED: cross-field invariants (for example, warningReasons being non-empty
+// for status="warning") require the decision recorded in
+// docs/planning-validation-decisions.md, item 4, before implementation.
+
 export const MatchedIngredientSchema = z.object({
   dishId: z.string().min(1),
   ingredientId: z.string().min(1),
   match: ProductMatchSchema.nullable(), // null if no product was found at all
   replacementOf: z.string().nullable(), // providerProductId of the original product, if this is a substitution
   nutrition: ProductNutritionSchema,
+  allergenRisk: AllergenRiskSchema,
 });
 export type MatchedIngredient = z.infer<typeof MatchedIngredientSchema>;
 
@@ -295,6 +317,10 @@ export const MealPlanResultSchema = z.object({
   createdAt: z.string().datetime(),
 });
 export type MealPlanResult = z.infer<typeof MealPlanResultSchema>;
+
+// BLOCKED: the required fields for intermediate/failed statuses and whether an
+// exhausted validation flow returns this schema or ApiErrorSchema are unresolved;
+// see docs/planning-validation-decisions.md, item 6.
 
 export const ApiErrorSchema = z.object({
   error: z.object({
@@ -413,7 +439,7 @@ peanuts.
       ],
       "draftKcalEstimate": 540,
       "draftProteinEstimate": 62,
-      "containsAllergens": ["eggs", "lactose"]
+      "containsAllergens": ["eggs", "milk"]
     }
   ],
   "matchedIngredients": [
@@ -435,6 +461,11 @@ peanuts.
       "nutrition": {
         "source": "product",
         "perServing": { "kcal": 660, "proteinG": 124, "fatG": 14.8, "carbsG": 0 }
+      },
+      "allergenRisk": {
+        "status": "none_detected",
+        "relevantAllergens": [],
+        "warningReasons": []
       }
     },
     {
@@ -455,6 +486,11 @@ peanuts.
       "nutrition": {
         "source": "product",
         "perServing": { "kcal": 660, "proteinG": 24.6, "fatG": 6.6, "carbsG": 134 }
+      },
+      "allergenRisk": {
+        "status": "none_detected",
+        "relevantAllergens": [],
+        "warningReasons": []
       }
     },
     {
@@ -462,7 +498,12 @@ peanuts.
       "ingredientId": "ing-3",
       "match": null,
       "replacementOf": null,
-      "nutrition": { "source": "unknown", "perServing": null }
+      "nutrition": { "source": "unknown", "perServing": null },
+      "allergenRisk": {
+        "status": "warning",
+        "relevantAllergens": ["peanuts"],
+        "warningReasons": ["product_not_matched"]
+      }
     },
     {
       "dishId": "dish-2",
@@ -482,6 +523,11 @@ peanuts.
       "nutrition": {
         "source": "product",
         "perServing": { "kcal": 471, "proteinG": 54, "fatG": 27, "carbsG": 9 }
+      },
+      "allergenRisk": {
+        "status": "none_detected",
+        "relevantAllergens": [],
+        "warningReasons": []
       }
     },
     {
@@ -502,6 +548,11 @@ peanuts.
       "nutrition": {
         "source": "reference_estimate",
         "perServing": { "kcal": 140, "proteinG": 12.6, "fatG": 9.4, "carbsG": 0.6 }
+      },
+      "allergenRisk": {
+        "status": "none_detected",
+        "relevantAllergens": [],
+        "warningReasons": []
       }
     },
     {
@@ -522,6 +573,11 @@ peanuts.
       "nutrition": {
         "source": "product",
         "perServing": { "kcal": 232, "proteinG": 15, "fatG": 6, "carbsG": 22.8 }
+      },
+      "allergenRisk": {
+        "status": "none_detected",
+        "relevantAllergens": [],
+        "warningReasons": []
       }
     }
   ],
@@ -537,7 +593,9 @@ peanuts.
 Notes on the example:
 - `ing-3` ("sunflower oil") is not matched to any product (`match: null`,
   `nutrition.source: "unknown"`) — the UI must display this as "no data
-  available" rather than substituting a number.
+  available" rather than substituting a number. Its allergen check is also a
+  `warning` because no product composition can be inspected; the user must
+  verify the ingredient independently.
 - `ing-6` is flagged as a substitution (`replacementOf`) due to `inStock:
   false` on the original item — in a real scenario `CatalogMatcher` would call
   `findReplacements` and the actual replacement product from that response
