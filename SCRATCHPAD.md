@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-25 (Session 0A documentation prepared for PR; Task Queue unchanged).
+Last updated: 2026-09-25.
 
 ---
 
@@ -31,13 +31,6 @@ deliverables were prepared in `README.md` and `prompts/` on a branch created fro
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
 2–5 per the roadmap.
-
-Completed documentation alignment (2026-09-24; Task Queue was not reprioritized):
-
-1. Align the planning-validation decision record, public API contract, and cookbook;
-   keep unresolved implementation choices explicitly BLOCKED.
-2. Align `docs/ARCHITECTURE.md` and `docs/02-architecture-and-mvp.md` with the decided
-   two-phase validation and bounded ingredient-first repair flow, then re-run typecheck.
 
 ---
 
@@ -81,12 +74,33 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      the exact reason for failure (401/domain unreachable/other error) no later than the end
      of Week 1.
 
-4. **[prisma-schema-draft]** Create a first draft of `backend/prisma/schema.prisma`
+4. **[prisma-schema-draft | in progress]** Create a first draft of `backend/prisma/schema.prisma`
    based on the data model from `docs/02-architecture-and-mvp.md` section 6 (`User`,
    `UserPreferences`, `StoreSelection`, `MealPlan`, `Meal`, `Ingredient`,
    `ProductMatch`, `AiRun`), without a migration — schema only, for review.
    - Acceptance: `npx prisma validate` passes; PR with the schema up for review, the migration
      is created as a separate task after approval (see `AGENTS.md` item 1.2).
+   - Interim status: Draft aligned with the profile API contract. Prisma repository,
+     preferences routes, GitHub sign-in backend flow, and ten backend tests now pass lint,
+     typecheck and backend build. Artem approved and applied the initial migration to local
+     PostgreSQL on 2026-09-25; GitHub OAuth App is registered. One live GitHub
+     sign-in succeeded: `/api/auth/me` returned 200 with a user read from PostgreSQL.
+     Preferences persistence and two-user isolation remain to be verified.
+     Full `npm run verify` remains blocked by empty
+     frontend and adapter contract test suites outside Artem's scope.
+   - Follow-up plan requested by the Database owner:
+     1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
+        revalidate the Prisma draft (no migration).
+     2. [done] Add the Zod profile boundary and a tested `ProfileService` independent of
+        HTTP/Prisma.
+     3. [done in code] Connect GET/PUT preferences routes to Prisma and GitHub session
+        identity; live DB/API verification remains pending.
+   - 2026-09-25 scope update authorized by Artem: implement the repository and routes now,
+     with an injectable authenticated-user resolver and fail-closed 401 behavior until auth
+     exists. Subsequent update: Artem authorized Cooksi OAuth; GitHub chosen for the
+     course prototype. Small steps: (1) Prisma mapping/repository tests and preferences API,
+     (2) GitHub OAuth flow and local session, (3) checks and documentation. Migration follows
+     schema review and local PostgreSQL availability.
 
 5. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
    into the repository's `docs/risk-register.md` as a living document (with a "status" field and
@@ -99,25 +113,32 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
-### [BLOCKER] Planning-validation policy gaps
-- Discovered: 2026-09-24, task planning-validation-decision-record
-- Symptom: The maintainer resolved the allergen taxonomy, composition matching,
-  two-phase flow, public warning semantics, and allergen-repair cap, and explicitly
-  authorized alignment of the API, cookbook, architecture, and high-level MVP document.
-  Production work is still blocked on the concrete allergen aliases/phrase precedence,
-  `allergenRisk` cross-field invariants, the general malformed/schema/appliance/time
-  repair and terminal response, replacement `ingredientId`/rematching semantics, and
-  the MVP recipe-step/appliance detector. Permission to reprioritize this Task Queue has
-  not been granted.
-- Already checked: Current `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`
-  sections 2 and 4 plus the repair rule in section 1.7, `docs/ARCHITECTURE.md` sections
-  3–5, and both files under `backend/src/domain/planning/`. Detailed item-by-item status
-  is recorded in `docs/planning-validation-decisions.md`.
-- Proposed fallback: Treat the aligned documents as authoritative only for decisions
-  marked DECIDED. Do not implement items marked BLOCKED in
-  `docs/planning-validation-decisions.md`; keep the Task Queue unchanged.
-- Who decides: Maintainer/product owner; explicit maintainer authorization is still
-  required for Task Queue reprioritization and any further unrelated public API change.
+### [BLOCKER] Repository verification baseline is incomplete
+- Discovered: 2026-09-23, task prisma-schema-draft
+- Symptom: `npm run verify` reaches Vitest, but frontend and adapter contract test commands
+  fail because no test files exist.
+- Already checked: frontend and backend typecheck, lint, Prisma generation, backend build,
+  and ten backend tests pass. The frontend test command was also checked on `origin/main`
+  and reports “No test files found”.
+- Proposed fallback: keep the baseline visible; add real frontend and adapter contract tests
+  as separately scoped tasks. Do not disable tests or treat an empty suite as success.
+- Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
+
+### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
+- Discovered: 2026-09-25, task prisma-schema-draft/profile persistence
+- Symptom: one live sign-in works, but preferences persistence and two-user
+  isolation have not yet been checked against PostgreSQL.
+- Already checked: local PostgreSQL 16 is running; the `cooksi` connection succeeded.
+  Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
+  GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
+  persisted user. Client generation, lint, typecheck, backend build, and ten backend
+  tests pass.
+- Proposed fallback: run a real preferences read/write check and a second-account
+  isolation test without exposing secrets or changing another participant’s frontend.
+- Who decides: Artem (Database owner).
+
+The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
+using the format below.
 
 Blocker entry format:
 
@@ -134,58 +155,12 @@ Blocker entry format:
 
 ## Recent Decisions
 
-### [DONE] session-0a-contract-clarification — public allergen risk naming
-- Date: 2026-09-24
-- What was done: With explicit human approval for Session 0A, standardized the public
-  per-product result as `MatchedIngredient.allergenRisk` / `AllergenRiskSchema` while
-  preserving the approved taxonomy, warning semantics, internal `blocked` outcome, and
-  two-phase draft/post-catalog validation flow. No production code or Task Queue item was
-  changed.
-- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
-- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
-  `docs/ARCHITECTURE.md`, `docs/02-architecture-and-mvp.md`,
-  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
-- Next step: Resolve the remaining implementation blockers already listed below before
-  production implementation.
-
-### [DONE] planning-validation-document-alignment — architecture and open questions
-- Date: 2026-09-24
-- What was done: Aligned the detailed architecture and high-level MVP document with the
-  approved two-phase validation, selected-product details, public warning, and bounded
-  ingredient-first repair flow. Reclassified partially specified decisions and listed
-  the remaining questions by severity instead of inventing implementation rules.
-- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
-- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
-  `docs/ARCHITECTURE.md`, `docs/02-architecture-and-mvp.md`,
-  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
-- Next step: Maintainer resolves open items 3, 4, 6, 7, 8, and Task Queue permission in
-  item 10 before production implementation.
-
-### [DONE] planning-validation-contract-alignment — allergen API and cookbook rules
-- Date: 2026-09-24
-- What was done: With explicit maintainer permission, replaced `lactose`/`other` with
-  the approved `milk` taxonomy, removed free-text `exclusions`, added a public per-product
-  `allergenCheck` (renamed to `allergenRisk` by Session 0A), and aligned cookbook rules
-  with warning-on-uncertainty and bounded
-  ingredient-first repair. This keeps the MVP useful without presenting automated checks
-  as a safety guarantee.
-- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
-- Files affected: `docs/API_CONTRACTS.md`, `docs/COOKBOOK_CONSTRAINTS.md`,
-  `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
-- Next step: Architecture alignment is recorded in the newer entry above; resolve the
-  remaining blocked decisions before implementation.
-
-### [DONE] planning-validation-decision-record — audit decisions and blockers
-- Date: 2026-09-24
-- What was done: Added and refined a targeted decision record for all ten requested
-  planning-validation questions. Maintainer-approved MVP decisions now cover the `milk`
-  umbrella taxonomy, removal of `other`, Ukrainian/English composition aliases, warning
-  semantics, two-phase validation, and ingredient-first allergen repair. Feedback and
-  vegetarian/vegan preferences are explicitly deferred.
-- Verified by: `npm run typecheck --workspaces --if-present` — passed for frontend and backend.
-- Files affected: `docs/planning-validation-decisions.md`, `SCRATCHPAD.md`.
-- Next step: API/cookbook alignment is recorded in the newer entry above; resolve the
-  remaining blockers before implementation. The Task Queue order remains unchanged.
+### [DONE] value-proposition-deliverables — README and AI prompts
+- Date: 2026-09-25
+- What was done: Added concrete audience hypotheses, Jobs/Pains/Gains, critical analysis and team decisions to `README.md`; added the three required reusable AI prompts under `prompts/`.
+- Verified by: documentation links and whitespace check passed; `npm run typecheck --workspace=frontend` passed. The frontend test command is blocked by the existing absence of test files.
+- Files affected: `README.md`, `prompts/2.1_audience_analysis.md`, `prompts/2.2_vpc.md`, `prompts/2.3_critical_analysis.md`, `SCRATCHPAD.md`.
+- Next step: publish this documentation branch and open it for review; technical work remains in the existing queue.
 
 ### [DONE] repo-init — npm workspaces, tsconfig, module stubs
 - Date: 2026-09-14

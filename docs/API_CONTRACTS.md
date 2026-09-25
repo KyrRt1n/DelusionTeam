@@ -329,6 +329,7 @@ export const ApiErrorSchema = z.object({
       "PROVIDER_UNAVAILABLE",
       "RATE_LIMITED",
       "PRODUCT_NOT_FOUND",
+      "PROFILE_NOT_FOUND",
       "OVER_BUDGET_UNRESOLVABLE",
       "AUTH_EXPIRED",
       "INTERNAL_ERROR",
@@ -616,6 +617,10 @@ Notes on the example:
 | GET | `/api/branches?query=` | query string | `Branch[]` |
 | GET | `/api/preferences` | — | `UserProfile` |
 | PUT | `/api/preferences` | `UserProfileSchema.partial({ userId: true, updatedAt: true })` | `UserProfile` |
+| GET | `/api/auth/github` | — | `302` to GitHub authorization URL |
+| GET | `/api/auth/github/callback` | `code`, `state` query | `302` to frontend; sets HttpOnly session cookie |
+| GET | `/api/auth/me` | session cookie | `{ id: string, displayName: string }` |
+| POST | `/api/auth/logout` | session cookie | `204`; clears session cookie |
 | POST | `/api/meal-plans` | `{ branchId: string }` | `MealPlanResult` (status may be an intermediate one) |
 | GET | `/api/meal-plans/:id` | — | `MealPlanResult` \| `ApiErrorSchema` |
 | POST | `/api/meal-plans/:id/recalculate` | `{ ingredientId: string, action: "replace" }` | `MealPlanResult` |
@@ -624,6 +629,6 @@ Notes on the example:
 
 Any route that returns an error responds with a body matching
 `ApiErrorSchema`, with the correct HTTP status (`400` — VALIDATION_FAILED,
-`404` — PRODUCT_NOT_FOUND, `409` — OVER_BUDGET_UNRESOLVABLE/CartConflict,
+`404` — PRODUCT_NOT_FOUND/PROFILE_NOT_FOUND, `409` — OVER_BUDGET_UNRESOLVABLE/CartConflict,
 `424` — PROVIDER_UNAVAILABLE, `429` — RATE_LIMITED, `401`/`403` —
 AUTH_EXPIRED, `500` — INTERNAL_ERROR).

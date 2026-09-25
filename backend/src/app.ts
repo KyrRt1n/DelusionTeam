@@ -6,12 +6,46 @@ import { healthRoutes } from "./http/routes/health.js";
 import { preferencesRoutes } from "./http/routes/preferences.js";
 import { branchesRoutes } from "./http/routes/branches.js";
 import { mealPlansRoutes } from "./http/routes/mealPlans.js";
+import { ProfileService } from "./domain/profile/ProfileService.js";
+import { PrismaProfileRepository } from "./infra/db/PrismaProfileRepository.js";
+import { prisma } from "./infra/db/prisma.js";
+import { z } from "zod";
+import { authRoutes, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
+import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
+import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
+
+const AuthConfigSchema = z.object({
+  GITHUB_CLIENT_ID: z.string().min(1),
+  GITHUB_CLIENT_SECRET: z.string().min(1),
+  AUTH_SESSION_SECRET: z.string().min(32),
+  GITHUB_CALLBACK_URL: z.string().url(),
+  APP_FRONTEND_URL: z.string().url(),
+});
+
+function authOptions(): AuthOptions | null {
+  const parsed = AuthConfigSchema.safeParse(process.env);
+  if (!parsed.success) return null;
+  return {
+    client: new GitHubOAuthClient(),
+    users: new PrismaOAuthUserStore(prisma),
+    clientId: parsed.data.GITHUB_CLIENT_ID,
+    clientSecret: parsed.data.GITHUB_CLIENT_SECRET,
+    callbackUrl: parsed.data.GITHUB_CALLBACK_URL,
+    frontendUrl: parsed.data.APP_FRONTEND_URL,
+    sessionSecret: parsed.data.AUTH_SESSION_SECRET,
+  };
+}
 
 export function buildApp() {
   const app = Fastify({ logger: true });
+  const auth = authOptions();
 
   void app.register(healthRoutes);
-  void app.register(preferencesRoutes);
+  void app.register(authRoutes, { auth });
+  void app.register(preferencesRoutes, {
+    service: new ProfileService(new PrismaProfileRepository(prisma)),
+    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+  });
   void app.register(branchesRoutes);
   void app.register(mealPlansRoutes);
 

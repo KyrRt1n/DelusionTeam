@@ -59,6 +59,26 @@
 
 ## Пов’язана документація
 
+Технічний стек: React + TypeScript (frontend), Node.js + Fastify (backend), PostgreSQL + Prisma, Docker Compose. Детальніша документація — в папці `/docs` (архітектура, API-контракти, ролі, дорожня карта, ризики, AI-assisted процес).
+
+## Локальний запуск backend профілю
+
+Для GitHub входу в Cooksi потрібен [GitHub OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+із callback URL `http://localhost:3000/api/auth/github/callback`. Задайте серверні змінні
+`DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `AUTH_SESSION_SECRET`
+(випадковий рядок щонайменше 32 символи),
+`GITHUB_CALLBACK_URL=http://localhost:3000/api/auth/github/callback` і
+`APP_FRONTEND_URL=http://localhost:5173/`. Секрети не додавайте до Git.
+Для локального запуску розмістіть ці значення у `backend/.env`: команда
+`npm run dev --workspace=backend` завантажує цей файл через Node.js.
+
+Після створення та схвалення Prisma-міграції можна запустити backend через
+`npm run dev --workspace=backend` і відкрити `/api/auth/github` на порту 3000.
+`GET /api/auth/me` показує поточного користувача; `GET/PUT /api/preferences`
+працюють лише з його профілем; `POST /api/auth/logout` завершує сесію.
+Без налаштованого OAuth вхід повертає `503`, а preferences — `401`.  
+
+
 - [Початкова концепція](docs/01-project-concept.md)
 - [Ролі команди](docs/03-team-roles.md)
 - [Ризики, демо та Definition of Done](docs/06-risks-demo-and-dod.md)
