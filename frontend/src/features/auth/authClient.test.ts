@@ -1,0 +1,40 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { getCurrentUser, logout } from "./authClient.js";
+
+describe("auth client", () => {
+  it("returns the authenticated user with cookie credentials", async () => {
+    const request = vi.fn(async () => new Response(
+      JSON.stringify({ id: "user-1", displayName: "Михайло" }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    ));
+
+    await expect(getCurrentUser(request)).resolves.toEqual({ id: "user-1", displayName: "Михайло" });
+    expect(request).toHaveBeenCalledWith("/api/auth/me", { credentials: "include" });
+  });
+
+  it("treats a 401 response as an anonymous user", async () => {
+    const request = vi.fn(async () => new Response(null, { status: 401 }));
+
+    await expect(getCurrentUser(request)).resolves.toBeNull();
+  });
+
+  it("rejects malformed successful responses", async () => {
+    const request = vi.fn(async () => new Response(
+      JSON.stringify({ id: "user-1" }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    ));
+
+    await expect(getCurrentUser(request)).rejects.toThrow("Invalid current-user response");
+  });
+
+  it("posts logout with cookie credentials", async () => {
+    const request = vi.fn(async () => new Response(null, { status: 204 }));
+
+    await expect(logout(request)).resolves.toBeUndefined();
+    expect(request).toHaveBeenCalledWith("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  });
+});
