@@ -1,0 +1,136 @@
+import type { Branch, ProductDetails, ProductMatch } from "../../domain/ports/StoreCatalogPort.js";
+
+export const MOCK_BRANCHES: Branch[] = [
+  {
+    branchId: "branch-kyiv-1",
+    displayName: "Сільпо, вул. Спаська, 1/2",
+    cityOrDistrict: "Київ, Поділ",
+    deliveryTypes: ["pickup", "courier", "express"],
+  },
+  {
+    branchId: "branch-kyiv-2",
+    displayName: "Сільпо, вул. Хрещатик, 27",
+    cityOrDistrict: "Київ, Центр",
+    deliveryTypes: ["pickup", "courier"],
+  },
+];
+
+export const MOCK_PRODUCTS: ProductDetails[] = [
+  {
+    ingredientId: "ing-chicken",
+    providerProductId: "prod-chicken-500g",
+    name: "Філе куряче охолоджене 500г",
+    packageSize: 500,
+    packageUnit: "g",
+    price: 95.5,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 110,
+      proteinG: 23.1,
+      fatG: 1.2,
+      carbsG: 0,
+    },
+    composition: "Філе куряче охолоджене",
+  },
+  {
+    ingredientId: "ing-rice",
+    providerProductId: "prod-rice-1kg",
+    name: "Крупа рисова довга 1кг",
+    packageSize: 1000,
+    packageUnit: "g",
+    price: 48.0,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 340,
+      proteinG: 7.0,
+      fatG: 1.0,
+      carbsG: 76.0,
+    },
+    composition: "Крупа рисова шліфована",
+  },
+  {
+    ingredientId: "ing-eggs",
+    providerProductId: "prod-eggs-10pcs",
+    name: "Яйця курячі С0 10 шт",
+    packageSize: 10,
+    packageUnit: "pcs",
+    price: 62.0,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 143,
+      proteinG: 12.6,
+      fatG: 9.5,
+      carbsG: 0.7,
+    },
+    composition: "Яйця курячі харчові",
+  },
+  {
+    ingredientId: "ing-beans",
+    providerProductId: "prod-beans-400g",
+    name: "Квасоля біла консервована 400г",
+    packageSize: 400,
+    packageUnit: "g",
+    price: 35.0,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 95,
+      proteinG: 6.8,
+      fatG: 0.5,
+      carbsG: 15.2,
+    },
+    composition: "Квасоля біла, вода, сіль",
+  },
+  {
+    ingredientId: "ing-tomato",
+    providerProductId: "prod-tomato-500g",
+    name: "Томати тепличні 500г",
+    packageSize: 500,
+    packageUnit: "g",
+    price: 42.0,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 20,
+      proteinG: 0.9,
+      fatG: 0.2,
+      carbsG: 3.9,
+    },
+    composition: "Томати свіжі",
+  },
+  {
+    ingredientId: "ing-chicken-alt",
+    providerProductId: "prod-chicken-mince-500g",
+    name: "Фарш курячий охолоджений 500г (заміна)",
+    packageSize: 500,
+    packageUnit: "g",
+    price: 79.9,
+    inStock: true,
+    checkedAt: "2026-09-25T12:00:00Z",
+    nutritionPer100g: {
+      kcal: 145,
+      proteinG: 18.0,
+      fatG: 8.0,
+      carbsG: 0,
+    },
+    composition: "М'ясо куряче подрібнене",
+  },
+];
+
+export const MOCK_REPLACEMENTS: Record<string, ProductMatch[]> = {
+  "prod-chicken-500g": [
+    {
+      ingredientId: "ing-chicken",
+      providerProductId: "prod-chicken-mince-500g",
+      name: "Фарш курячий охолоджений 500г (заміна)",
+      packageSize: 500,
+      packageUnit: "g",
+      price: 79.9,
+      inStock: true,
+      checkedAt: "2026-09-25T12:00:00Z",
+    },
+  ],
+};
