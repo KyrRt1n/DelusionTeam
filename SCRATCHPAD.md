@@ -24,9 +24,9 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Active subtask right now: **repository initialization** — workspace structure,
-base configs (TypeScript, ESLint, Prettier, Vitest), empty modules
-per the map from `docs/ARCHITECTURE.md` section 5, with no business logic inside them.
+Latest explicit user task completed: the Week 1 AI-assisted value-proposition
+deliverables were prepared in `README.md` and `prompts/` on a branch created from
+`origin/main`. The existing technical tasks remain queued and are unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
