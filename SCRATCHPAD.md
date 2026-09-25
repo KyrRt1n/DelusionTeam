@@ -55,7 +55,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
    - Acceptance: `npm install && npm run typecheck --workspaces --if-present`
      passes without errors on the empty module stubs.
 
-2. **[docker-skeleton]** Add `docker-compose.yml` with `frontend`,
+2. **[docker-skeleton | done]** Add `docker-compose.yml` with `frontend`,
    `backend`, `postgres` services; `.env.example` with the variables `DATABASE_URL`,
    `CATALOG_PROVIDER=mock`, `LLM_API_KEY`, `LLM_BASE_URL`, `MCP_SERVER_URL`,
    `MCP_OAUTH_CLIENT_ID`.
@@ -112,6 +112,18 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] mock-catalog-adapter — MockCatalogAdapter & contract tests
+- Date: 2026-09-25
+- What was done: Implemented `MockCatalogAdapter` with realistic store branches, products, and replacements adhering to `StoreCatalogPort`. Added contract tests in `src/infra/catalog/__contract__/catalog.contract.test.ts`.
+- Verified by: `npm run test:contract --workspace=backend` — 7 tests pass; `npm run typecheck --workspaces --if-present` — zero errors.
+- Files affected: `backend/src/infra/catalog/MockCatalogAdapter.ts`, `backend/src/infra/catalog/mockData.ts`, `backend/src/infra/catalog/__contract__/catalog.contract.test.ts`.
+
+### [DONE] docker-skeleton — compose, env.example, and Dockerfiles
+- Date: 2026-09-25
+- What was done: Added `docker-compose.yml` (`frontend`, `backend`, `postgres` with healthcheck), `.env.example`, `.dockerignore`, `backend/Dockerfile`, `frontend/Dockerfile`, and `.github/workflows/ci.yml`.
+- Verified by: Manual inspection, `.dockerignore` verification, and frontend Vite proxy integration test.
+- Files affected: `docker-compose.yml`, `.env.example`, `.dockerignore`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/vite.config.ts`, `.github/workflows/ci.yml`, `SCRATCHPAD.md`.
 
 ### [DONE] risk-register-seed — living risk register initialized
 - Date: 2026-09-25
