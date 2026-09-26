@@ -84,8 +84,11 @@ export default function AppHeader() {
           Демо-каталог
         </span>
         {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
-        {(authState.status === "anonymous" || authState.status === "error") && (
+        {authState.status === "anonymous" && (
           <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+        )}
+        {authState.status === "error" && (
+          <span className="auth-error" role="status">Вхід недоступний</span>
         )}
         {authState.status === "authenticated" && (
           <details className="auth-menu">
@@ -111,14 +114,14 @@ export default function AppHeader() {
               <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
-                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : "Вхід не виконано"}</small>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? "Backend недоступний" : "Вхід не виконано"}</small>
               </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
             </div>
             <div className="drawer-auth-actions">
               {authState.status === "authenticated"
                 ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
-                : authState.status !== "loading" && <a href="/api/auth/github">Увійти через GitHub</a>}
+                : authState.status === "anonymous" && <a href="/api/auth/github">Увійти через GitHub</a>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
             <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>

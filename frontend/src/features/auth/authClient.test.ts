@@ -19,6 +19,12 @@ describe("auth client", () => {
     await expect(getCurrentUser(request)).resolves.toBeNull();
   });
 
+  it("reports backend failures instead of treating them as an anonymous user", async () => {
+    const request = vi.fn(async () => new Response(null, { status: 500 }));
+
+    await expect(getCurrentUser(request)).rejects.toThrow("Unable to load the current user");
+  });
+
   it("rejects malformed successful responses", async () => {
     const request = vi.fn(async () => new Response(
       JSON.stringify({ id: "user-1" }),

@@ -183,6 +183,12 @@ a {
   letter-spacing: 0.12em;
 }
 
+.auth-error {
+  color: #a33a32;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .auth-login-button,
 .drawer-auth-actions > a,
 .drawer-auth-actions > button {
@@ -619,6 +625,7 @@ h1 {
   .site-header > .profile-button,
   .site-header > .auth-menu,
   .site-header > .auth-login-button,
+  .site-header > .auth-error,
   .site-header > .auth-loading {
     display: none;
   }
