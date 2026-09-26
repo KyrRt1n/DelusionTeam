@@ -2,15 +2,50 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
+import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
+
+type AuthState =
+  | { status: "loading" }
+  | { status: "anonymous" }
+  | { status: "authenticated"; user: AuthUser }
+  | { status: "error" };
 
 export default function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (active) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+      })
+      .catch(() => {
+        if (active) setAuthState({ status: "error" });
+      });
+    return () => { active = false; };
+  }, []);
+
+  const signOut = async () => {
+    setLogoutPending(true);
+    setLogoutError("");
+    try {
+      await logout();
+      setAuthState({ status: "anonymous" });
+      setMenuOpen(false);
+    } catch {
+      setLogoutError("Не вдалося вийти. Спробуйте ще раз.");
+    } finally {
+      setLogoutPending(false);
+    }
+  };
 
   const isPlanRoute = pathname.startsWith("/plan");
   const isPlansRoute = pathname.startsWith("/plans");
@@ -48,7 +83,27 @@ export default function AppHeader() {
           <span className="catalog-dot" aria-hidden="true" />
           Демо-каталог
         </span>
-        <Link className="profile-button" to={routes.profile} aria-label="Відкрити особисті параметри">25</Link>
+        {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
+        {authState.status === "anonymous" && (
+          <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+        )}
+        {authState.status === "error" && (
+          <span className="auth-error" role="status">Вхід недоступний</span>
+        )}
+        {authState.status === "authenticated" && (
+          <details className="auth-menu">
+            <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
+              <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
+              <span className="auth-user-name">{authState.user.displayName}</span>
+              <span aria-hidden="true">⌄</span>
+            </summary>
+            <div className="auth-menu-popover">
+              <Link to={routes.profile}>Особисті параметри</Link>
+              <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+              {logoutError && <small role="alert">{logoutError}</small>}
+            </div>
+          </details>
+        )}
         <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
@@ -56,9 +111,18 @@ export default function AppHeader() {
         <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
           <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-profile">
-              <span className="profile-button" aria-hidden="true">25</span>
-              <span><strong>Demo-профіль</strong><small>Frontend-прототип</small></span>
+              <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
+              <span>
+                <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? "Backend недоступний" : "Вхід не виконано"}</small>
+              </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
+            </div>
+            <div className="drawer-auth-actions">
+              {authState.status === "authenticated"
+                ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+                : authState.status === "anonymous" && <a href="/api/auth/github">Увійти через GitHub</a>}
+              {logoutError && <small role="alert">{logoutError}</small>}
             </div>
             <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
             <nav className="drawer-links" aria-label="Мобільне меню">
