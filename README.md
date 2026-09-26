@@ -63,20 +63,32 @@
 
 ## Локальний запуск backend профілю
 
-Для GitHub входу в Cooksi потрібен [GitHub OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
-із callback URL `http://localhost:3000/api/auth/github/callback`. Задайте серверні змінні
+Для GitHub входу в Cooksi потрібен один [GitHub OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+для всіх користувачів. У GitHub відкрийте **Settings → Developer settings → OAuth Apps → New OAuth App**.
+Для локальної перевірки вкажіть Homepage URL `http://localhost:5173/` та
+Authorization callback URL `http://localhost:3000/api/auth/github/callback`.
+Після реєстрації застосунку скопіюйте Client ID і створіть Client Secret; кожен
+користувач входить через власний GitHub-акаунт, окремий OAuth App йому не потрібен.
+
+Задайте серверні змінні
 `DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `AUTH_SESSION_SECRET`
 (випадковий рядок щонайменше 32 символи),
 `GITHUB_CALLBACK_URL=http://localhost:3000/api/auth/github/callback` і
 `APP_FRONTEND_URL=http://localhost:5173/`. Секрети не додавайте до Git.
-Для локального запуску розмістіть ці значення у `backend/.env`: команда
-`npm run dev --workspace=backend` завантажує цей файл через Node.js.
+Для локального запуску розмістіть ці значення у `backend/.env` (файл ігнорується Git).
+Запустіть PostgreSQL, застосуйте наявні міграції командою
+`npm run db:migrate --workspace=backend`, а потім запустіть
+`npm run dev --workspace=backend` та `npm run dev --workspace=frontend`
+в окремих терміналах. Відкрийте `http://localhost:5173/` і натисніть
+«Увійти через GitHub». Для перевірки другого користувача вийдіть і увійдіть
+з іншого GitHub-акаунта в окремому профілі браузера.
 
-Після створення та схвалення Prisma-міграції можна запустити backend через
-`npm run dev --workspace=backend` і відкрити `/api/auth/github` на порту 3000.
 `GET /api/auth/me` показує поточного користувача; `GET/PUT /api/preferences`
 працюють лише з його профілем; `POST /api/auth/logout` завершує сесію.
-Без налаштованого OAuth вхід повертає `503`, а preferences — `401`.  
+Без налаштованого OAuth вхід повертає `503`, а preferences — `401`.
+Якщо `backend/.env` ще немає, сервер запускається, але вхід залишається недоступним.
+Для публічного використання потрібні доступний користувачам backend та
+зареєстрований публічний callback URL замість `localhost`.
 
 
 - [Початкова концепція](docs/01-project-concept.md)
