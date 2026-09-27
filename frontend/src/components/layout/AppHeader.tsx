@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
+import { preferencesKey } from "../../features/preferences/usePreferences.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type AuthState =
@@ -12,6 +14,7 @@ type AuthState =
   | { status: "error" };
 
 export default function AppHeader() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -38,6 +41,7 @@ export default function AppHeader() {
     setLogoutError("");
     try {
       await logout();
+      queryClient.setQueryData(preferencesKey, { status: "unauthorized" });
       setAuthState({ status: "anonymous" });
       setMenuOpen(false);
     } catch {

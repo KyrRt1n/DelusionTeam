@@ -34,9 +34,13 @@ file instead of introducing global CSS imports inside page components.
 
 ## Integration boundary
 
-Authentication uses the existing `/api/auth/*` endpoints through `features/auth`.
-Preferences, plans, product replacements, and baskets remain demonstrations;
-their screens do not call the preferences, catalog, planning, or cart APIs.
-Page-local settings reset on navigation; meal-plan state lives for the mounted
-application session. A replacement preview changes the basket only after Apply.
-External writes require explicit confirmation and backend integration.
+Authentication uses `/api/auth/*` through `features/auth`. Settings and personal
+parameters use `GET/PUT /api/preferences` through `features/preferences`. A 404
+with `PROFILE_NOT_FOUND` shows first-profile creation; 401 asks for sign-in.
+Budget settings are per day, matching the server contract. Nutrition override
+needs complete macro targets and is not exposed as a single calorie field.
+
+Plans, product replacements, and baskets still use demo data. Meal-plan state
+lives for the mounted application session. A replacement preview changes the
+basket only after Apply. External cart writes require explicit confirmation and
+backend integration.

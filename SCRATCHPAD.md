@@ -122,10 +122,22 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
   GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
   persisted user. Client generation, lint, typecheck, backend build, and ten backend
-  tests pass.
+  tests pass. The frontend now handles GET/PUT preferences and first-profile 404
+  in code; a live signed-in frontend round-trip still needs verification.
 - Proposed fallback: run a real preferences read/write check and a second-account
   isolation test without exposing secrets or changing another participant’s frontend.
 - Who decides: Artem (Database owner).
+
+### [BLOCKER] Profile allergen contract differs from backend validation
+- Discovered: 2026-09-27, frontend preferences integration
+- Symptom: `docs/API_CONTRACTS.md` lists `milk` and omits `exclusions` in
+  `UserProfileSchema`, while `backend/src/http/schemas/preferences.ts` accepts
+  `lactose` and requires `exclusions`.
+- Already checked: frontend request/response handling follows the implemented
+  backend schema; no API contract or backend code was changed.
+- Proposed fallback: the Profile/API owners agree on the public allergen meanings
+  and align the documentation and backend in a separate reviewed task.
+- Who decides: Artem (Profile/Database owner) and Product/UX owner.
 
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
 using the format below.

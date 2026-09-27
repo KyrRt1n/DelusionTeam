@@ -1,17 +1,29 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
 import { routes } from "./app/routes.js";
 import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
+import { initialProfile, type PreferencesResult } from "./features/preferences/preferencesClient.js";
 import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
-const renderRoute = (path: string) => renderToStaticMarkup(
-  <StaticRouter location={path}>
-    <App />
-  </StaticRouter>,
-);
+const loadedProfile = {
+  ...initialProfile,
+  userId: "11111111-1111-4111-8111-111111111111",
+  updatedAt: "2026-09-27T12:00:00.000Z",
+};
+
+const renderRoute = (path: string, preferences?: PreferencesResult) => {
+  const queryClient = new QueryClient();
+  if (preferences) queryClient.setQueryData(["preferences"], preferences);
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      <StaticRouter location={path}><App /></StaticRouter>
+    </QueryClientProvider>,
+  );
+};
 
 describe("App routes", () => {
   it.each([
@@ -126,9 +138,10 @@ describe("App routes", () => {
   });
 
   it("keeps secondary screens truthful about frontend-only data", () => {
-    const html = [routes.plans, routes.savedPlan, routes.settings, routes.profile, routes.systemStates]
-      .map(renderRoute)
-      .join("");
+    const html = [routes.plans, routes.savedPlan, routes.systemStates]
+      .map((route) => renderRoute(route))
+      .join("") + renderRoute(routes.settings, { status: "ready", profile: loadedProfile })
+      + renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
 
     expect(html).not.toContain("Онлайн MCP");
     expect(html).not.toContain("Синхронізація активна");
@@ -137,10 +150,34 @@ describe("App routes", () => {
   });
 
   it("names the settings serving controls for assistive technology", () => {
-    const html = renderRoute(routes.settings);
+    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
 
     expect(html).toContain('aria-label="Зменшити кількість порцій"');
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
+  });
+
+  it("shows first-profile creation on a preferences 404", () => {
+    const settings = renderRoute(routes.settings, { status: "missing" });
+    const profile = renderRoute(routes.profile, { status: "missing" });
+    expect(settings).toContain("Профіль ще не створено");
+    expect(settings).toContain("Створити профіль");
+    expect(profile).toContain("Це ваш перший профіль");
+  });
+
+  it("does not offer saving without a session", () => {
+    const html = renderRoute(routes.settings, { status: "unauthorized" });
+    expect(html).toContain("Увійдіть через GitHub");
+    expect(html).not.toContain("Зберегти налаштування");
+  });
+
+  it("renders stored profile values on both linked screens", () => {
+    const profile = { ...loadedProfile, ageYears: 31, budgetPerDay: 700, isDemoProfile: false };
+    const settings = renderRoute(routes.settings, { status: "ready", profile });
+    const personal = renderRoute(routes.profile, { status: "ready", profile });
+    expect(settings).toContain("Бюджет на день, грн");
+    expect(settings).toContain('value="700"');
+    expect(settings).toContain("31 років");
+    expect(personal).toContain('value="31"');
   });
 
   it("distinguishes no saved plans from a search with no matches", () => {

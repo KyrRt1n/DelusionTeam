@@ -1,65 +1,91 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { InputField } from "../components/ui/InputField.js";
-import type { ActivityLevel, ProfileSex } from "../features/preferences/demoPreferences.js";
+import { activityOptions, profileSexOptions } from "../features/preferences/demoPreferences.js";
+import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
+import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateProfile } from "../features/preferences/validation.js";
 
-type ProfileValues = { age: number; sex: ProfileSex; height: number; weight: number; activity: ActivityLevel; calories: number | "" };
-
-const demoProfile: ProfileValues = { age: 25, sex: "Не вказувати", height: 180, weight: 73, activity: "Помірна", calories: "" };
-
 export default function PersonalProfilePage() {
-  const [profile, setProfile] = useState<ProfileValues>(demoProfile);
+  const preferences = usePreferences();
+  const savePreferences = useSavePreferences();
+  const [profile, setProfile] = useState<ProfileUpdate>(
+    preferences.data?.status === "ready" ? editableProfile(preferences.data.profile) : initialProfile,
+  );
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const ageRef = useRef<HTMLInputElement>(null);
   const heightRef = useRef<HTMLInputElement>(null);
   const weightRef = useRef<HTMLInputElement>(null);
-  const caloriesRef = useRef<HTMLInputElement>(null);
-  const errors = validateProfile(profile);
-  const update = <Key extends keyof ProfileValues>(key: Key, value: ProfileValues[Key]) => {
-    setProfile((current) => ({ ...current, [key]: value }));
+  const errors = validateProfile({ age: profile.ageYears, height: profile.heightCm, weight: profile.weightKg });
+
+  useEffect(() => {
+    if (preferences.data?.status === "ready") setProfile(editableProfile(preferences.data.profile));
+    if (preferences.data?.status === "missing") setProfile(initialProfile);
+  }, [preferences.data]);
+
+  const update = <Key extends "ageYears" | "sex" | "heightCm" | "weightKg" | "activityLevel">(key: Key, value: ProfileUpdate[Key]) => {
+    setProfile((current) => ({ ...current, [key]: value, isDemoProfile: false }));
     setSaved(false);
+    setSaveError("");
   };
 
-  const saveProfile = () => {
+  const saveProfile = async () => {
     setValidationAttempted(true);
     setSaved(false);
+    setSaveError("");
 
     if (errors.age) return ageRef.current?.focus();
     if (errors.height) return heightRef.current?.focus();
     if (errors.weight) return weightRef.current?.focus();
-    if (errors.calories) return caloriesRef.current?.focus();
-
-    setSaved(true);
+    setSaving(true);
+    try {
+      await savePreferences(profile);
+      setSaved(true);
+    } catch {
+      setSaveError("Не вдалося зберегти параметри. Спробуйте ще раз.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (preferences.isPending || preferences.isError || preferences.data?.status === "unauthorized") {
+    return <main className="secondary-page profile-page" id="top"><h1>Особисті параметри</h1>
+      {preferences.isPending && <p role="status">Завантажуємо профіль…</p>}
+      {preferences.isError && <div role="alert">Не вдалося завантажити профіль. <Button onClick={() => void preferences.refetch()}>Спробувати ще раз</Button></div>}
+      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub, щоб переглядати й зберігати параметри.</p>}
+    </main>;
+  }
 
   return (
     <main className="secondary-page profile-page" id="top">
       <Link className="back-link" to={routes.settings}>← До налаштувань</Link>
       <div className="profile-heading"><p className="eyebrow">Профіль користувача</p><h1>Особисті параметри</h1><p>Ці дані допомагають приблизно оцінити розмір порції. Вони не замінюють консультацію лікаря або дієтолога.</p></div>
-      {saved && <div className="success-banner" role="status">Параметри збережено у frontend-demo.</div>}
+      {preferences.data?.status === "missing" && <div className="info-callout" role="status">Це ваш перший профіль. Перевірте початкові demo-значення перед збереженням.</div>}
+      {saved && <div className="success-banner" role="status">Параметри збережено у вашому профілі.</div>}
+      {saveError && <div className="field-error" role="alert">{saveError}</div>}
 
       <div className="profile-layout">
-        <form className="secondary-card profile-form" noValidate onSubmit={(event) => { event.preventDefault(); saveProfile(); }}>
-          <InputField ref={ageRef} label="Вік, років" inputClassName={validationAttempted && errors.age ? "has-error" : ""} type="number" min="14" max="100" step="1" required value={profile.age} error={validationAttempted ? errors.age : undefined} errorId="profile-age-error" onChange={(event) => update("age", Number(event.target.value))} />
-          <fieldset><legend>Стать</legend><div className="profile-segments">{(["Жінка", "Чоловік", "Не вказувати"] as ProfileSex[]).map((value) => <button className={profile.sex === value ? "is-selected" : ""} type="button" onClick={() => update("sex", value)} key={value}>{value}</button>)}</div></fieldset>
+        <form className="secondary-card profile-form" noValidate onSubmit={(event) => { event.preventDefault(); void saveProfile(); }}>
+          <InputField ref={ageRef} label="Вік, років" inputClassName={validationAttempted && errors.age ? "has-error" : ""} type="number" min="14" max="100" step="1" required value={profile.ageYears} error={validationAttempted ? errors.age : undefined} errorId="profile-age-error" onChange={(event) => update("ageYears", Number(event.target.value))} />
+          <fieldset><legend>Стать</legend><div className="profile-segments">{profileSexOptions.map((option) => <button className={profile.sex === option.value ? "is-selected" : ""} type="button" onClick={() => update("sex", option.value)} key={option.value}>{option.label}</button>)}</div></fieldset>
           <div className="profile-two-columns">
-            <InputField ref={heightRef} label="Зріст, см" inputClassName={validationAttempted && errors.height ? "has-error" : ""} type="number" min="100" max="250" required value={profile.height} error={validationAttempted ? errors.height : undefined} errorId="profile-height-error" onChange={(event) => update("height", Number(event.target.value))} />
-            <InputField ref={weightRef} label="Вага, кг" inputClassName={validationAttempted && errors.weight ? "has-error" : ""} type="number" min="30" max="300" required value={profile.weight} error={validationAttempted ? errors.weight : undefined} errorId="profile-weight-error" onChange={(event) => update("weight", Number(event.target.value))} />
+            <InputField ref={heightRef} label="Зріст, см" inputClassName={validationAttempted && errors.height ? "has-error" : ""} type="number" min="100" max="250" required value={profile.heightCm} error={validationAttempted ? errors.height : undefined} errorId="profile-height-error" onChange={(event) => update("heightCm", Number(event.target.value))} />
+            <InputField ref={weightRef} label="Вага, кг" inputClassName={validationAttempted && errors.weight ? "has-error" : ""} type="number" min="30" max="300" required value={profile.weightKg} error={validationAttempted ? errors.weight : undefined} errorId="profile-weight-error" onChange={(event) => update("weightKg", Number(event.target.value))} />
           </div>
-          <fieldset><legend>Рівень фізичної активності</legend><div className="activity-options">{(["Низька", "Помірна", "Висока"] as ActivityLevel[]).map((value) => <button className={profile.activity === value ? "is-selected" : ""} type="button" onClick={() => update("activity", value)} key={value}><strong>{value}</strong><small>{value === "Низька" ? "Переважно сидячий день" : value === "Помірна" ? "Прогулянки або 1–3 тренування" : "Регулярні інтенсивні навантаження"}</small></button>)}</div></fieldset>
-          <InputField ref={caloriesRef} label="Бажана калорійність на день" optionalLabel="Необов’язково" inputClassName={validationAttempted && errors.calories ? "has-error" : ""} type="number" min="1" value={profile.calories} error={validationAttempted ? errors.calories : undefined} errorId="profile-calories-error" onChange={(event) => update("calories", event.target.value ? Number(event.target.value) : "")} placeholder="Наприклад, 2100" />
-          <div className="profile-actions"><Button type="submit">Зберегти параметри</Button><Button variant="secondary" onClick={() => { setProfile(demoProfile); setValidationAttempted(false); setSaved(false); }}>Використати demo-профіль</Button><ButtonLink variant="text" to={routes.settings}>Скасувати</ButtonLink></div>
+          <fieldset><legend>Рівень фізичної активності</legend><div className="activity-options">{activityOptions.map((option) => <button className={profile.activityLevel === option.value ? "is-selected" : ""} type="button" onClick={() => update("activityLevel", option.value)} key={option.value}><strong>{option.label}</strong><small>{option.value === "sedentary" ? "Переважно сидячий день" : option.value === "moderate" ? "3–5 тренувань на тиждень" : option.value === "very_high" ? "Фізична робота та тренування" : "Рух протягом тижня"}</small></button>)}</div></fieldset>
+          <div className="profile-actions"><Button type="submit" disabled={saving}>{saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти параметри"}</Button><Button variant="secondary" onClick={() => { setProfile((current) => ({ ...current, sex: initialProfile.sex, ageYears: initialProfile.ageYears, heightCm: initialProfile.heightCm, weightKg: initialProfile.weightKg, targetWeightKg: null, activityLevel: initialProfile.activityLevel, goal: initialProfile.goal, manualOverride: null, isDemoProfile: true })); setValidationAttempted(false); setSaved(false); setSaveError(""); }}>Використати demo-профіль</Button><ButtonLink variant="text" to={routes.settings}>Скасувати</ButtonLink></div>
         </form>
 
         <aside className="profile-aside">
           <section className="important-note"><strong>Важливе застереження</strong><span>Розрахунки поживності в Cooksi мають орієнтовний характер і не є медичними фактами або планом лікування.</span></section>
           <section className="secondary-card"><h2>Як використовуються дані</h2><ul><li>Для приблизного розміру порцій.</li><li>Для порівняння demo-варіантів.</li><li>Без автоматичного медичного висновку.</li></ul></section>
-          <section className="secondary-card validation-preview"><h2>Приклад валідації</h2><p>Якщо значення виходить за допустимий UI-діапазон, поле отримує пояснення і збереження не підтверджується.</p><Button variant="text" onClick={() => { setProfile((current) => ({ ...current, age: 12 })); setValidationAttempted(true); setSaved(false); ageRef.current?.focus(); }}>Показати помилку віку</Button></section>
+          <section className="secondary-card validation-preview"><h2>Приклад валідації</h2><p>Якщо значення виходить за допустимий UI-діапазон, поле отримує пояснення і збереження не підтверджується.</p><Button variant="text" onClick={() => { setProfile((current) => ({ ...current, ageYears: 12 })); setValidationAttempted(true); setSaved(false); ageRef.current?.focus(); }}>Показати помилку віку</Button></section>
         </aside>
       </div>
     </main>
