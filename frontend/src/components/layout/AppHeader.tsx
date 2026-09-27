@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import { routes } from "../../app/routes.js";
+import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
+import { useFocusTrap } from "../ui/useFocusTrap.js";
+
+type AuthState =
+  | { status: "loading" }
+  | { status: "anonymous" }
+  | { status: "authenticated"; user: AuthUser }
+  | { status: "error" };
+
+export default function AppHeader() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (active) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+      })
+      .catch(() => {
+        if (active) setAuthState({ status: "error" });
+      });
+    return () => { active = false; };
+  }, []);
+
+  const signOut = async () => {
+    setLogoutPending(true);
+    setLogoutError("");
+    try {
+      await logout();
+      setAuthState({ status: "anonymous" });
+      setMenuOpen(false);
+    } catch {
+      setLogoutError("Не вдалося вийти. Спробуйте ще раз.");
+    } finally {
+      setLogoutPending(false);
+    }
+  };
+
+  const isPlanRoute = pathname.startsWith("/plan");
+  const isPlansRoute = pathname.startsWith("/plans");
+  const isSettingsRoute = pathname.startsWith("/settings");
+
+  return (
+    <>
+      <header className="site-header">
+        <button
+          className="brand brand-button"
+          type="button"
+          onClick={() => navigate(routes.home)}
+          aria-label="Cooksi — на головну"
+        >
+          <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M14 11.5c7.8 0 15 4.3 18.8 11.2C26.2 24 20.6 28 18.2 34.2c-5.4-3.4-8.5-9.7-8-16.1.2-2.4 1.5-6.6 3.8-6.6Z" />
+            <path d="M20 36.5c2.4-8 8.2-14.3 16-17.3" />
+          </svg>
+          <span>Cooksi</span>
+        </button>
+
+        <nav className="desktop-nav" aria-label="Основна навігація">
+          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} to={routes.store}>
+            Створити план
+          </Link>
+          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} to={routes.plans}>
+            Мої плани
+          </Link>
+          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} to={routes.settings}>
+            Налаштування
+          </Link>
+        </nav>
+
+        <span className="catalog-badge">
+          <span className="catalog-dot" aria-hidden="true" />
+          Демо-каталог
+        </span>
+        {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
+        {authState.status === "anonymous" && (
+          <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+        )}
+        {authState.status === "error" && (
+          <span className="auth-error" role="status">Вхід недоступний</span>
+        )}
+        {authState.status === "authenticated" && (
+          <details className="auth-menu">
+            <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
+              <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
+              <span className="auth-user-name">{authState.user.displayName}</span>
+              <span aria-hidden="true">⌄</span>
+            </summary>
+            <div className="auth-menu-popover">
+              <Link to={routes.profile}>Особисті параметри</Link>
+              <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+              {logoutError && <small role="alert">{logoutError}</small>}
+            </div>
+          </details>
+        )}
+        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}>☰</button>
+      </header>
+
+      {menuOpen && (
+        <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
+          <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
+            <div className="drawer-profile">
+              <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
+              <span>
+                <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? "Backend недоступний" : "Вхід не виконано"}</small>
+              </span>
+              <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
+            </div>
+            <div className="drawer-auth-actions">
+              {authState.status === "authenticated"
+                ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+                : authState.status === "anonymous" && <a href="/api/auth/github">Увійти через GitHub</a>}
+              {logoutError && <small role="alert">{logoutError}</small>}
+            </div>
+            <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
+            <nav className="drawer-links" aria-label="Мобільне меню">
+              <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><span>＋</span>Створити план</Link>
+              <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><span>▣</span>Мої плани</Link>
+              <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><span>⚙</span>Налаштування</Link>
+              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><span>☷</span>Власні параметри</Link>
+              <Link to={routes.cart}><span>▤</span>Demo-кошик</Link>
+            </nav>
+            <Link className="drawer-states-link" to={routes.systemStates}>Переглянути системні стани</Link>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+
+<html lang="uk"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#ecfef0;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-tertiary-fixed-variant": "#673c24", "secondary-container": "#b8ebca", "surface-tint": "#33694b", "inverse-on-surface": "#e3f5e8", "surface-variant": "#d5e7da", "secondary-fixed-dim": "#9fd2b2", "on-primary-fixed-variant": "#185035", "primary-container": "#356b4d", "background": "#ecfef0", "primary-fixed-dim": "#9ad3af", "surface-container-low": "#e6f8ea", "on-primary-container": "#afe9c3", "tertiary": "#6a3e26", "tertiary-container": "#86553c", "surface": "#ecfef0", "on-tertiary-fixed": "#331201", "on-secondary": "#ffffff", "inverse-surface": "#25342b", "surface-container-lowest": "#ffffff", "on-error-container": "#93000a", "primary-fixed": "#b5f0ca", "on-tertiary": "#ffffff", "on-surface": "#101f16", "secondary": "#39684e", "inverse-primary": "#9ad3af", "on-background": "#101f16", "on-tertiary-container": "#ffd3bf", "surface-dim": "#cdded1", "on-secondary-fixed": "#002112", "secondary-fixed": "#bbeecd", "tertiary-fixed-dim": "#f8b899", "on-surface-variant": "#404942", "surface-bright": "#ecfef0", "tertiary-fixed": "#ffdbcb", "on-secondary-fixed-variant": "#204f37", "error-container": "#ffdad6", "surface-container-high": "#dbeddf", "on-secondary-container": "#3d6c52", "error": "#ba1a1a", "surface-container": "#e1f2e5", "on-primary-fixed": "#002111", "outline": "#717972", "primary": "#1b5337", "on-primary": "#ffffff", "outline-variant": "#c0c9c0", "surface-container-highest": "#d5e7da", "on-error": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "space-xl": "2.5rem", "space-xs": "0.25rem", "space-lg": "1.5rem", "margin-mobile": "1rem", "gutter-mobile": "0.75rem", "gutter": "1.5rem", "margin": "2rem", "space-sm": "0.5rem" }, "fontFamily": { "body-lg-bold": ["Inter"], "display-lg": ["Manrope"], "body-lg": ["Inter"], "headline-sm": ["Manrope"], "display-lg-mobile": ["Manrope"], "label-sm": ["Inter"], "label-md": ["Inter"], "headline-lg": ["Manrope"], "headline-md": ["Manrope"], "body-md": ["Inter"], "body-md-bold": ["Inter"] }, "fontSize": { "body-lg-bold": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "600" }], "display-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }], "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-md-bold": ["14px", { "lineHeight": "20px", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)] pt-safe"><div class="h-16 px-margin-mobile flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="Cooksi minimal modern organic logo wordmark. Stylized minimalist warm green bowl with a tiny sprouting mint leaf or spoon silhouette combined with friendly rounded lowercase typography 'cooksi'. Clean, warm, minimalist flat vector icon in #356B4D on transparent background.. Design context: - Primary color: #356b4d
+- Font: manrope
+- Mode: light
+- Roundness: rounded-md
+. The logo should be visually consistent with these brand tokens." class="h-8 w-auto object-contain flex-shrink-0" src="https://lh3.googleusercontent.com/aida/AEtjO1XOx5XbcCkAKilqouLTsbvuAGMQlQ-Ig6NXxhX-1dy4Ucp8GXB9D3rRRRRrFJ9uNo7ztVHdlA9WkFuwmtwDyibq_lk7n4sN1UzrZDtrmx0vIOcktMESAFP9IhqpC3kkfjhBXCr-IqyzBGHmZ9fYUlisrHJsaSA-SioCg9kHsIq35mQ5vaUk5lyjBwSXb-RxBSt8kks3vPiekaOHlR8hfN5sezOX5mo0IyIXq2o6DHLSeStnvKFR0aKQL_Q"/><span class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">Cooksi</span><span class="hidden xs:inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap">Демо-каталог</span></div><div class="flex items-center gap-space-xs"><button aria-label="Меню" class="w-11 h-11 flex items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:scale-95 transition-all" type="button"><span class="material-symbols-outlined text-[24px]">menu</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full px-margin-mobile pb-28 gap-space-lg select-none">
+<!-- Toast Notification (Floating Delight Feedback) -->
+<div class="transition-all duration-300 transform opacity-0 -translate-y-3 pointer-events-none fixed top-20 inset-x-margin-mobile z-40 flex items-center justify-between gap-space-sm bg-primary text-on-primary py-3 px-4 rounded-xl shadow-lg" id="saveToast">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary-fixed">check_circle</span>
+<span class="font-body-md-bold text-body-md-bold text-on-primary">✓ Налаштування збережено</span>
+</div>
+<button class="text-on-primary/80 hover:text-on-primary" onclick="hideToast()" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Header Intro Block -->
+<header class="flex flex-col gap-1 pt-1">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">tune</span>
+        Персоналізація
+      </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cooksi Core v2.4</span>
+</div>
+<h1 class="font-display-lg-mobile text-display-lg-mobile text-on-surface mt-1">Налаштування</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Збережіть типові параметри, щоб створювати плани швидше.</p>
+</header>
+<!-- Ambient Micro-banner: Visual Delight -->
+<div class="relative overflow-hidden rounded-[20px] bg-surface-container-low p-4 shadow-sm">
+<div class="relative z-10 flex items-center gap-3">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-lowest flex items-center justify-center shadow-sm flex-shrink-0">
+<span class="material-symbols-outlined text-[26px] text-primary">eco</span>
+</div>
+<div class="min-w-0">
+<h2 class="font-body-md-bold text-body-md-bold text-on-surface">Смачний та затишний ритм</h2>
+<p class="font-label-md text-label-md text-on-surface-variant line-clamp-1">Адаптуємо раціон під наявний посуд та бюджет</p>
+</div>
+</div>
+<div class="absolute -right-4 -bottom-6 w-24 h-24 rounded-full bg-secondary-container/40 pointer-events-none"></div>
+</div>
+<!-- SECTION 1: Kitchen Default Parameters -->
+<section class="flex flex-col gap-4 rounded-[20px] bg-surface-container-lowest p-5 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">countertops</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Типові параметри кухні</h3>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/60 text-[20px]">info</span>
+</div>
+<!-- Kitchen Appliances: 2x2 Interactive Grid -->
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Наявна техніка для рецептів</label>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Stove (Active) -->
+<button class="appliance-card flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low text-left transition-all active:scale-[0.98]" onclick="toggleAppliance(this)" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-primary text-[20px]">skillet</span>
+<span class="font-body-md-bold text-body-md-bold text-on-surface truncate">Плита</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] check-icon" style="font-variation-settings: 'FILL' 1;">check_box</span>
+</button>
+<!-- Oven (Active) -->
+<button class="appliance-card flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low text-left transition-all active:scale-[0.98]" onclick="toggleAppliance(this)" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-primary text-[20px]">outdoor_grill</span>
+<span class="font-body-md-bold text-body-md-bold text-on-surface truncate">Духовка</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] check-icon" style="font-variation-settings: 'FILL' 1;">check_box</span>
+</button>
+<!-- Microwave (Active) -->
+<button class="appliance-card flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low text-left transition-all active:scale-[0.98]" onclick="toggleAppliance(this)" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-primary text-[20px]">microwave</span>
+<span class="font-body-md-bold text-body-md-bold text-on-surface truncate">Мікрохвильовка</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] check-icon" style="font-variation-settings: 'FILL' 1;">check_box</span>
+</button>
+<!-- Blender (Inactive) -->
+<button class="appliance-card flex items-center justify-between p-3.5 rounded-xl bg-surface-container text-left transition-all active:scale-[0.98] opacity-75" onclick="toggleAppliance(this)" type="button">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">blender</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Блендер</span>
+</div>
+<span class="material-symbols-outlined text-outline-variant text-[20px] check-icon">check_box_outline_blank</span>
+</button>
+</div>
+</div>
+<!-- Default Budget & Period -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex justify-between items-center">
+<label class="font-label-md text-label-md text-on-surface-variant">Бюджет за замовчуванням</label>
+<span class="font-label-sm text-label-sm text-primary">Сільпо MCP sync</span>
+</div>
+<div class="flex gap-2">
+<div class="relative flex-1">
+<input class="w-full h-12 px-4 pr-10 rounded-xl bg-surface-container-low text-on-surface font-body-lg-bold text-body-lg-bold focus:bg-surface-container-lowest outline-none shadow-sm transition-all" type="text" value="250 грн"/>
+<span class="material-symbols-outlined text-on-surface-variant absolute right-3.5 top-3 text-[20px]">payments</span>
+</div>
+</div>
+<!-- Segmented Switch: One Meal vs Day -->
+<div class="grid grid-cols-2 p-1 rounded-xl bg-surface-container gap-1 mt-1">
+<button class="budget-pill py-2.5 rounded-lg font-label-md text-label-md transition-all shadow-sm bg-surface-container-lowest text-primary font-body-md-bold text-center" onclick="setBudgetPeriod(this)" type="button">
+          Один прийом їжі
+        </button>
+<button class="budget-pill py-2.5 rounded-lg font-label-md text-label-md transition-all text-on-surface-variant text-center hover:text-on-surface" onclick="setBudgetPeriod(this)" type="button">
+          День
+        </button>
+</div>
+</div>
+<!-- Stepper: Portions -->
+<div class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low">
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Кількість порцій</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Автоматичний перерахунок ваги</span>
+</div>
+<div class="flex items-center gap-3 bg-surface-container-lowest px-2 py-1.5 rounded-xl shadow-sm">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-primary hover:bg-surface-container active:scale-90 transition-all" onclick="changePortions(-1)" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-primary min-w-[56px] text-center" id="portionsCount">2 порції</span>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-primary hover:bg-surface-container active:scale-90 transition-all" onclick="changePortions(1)" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+<!-- Cooking Time Pills -->
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Бажаний час приготування</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="time-pill py-2.5 px-3 rounded-xl text-center bg-surface-container-low text-on-surface font-label-md text-label-md transition-all active:scale-95" onclick="setTimePill(this)" type="button">
+          15 хв
+        </button>
+<button class="time-pill py-2.5 px-3 rounded-xl text-center bg-primary text-on-primary font-body-md-bold text-body-md-bold shadow-sm transition-all active:scale-95" onclick="setTimePill(this)" type="button">
+          25 хв
+        </button>
+<button class="time-pill py-2.5 px-3 rounded-xl text-center bg-surface-container-low text-on-surface font-label-md text-label-md transition-all active:scale-95" onclick="setTimePill(this)" type="button">
+          40 хв
+        </button>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Dietary Goals -->
+<section class="flex flex-col gap-4 rounded-[20px] bg-surface-container-lowest p-5 shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">fitness_center</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Харчові цілі</h3>
+</div>
+<!-- Main Goal Chips -->
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Основний фокус раціону</label>
+<div class="flex flex-wrap gap-2">
+<button class="goal-chip px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface transition-all" onclick="setGoal(this)" type="button">
+          Схуднення
+        </button>
+<button class="goal-chip px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface transition-all" onclick="setGoal(this)" type="button">
+          Підтримання
+        </button>
+<button class="goal-chip px-4 py-2 rounded-full font-body-md-bold text-body-md-bold bg-primary text-on-primary shadow-sm transition-all" onclick="setGoal(this)" type="button">
+          Набір маси
+        </button>
+</div>
+</div>
+<!-- Priority Segments -->
+<div class="flex flex-col gap-2 pt-1">
+<label class="font-label-md text-label-md text-on-surface-variant">Пріоритет страв</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="priority-pill py-2 px-2 rounded-xl text-center bg-secondary-container text-on-secondary-container font-body-md-bold text-body-md-bold shadow-sm transition-all text-xs truncate" onclick="setPriority(this)" type="button">
+          Більше білка
+        </button>
+<button class="priority-pill py-2 px-2 rounded-xl text-center bg-surface-container-low text-on-surface-variant font-label-md text-label-md transition-all text-xs truncate" onclick="setPriority(this)" type="button">
+          Економія
+        </button>
+<button class="priority-pill py-2 px-2 rounded-xl text-center bg-surface-container-low text-on-surface-variant font-label-md text-label-md transition-all text-xs truncate" onclick="setPriority(this)" type="button">
+          Збалансовано
+        </button>
+</div>
+</div>
+<!-- Transition to Detailed Body Metrics -->
+<a class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low text-primary hover:bg-surface-container transition-all active:scale-[0.99] group mt-1" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">straighten</span>
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Власні параметри (вік, зріст, вага)</span>
+</div>
+<span class="material-symbols-outlined text-[20px] group-translate-x-1 transition-transform">arrow_forward</span>
+</a>
+</section>
+<!-- SECTION 3: Allergies & Exclusions -->
+<section class="flex flex-col gap-4 rounded-[20px] bg-surface-container-lowest p-5 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[22px]">health_and_safety</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Алергії та обмеження</h3>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">Суворий фільтр</span>
+</div>
+<!-- Allergen Badges -->
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Виключити алергени з пошуку та меню</label>
+<div class="flex flex-wrap gap-2">
+<!-- Peanuts (Active Exclusion - Red / Warning style) -->
+<button class="allergen-pill px-3.5 py-2 rounded-full font-body-md-bold text-body-md-bold bg-error-container text-on-error-container flex items-center gap-1.5 shadow-sm transition-all" onclick="toggleAllergen(this)" type="button">
+<span class="material-symbols-outlined text-[16px] text-error">block</span>
+          Арахіс
+        </button>
+<!-- Inactive Options -->
+<button class="allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all" onclick="toggleAllergen(this)" type="button">
+          Молоко
+        </button>
+<button class="allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all" onclick="toggleAllergen(this)" type="button">
+          Яйця
+        </button>
+<button class="allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all" onclick="toggleAllergen(this)" type="button">
+          Глютен
+        </button>
+<button class="allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all" onclick="toggleAllergen(this)" type="button">
+          Риба
+        </button>
+<button class="allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all" onclick="toggleAllergen(this)" type="button">
+          Морепродукти
+        </button>
+</div>
+</div>
+<!-- "Do Not Want to Eat" Tags -->
+<div class="flex flex-col gap-2 pt-1">
+<label class="font-label-md text-label-md text-on-surface-variant">Не хочу їсти (смакові вподобання)</label>
+<div class="flex flex-wrap items-center gap-2" id="dislikeTagsContainer">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-body-md text-body-md shadow-sm">
+          Гриби
+          <button class="w-4 h-4 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors" onclick="removeTag(this)" type="button">
+            ✕
+          </button>
+</span>
+<button class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md hover:bg-secondary-fixed active:scale-95 transition-all" onclick="promptAddTag()" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+          Додати
+        </button>
+</div>
+</div>
+<!-- Safety Disclaimer Card -->
+<div class="flex items-start gap-2.5 p-3.5 rounded-xl bg-surface-container-high/60">
+<span class="material-symbols-outlined text-tertiary-container text-[20px] flex-shrink-0 mt-0.5">warning</span>
+<p class="font-label-md text-label-md text-on-surface-variant leading-snug">
+        Cooksi враховує вибрані обмеження, але склад товарів потрібно повторно перевіряти перед покупкою.
+      </p>
+</div>
+</section>
+<!-- SECTION 4: Privacy & Data Protection -->
+<section class="flex flex-col gap-3.5 rounded-[20px] bg-surface-container-low p-5 shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">shield</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Приватність та безпека</h3>
+</div>
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[18px]">location_off</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Не зберігаємо точну геолокацію та адресу житла</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[18px]">medical_services</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Рекомендації меню не є медичними порадами</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[18px]">sync_saved_locally</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Синхронізація зі списком Silpo MCP за вашим запитом</span>
+</div>
+</div>
+</section>
+<!-- Visual Delight: Warm Kitchen Food Atmosphere Card -->
+<div class="relative overflow-hidden rounded-[20px] p-5 bg-surface-container-highest shadow-sm flex items-center justify-between">
+<div class="flex flex-col max-w-[210px] z-10">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-semibold">Домашній затишок</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5">План, створений для життя</h4>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Зручно готувати, легко докуповувати продукти у найближчому маркеті.</p>
+</div>
+<div class="w-20 h-20 rounded-2xl overflow-hidden shadow-sm flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="A warm top-down visual of fresh Ukrainian kitchen ingredients on a natural linen cloth, sprigs of dill, rosemary, rustic ceramic bowl with sea salt, warm daylight, editorial photography style, muted greens and earthy tones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCp48zw4gbCmg5rouUDNhbduhg8Kvz9MbZuvi-1SUi6-pkzpm8BhfKKSQnxQu__TSCj0wDFdsLEw7-KP3U763zHFPWddnRi2ogB_BzgdOCTZNfIJA7IJNkSWCdkxl72CpeVcI9uLGdlzxheH2QU6vLXT3_iwoeHBqRurik2hdfi43kSJKtA5dMkiFDz4G65Wln3CHY63YU3KH1D7iqzIRmDQe49k-DfP4QatLTwZA1PlVvcWQxjlvfFmQ"/>
+</div>
+</div>
+<!-- Bottom Floating Action Bar -->
+<div class="fixed bottom-16 inset-x-0 z-40 bg-surface/90 backdrop-blur-md px-margin-mobile py-3 flex flex-col gap-2 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]">
+<div class="max-w-[420px] mx-auto w-full flex flex-col gap-2">
+<!-- Primary Save CTA -->
+<button class="w-full h-12 rounded-xl bg-primary text-on-primary font-body-lg-bold text-body-lg-bold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all" onclick="triggerSaveSettings()" type="button">
+<span class="material-symbols-outlined text-[20px]">save</span>
+        Зберегти налаштування
+      </button>
+<!-- Ghost / Outline Cancel Button -->
+<button class="w-full h-10 rounded-xl bg-transparent text-secondary hover:bg-surface-container active:scale-[0.98] font-body-md-bold text-body-md-bold transition-all text-center" onclick="cancelSettings()" type="button">
+        Скасувати
+      </button>
+</div>
+</div>
+</div>
+<script>
+  // Toast micro-interaction
+  function triggerSaveSettings() {
+    const toast = document.getElementById('saveToast');
+    if (!toast) return;
+    toast.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
+    toast.classList.add('opacity-100', 'translate-y-0');
+
+    // Auto-hide after 3.2 seconds
+    clearTimeout(window.__cooksiToastTimer);
+    window.__cooksiToastTimer = setTimeout(() => {
+      hideToast();
+    }, 3200);
+  }
+
+  function hideToast() {
+    const toast = document.getElementById('saveToast');
+    if (!toast) return;
+    toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
+    toast.classList.remove('opacity-100', 'translate-y-0');
+  }
+
+  function cancelSettings() {
+    // Light vibration/feedback reset simulation
+    const toast = document.getElementById('saveToast');
+    if (toast) {
+      toast.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Portion stepper
+  let currentPortions = 2;
+  function changePortions(delta) {
+    currentPortions = Math.max(1, Math.min(12, currentPortions + delta));
+    const label = document.getElementById('portionsCount');
+    if (label) {
+      let suffix = 'порції';
+      if (currentPortions === 1) suffix = 'порція';
+      else if (currentPortions >= 5) suffix = 'порцій';
+      label.innerText = `${currentPortions} ${suffix}`;
+    }
+  }
+
+  // Kitchen appliance toggler
+  function toggleAppliance(btn) {
+    const icon = btn.querySelector('.check-icon');
+    const isChecked = icon.innerText.trim() === 'check_box';
+
+    if (isChecked) {
+      icon.innerText = 'check_box_outline_blank';
+      icon.classList.remove('text-primary');
+      icon.classList.add('text-outline-variant');
+      icon.style.fontVariationSettings = "'FILL' 0";
+      btn.classList.add('opacity-75', 'bg-surface-container');
+      btn.classList.remove('bg-surface-container-low');
+    } else {
+      icon.innerText = 'check_box';
+      icon.classList.add('text-primary');
+      icon.classList.remove('text-outline-variant');
+      icon.style.fontVariationSettings = "'FILL' 1";
+      btn.classList.remove('opacity-75', 'bg-surface-container');
+      btn.classList.add('bg-surface-container-low');
+    }
+  }
+
+  // Budget Period Segmented Control
+  function setBudgetPeriod(btn) {
+    const pills = btn.parentElement.querySelectorAll('.budget-pill');
+    pills.forEach(p => {
+      p.className = 'budget-pill py-2.5 rounded-lg font-label-md text-label-md transition-all text-on-surface-variant text-center hover:text-on-surface';
+    });
+    btn.className = 'budget-pill py-2.5 rounded-lg font-label-md text-label-md transition-all shadow-sm bg-surface-container-lowest text-primary font-body-md-bold text-center';
+  }
+
+  // Cooking Time Pills
+  function setTimePill(btn) {
+    const group = btn.parentElement.querySelectorAll('.time-pill');
+    group.forEach(p => {
+      p.className = 'time-pill py-2.5 px-3 rounded-xl text-center bg-surface-container-low text-on-surface font-label-md text-label-md transition-all active:scale-95';
+    });
+    btn.className = 'time-pill py-2.5 px-3 rounded-xl text-center bg-primary text-on-primary font-body-md-bold text-body-md-bold shadow-sm transition-all active:scale-95';
+  }
+
+  // Dietary Goal Pills
+  function setGoal(btn) {
+    const chips = btn.parentElement.querySelectorAll('.goal-chip');
+    chips.forEach(c => {
+      c.className = 'goal-chip px-4 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface transition-all';
+    });
+    btn.className = 'goal-chip px-4 py-2 rounded-full font-body-md-bold text-body-md-bold bg-primary text-on-primary shadow-sm transition-all';
+  }
+
+  // Priority Selector
+  function setPriority(btn) {
+    const pills = btn.parentElement.querySelectorAll('.priority-pill');
+    pills.forEach(p => {
+      p.className = 'priority-pill py-2 px-2 rounded-xl text-center bg-surface-container-low text-on-surface-variant font-label-md text-label-md transition-all text-xs truncate';
+    });
+    btn.className = 'priority-pill py-2 px-2 rounded-xl text-center bg-secondary-container text-on-secondary-container font-body-md-bold text-body-md-bold shadow-sm transition-all text-xs truncate';
+  }
+
+  // Allergen Badges Toggle
+  function toggleAllergen(btn) {
+    const isBlocked = btn.classList.contains('bg-error-container');
+    if (isBlocked) {
+      btn.className = 'allergen-pill px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface-container-low text-on-surface flex items-center gap-1.5 transition-all';
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) icon.remove();
+    } else {
+      btn.className = 'allergen-pill px-3.5 py-2 rounded-full font-body-md-bold text-body-md-bold bg-error-container text-on-error-container flex items-center gap-1.5 shadow-sm transition-all';
+      const icon = document.createElement('span');
+      icon.className = 'material-symbols-outlined text-[16px] text-error';
+      icon.innerText = 'block';
+      btn.prepend(icon);
+    }
+  }
+
+  // Dislike tags helper
+  function removeTag(btn) {
+    const tag = btn.closest('span');
+    if (tag) tag.remove();
+  }
+
+  function promptAddTag() {
+    const val = prompt('Введіть інгредієнт, який не любите:', 'Кінза');
+    if (val && val.trim() !== '') {
+      const container = document.getElementById('dislikeTagsContainer');
+      const addBtn = container.querySelector('button');
+      const span = document.createElement('span');
+      span.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-body-md text-body-md shadow-sm';
+      span.innerHTML = `${val.trim()} <button type="button" onclick="removeTag(this)" class="w-4 h-4 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error transition-colors">✕</button>`;
+      container.insertBefore(span, addBtn);
+    }
+  }
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-body-md-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center gap-0.5 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="meal-planner" href="#"><span class="material-symbols-outlined text-[22px]">calendar_today</span><span class="font-label-sm text-label-sm">План</span></a><a class="flex flex-col items-center justify-center gap-0.5 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="recipe-catalog" href="#"><span class="material-symbols-outlined text-[22px]">menu_book</span><span class="font-label-sm text-label-sm">Страви</span></a><a class="flex flex-col items-center justify-center gap-0.5 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="pantry-inventory" href="#"><span class="material-symbols-outlined text-[22px]">kitchen</span><span class="font-label-sm text-label-sm">Комора</span></a><a class="flex flex-col items-center justify-center gap-0.5 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="grocery-basket" href="#"><span class="material-symbols-outlined text-[22px]">shopping_bag</span><span class="font-label-sm text-label-sm">Кошик</span></a></div></nav></body></html>

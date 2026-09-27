@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+
+<html lang="uk"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"primary":"#1b5337","tertiary-fixed-dim":"#f8b899","on-primary":"#ffffff","on-secondary-fixed":"#002112","on-surface":"#101f16","surface":"#ecfef0","on-error-container":"#93000a","surface-container":"#e1f2e5","on-tertiary-fixed":"#331201","error":"#ba1a1a","on-surface-variant":"#404942","on-secondary-fixed-variant":"#204f37","tertiary":"#6a3e26","inverse-primary":"#9ad3af","surface-container-low":"#e6f8ea","primary-fixed":"#b5f0ca","on-primary-container":"#afe9c3","secondary-fixed":"#bbeecd","background":"#ecfef0","outline":"#717972","surface-tint":"#33694b","surface-variant":"#d5e7da","inverse-on-surface":"#e3f5e8","tertiary-fixed":"#ffdbcb","secondary-container":"#b8ebca","primary-container":"#356b4d","on-primary-fixed":"#002111","surface-dim":"#cdded1","on-error":"#ffffff","primary-fixed-dim":"#9ad3af","error-container":"#ffdad6","surface-bright":"#ecfef0","secondary":"#39684e","surface-container-high":"#dbeddf","on-primary-fixed-variant":"#185035","secondary-fixed-dim":"#9fd2b2","on-tertiary-fixed-variant":"#673c24","on-secondary-container":"#3d6c52","outline-variant":"#c0c9c0","on-tertiary-container":"#ffd3bf","surface-container-lowest":"#ffffff","surface-container-highest":"#d5e7da","inverse-surface":"#25342b","on-tertiary":"#ffffff","on-background":"#101f16","on-secondary":"#ffffff","tertiary-container":"#86553c"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xl":"2.5rem","space-lg":"1.5rem","space-sm":"0.5rem","margin":"2rem","space-xs":"0.25rem","margin-mobile":"1rem","gutter":"1.5rem","gutter-mobile":"0.75rem","space-md":"1rem"},"fontFamily":{"headline-sm":["Manrope"],"label-md":["Inter"],"display-lg":["Manrope"],"headline-md":["Manrope"],"body-md-bold":["Inter"],"body-lg":["Inter"],"display-lg-mobile":["Manrope"],"body-md":["Inter"],"label-sm":["Inter"],"body-lg-bold":["Inter"],"headline-lg":["Manrope"]},"fontSize":{"headline-sm":["18px",{"lineHeight":"26px","letterSpacing":"0em","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"500"}],"display-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-md":["22px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-md-bold":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"display-lg-mobile":["32px",{"lineHeight":"40px","letterSpacing":"-0.015em","fontWeight":"700"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"600"}],"body-lg-bold":["16px",{"lineHeight":"24px","fontWeight":"600"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"700"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(38,53,44,0.04)]"><div class="h-16 max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><a class="flex items-center gap-space-sm group" data-path="create-plan" href="#"><img alt="Cooksi minimal modern organic logo wordmark. Stylized minimalist warm green bowl with a tiny sprouting mint leaf or spoon silhouette combined with friendly rounded lowercase typography 'cooksi'. Clean, warm, minimalist flat vector icon in #356B4D on transparent background.. Design context: - Primary color: #356b4d
+- Font: manrope
+- Mode: light
+- Roundness: rounded-md
+. The logo should be visually consistent with these brand tokens." class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XOx5XbcCkAKilqouLTsbvuAGMQlQ-Ig6NXxhX-1dy4Ucp8GXB9D3rRRRRrFJ9uNo7ztVHdlA9WkFuwmtwDyibq_lk7n4sN1UzrZDtrmx0vIOcktMESAFP9IhqpC3kkfjhBXCr-IqyzBGHmZ9fYUlisrHJsaSA-SioCg9kHsIq35mQ5vaUk5lyjBwSXb-RxBSt8kks3vPiekaOHlR8hfN5sezOX5mo0IyIXq2o6DHLSeStnvKFR0aKQL_Q"/><span class="font-headline-sm text-headline-sm text-primary tracking-tight">Cooksi</span></a><div class="hidden sm:flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container text-on-secondary-fixed-variant border border-secondary/20 shadow-sm"><span class="material-symbols-outlined text-[16px] text-primary">storefront</span><span class="font-label-sm text-label-sm uppercase tracking-wider">Сільпо MCP (Київ)</span></div></div><nav class="hidden md:flex items-center gap-space-xs" data-active-classes="bg-primary-container text-on-primary font-bold rounded-xl"><a class="px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="create-plan" href="#">Створити план</a><a class="px-space-md py-space-sm rounded-xl font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" data-path="my-plans" href="#">Мої плани</a><a aria-current="page" class="px-space-md py-space-sm transition-colors bg-primary-container text-on-primary font-bold rounded-xl" data-path="settings" href="#">Налаштування</a></nav><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-sm p-1.5 pr-space-md rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-left" type="button"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><span class="font-body-md-bold text-body-md-bold text-on-surface hidden sm:inline">Олена К.</span></button></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full">
+<div class="max-w-7xl mx-auto w-full px-margin py-space-xl flex flex-col gap-space-xl">
+<!-- Top Meta & Title Breadcrumb -->
+<section class="flex flex-col gap-space-xs">
+<nav class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[16px]">home</span>
+          Головна
+        </a>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface font-semibold">Навігація та системні стани (UI Library)</span>
+<span class="ml-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label-sm">Screen 17 • Desktop Viewport 1440px</span>
+</nav>
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mt-space-xs">
+<div>
+<h1 class="font-display-lg text-display-lg text-primary tracking-tight">17 — Навігація десктопу та системні стани інтерфейсу</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-4xl mt-1">
+            Централізована бібліотека поведінки навігаційних меню, станів інтерактивності (Default, Hover, Active, Focus, Disabled) та обробки критичних системних сценаріїв Cooksi.
+          </p>
+</div>
+<div class="flex items-center gap-space-sm self-start md:self-auto">
+<button class="flex items-center gap-space-xs px-space-md h-12 rounded-xl bg-primary text-on-primary font-body-md-bold text-body-md-bold shadow-md hover:bg-primary-container transition-all" id="toggle-nav-modal-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">layers</span>
+<span>Тестовий виклик діалогу</span>
+</button>
+</div>
+</div>
+</section>
+<!-- SECTION 1: Desktop Navigation & Interactive States Matrix (Split Layout) -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column: Desktop Navigation Drawer / Modal (Cols 1-5) -->
+<div class="lg:col-span-5 flex flex-col gap-space-sm">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">menu_open</span>
+<span class="font-headline-sm text-headline-sm text-primary">Десктопне навігаційне меню</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Quick Drawer / Overlay</span>
+</div>
+<!-- Rendered Navigation Drawer Frame -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-xl p-space-lg flex flex-col gap-space-lg relative overflow-hidden">
+<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim"></div>
+<!-- Drawer Header -->
+<div class="flex items-start justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-md">
+<div class="relative">
+<div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-primary font-headline-md text-headline-md shadow-sm">
+                  ОК
+                </div>
+<div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-primary-container flex items-center justify-center text-[10px] text-on-primary">
+<span class="material-symbols-outlined text-[10px]">check</span>
+</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-lg-bold text-body-lg-bold text-on-surface">Олена Ковальчук</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed-variant text-label-sm font-label-sm">Demo-профіль</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-primary">storefront</span>
+<span>Сільпо (Київ) — Демо-каталог</span>
+</div>
+</div>
+</div>
+<button aria-label="Закрити меню" class="w-9 h-9 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Drawer Navigation Menu List -->
+<nav class="flex flex-col gap-space-xs">
+<!-- Active / Selected Item -->
+<a class="flex items-center justify-between p-space-md rounded-xl bg-primary text-on-primary shadow-md transition-all group" href="#">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-primary-container/40 flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-primary leading-tight">Створити план</span>
+<span class="font-label-sm text-label-sm text-on-primary/80">Генерація раціону за параметрами</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Активний</span>
+</a>
+<!-- Default / Hover Item -> Screen 12 -->
+<a class="flex items-center justify-between p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-all group" data-path="my-plans" href="#">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Мої плани</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Збережені тижні та розклад (Екран 12)</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm">2 плани</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+</div>
+</a>
+<!-- Settings Item -> Screen 14 -->
+<a class="flex items-center justify-between p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-all group" data-path="settings" href="#">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Налаштування</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Інтеграції, магазин та безпека (Екран 14)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+</a>
+<!-- Custom Profile Mifflin-St Jeor -> Screen 15 -->
+<a class="flex items-center justify-between p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-all group" data-path="profile-params" href="#">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Власні параметри</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Зріст, вага, калорії (Екран 15)</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">Mifflin-St Jeor</span>
+</a>
+<!-- Pantry / Zero-Waste -->
+<a class="flex items-center justify-between p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-all group" href="#">
+<div class="flex items-center gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">kitchen</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Комора та продукти</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Облік домашніх залишків Zero-Waste</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">3 залишки</span>
+</a>
+</nav>
+<!-- Status Footer Card -->
+<div class="mt-auto pt-space-sm">
+<div class="p-space-md rounded-xl bg-surface-container flex flex-col gap-space-sm">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                  Синхронізація з каталогом
+                </span>
+<span class="font-body-md-bold text-primary">Активна</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-1.5 text-label-sm font-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-tertiary">wifi_protected_setup</span>
+<span>MCP Bridge v2.4</span>
+</div>
+<button class="flex items-center gap-1 font-label-md text-label-md text-error hover:text-on-error-container transition-colors py-1 px-2 rounded-lg hover:bg-error-container/40" type="button">
+<span class="material-symbols-outlined text-[16px]">logout</span>
+<span>Вийти з сесії</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Interactive States Matrix (Cols 6-12) -->
+<div class="lg:col-span-7 flex flex-col gap-space-sm">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">grid_view</span>
+<span class="font-headline-sm text-headline-sm text-primary">Матриця інтерактивних станів кнопок та компонентів</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed-variant">Design System Tokens</span>
+</div>
+<!-- Matrix Card Container -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-xl p-space-lg flex flex-col gap-space-lg">
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Еталонний вигляд базових елементів дії інтерфейсу за різними системними тригерами фокусу, наведення та блокування.
+          </p>
+<!-- Interactive States Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<!-- State 1: Default -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">1. Default State</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Спокійний стан</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<button class="h-10 px-4 rounded-xl bg-primary text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Створити план</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-highest text-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[18px]">bookmark</span>
+<span>Зберегти</span>
+</button>
+<button class="h-10 px-3 rounded-xl text-on-surface-variant font-label-md text-label-md hover:bg-surface-container" type="button">
+                  Скасувати
+                </button>
+</div>
+</div>
+<!-- State 2: Hover -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm relative">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">2. Hover State</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Наведення курсору</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<div class="relative group/tooltip">
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 shadow-md -translate-y-0.5 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Створити план</span>
+</button>
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-label-sm font-label-sm px-2 py-0.5 rounded shadow whitespace-nowrap">
+                    Перейти до планування
+                  </div>
+</div>
+<button class="h-10 px-4 rounded-xl bg-secondary-container text-on-secondary-fixed-variant font-body-md-bold text-body-md-bold flex items-center gap-1.5 shadow-sm" type="button">
+<span>Зберегти</span>
+</button>
+</div>
+</div>
+<!-- State 3: Focused / Keyboard Navigation -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">3. Keyboard Focus</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Клавіатурний таб</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<button class="h-10 px-4 rounded-xl bg-primary text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 ring-2 ring-offset-2 ring-primary shadow-md" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Створити план</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-highest text-primary font-body-md-bold text-body-md-bold ring-2 ring-offset-2 ring-secondary" type="button">
+<span>Зберегти</span>
+</button>
+</div>
+</div>
+<!-- State 4: Pressed / Active -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">4. Pressed / Active</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Момент кліку</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<button class="h-10 px-4 rounded-xl bg-on-secondary-fixed text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-1.5 scale-95 shadow-inner transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Створити план</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-surface-container-highest text-on-secondary-fixed-variant font-body-md-bold text-body-md-bold scale-95" type="button">
+<span>Зберегти</span>
+</button>
+</div>
+</div>
+<!-- State 5: Disabled -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">5. Disabled State</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Заблоковано</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<button class="h-10 px-4 rounded-xl bg-surface-container-highest text-outline font-body-md-bold text-body-md-bold flex items-center gap-1.5 opacity-60 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>Створити план</span>
+</button>
+<button class="h-10 px-4 rounded-xl bg-transparent text-outline font-body-md-bold text-body-md-bold opacity-50 cursor-not-allowed" disabled="" type="button">
+<span>Зберегти</span>
+</button>
+</div>
+</div>
+<!-- State 6: Loading Spinner -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary font-bold">6. Loading / Pending</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Асинхронний запит</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs pt-1">
+<button class="h-10 px-4 rounded-xl bg-primary-container text-on-primary font-body-md-bold text-body-md-bold flex items-center gap-2 cursor-wait" disabled="" type="button">
+<svg class="animate-spin h-4 w-4 text-on-primary" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+</svg>
+<span>Збереження...</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Micro Showcase: Badge Hierarchy Preview -->
+<div class="pt-space-sm flex flex-col gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Системні бейджі та індикатори</span>
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-primary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">store</span> Сільпо MCP
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">
+                Демо-каталог
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> У межах бюджету
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span> Перевищує бюджет
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">shield</span> Перевірка алергенів
+              </span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Required System States Library (Обов'язкові системні стани) -->
+<section class="flex flex-col gap-space-md pt-space-lg">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-xs">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-primary font-bold">Comprehensive System Library</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Обов'язкові системні стани Cooksi</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-xl">
+          Специфікація реакцій додатку на асинхронні помилки мережі, вичерпання сесії, валідацію форм та харчову безпеку.
+        </p>
+</div>
+<!-- 3-Column Structured Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter items-start">
+<!-- COLUMN 1: Пошук магазинів (Store Search States) -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs px-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">location_searching</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Пошук магазинів</h3>
+</div>
+<!-- 1.1 Loading State -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Стан 1.1: Loading</span>
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+</div>
+<div class="flex items-start gap-space-md pt-1">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
+<svg class="animate-spin h-5 w-5 text-primary" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+</svg>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Шукаємо магазини…</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Підключення до API Сільпо та синхронізація локацій поблизу</span>
+</div>
+</div>
+<!-- Shimmer Bar Placeholder -->
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden mt-1">
+<div class="bg-primary h-full w-2/3 animate-pulse rounded-full"></div>
+</div>
+</div>
+<!-- 1.2 Empty State -->
+<div class="bg-tertiary-fixed/30 rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary uppercase font-semibold">Стан 1.2: Порожній результат</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary">search_off</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+              Не знайшли магазинів за цим запитом. Спробуйте вказати район або обрати магазин вручну.
+            </p>
+<div class="flex items-center gap-space-xs mt-1">
+<div class="relative flex-1">
+<input class="w-full h-10 px-3 pr-8 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" placeholder="Введіть адресу або район..." type="text" value="Оболонський просп."/>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-on-surface-variant text-[18px]">search</span>
+</div>
+<button class="h-10 px-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">
+                Знайти
+              </button>
+</div>
+</div>
+<!-- 1.3 Catalog Unavailable -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-error uppercase font-semibold">Стан 1.3: Збій каталогу</span>
+<span class="material-symbols-outlined text-[18px] text-error">cloud_off</span>
+</div>
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-error-container/60 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">signal_disconnected</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface leading-tight">
+                Каталог тимчасово недоступний. Можна продовжити з demo-даними для збереження вашого плану.
+              </p>
+</div>
+<button class="w-full h-10 mt-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary font-body-md-bold text-body-md-bold flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">database</span>
+<span>Продовжити з demo-каталогом</span>
+</button>
+</div>
+</div>
+<!-- COLUMN 2: Стан бюджету та сесії (Budget & Session States) -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs px-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">account_balance_wallet</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Бюджет та сесія</h3>
+</div>
+<!-- 2.1 Over-Budget State -->
+<div class="bg-error-container/40 rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-error-container uppercase font-semibold">Стан 2.1: Перевищення бюджету</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">+34,20 ₴</span>
+</div>
+<div class="flex items-center gap-space-sm pt-1">
+<div class="w-9 h-9 rounded-xl bg-error text-on-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+</div>
+<span class="font-body-md-bold text-body-md-bold text-on-surface">
+                Поточний кошик перевищує бюджет на 34,20 грн.
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Ліміт тижня: 1 400 ₴. Фактична сума з урахуванням обраних фасувань: 1 434,20 ₴.
+            </p>
+<div class="flex flex-col sm:flex-row items-center gap-space-xs pt-1">
+<button class="w-full sm:flex-1 h-10 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">price_change</span>
+<span>Показати дешевші варіанти</span>
+</button>
+<button class="w-full sm:w-auto h-10 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm" type="button">
+                Змінити бюджет
+              </button>
+</div>
+</div>
+<!-- 2.2 Expired Catalog Session -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary uppercase font-semibold">Стан 2.2: Сесію завершено</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary">timer_off</span>
+</div>
+<div class="flex items-start gap-space-sm">
+<div class="w-9 h-9 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">lock_clock</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Сесію каталогу завершено</span>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                  Підключіться знову або продовжте з demo-каталогом для збереження обраних страв.
+                </p>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs pt-2">
+<button class="w-full h-10 rounded-lg bg-primary text-on-primary font-body-md-bold text-body-md-bold hover:bg-primary-container transition-colors flex items-center justify-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+<span>Підключитися знову</span>
+</button>
+<button class="w-full h-9 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">
+                Продовжити з demo-даними
+              </button>
+</div>
+</div>
+<!-- Contextual Store Sync Info -->
+<div class="p-space-md rounded-xl bg-surface-container flex items-center gap-space-md">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant leading-snug">
+              При розриві сесії Cooksi зберігає локальний чернетковий стан у сховищі браузера.
+            </p>
+</div>
+</div>
+<!-- COLUMN 3: Товари, алергени та валідація (Product & Validation States) -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs px-space-xs pb-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">health_and_safety</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Товари, алергени та валідація</h3>
+</div>
+<!-- 3.1 Unavailable Product -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary uppercase font-semibold">Стан 3.1: Відсутність</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">Закінчився</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pt-1">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[20px]">remove_shopping_cart</span>
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Товар став недоступним</span>
+</div>
+<button class="h-8 px-3 rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest font-label-md text-label-md transition-colors" type="button">
+                Обрати заміну
+              </button>
+</div>
+</div>
+<!-- 3.2 Unknown Nutrition -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">help_outline</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase font-semibold text-on-surface-variant">Стан 3.2: Невідомий КБЖВ</span>
+<p class="font-body-md text-body-md text-on-surface-variant leading-snug">
+                Для цього товару немає перевірених даних про поживність.
+              </p>
+</div>
+</div>
+<!-- 3.3 Blocked Allergen Alert -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-error uppercase font-semibold">Стан 3.3: Блокування алергену</span>
+<span class="px-2 py-0.5 rounded-full bg-error text-on-error font-label-sm text-label-sm flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[12px]">security</span> Безпека
+              </span>
+</div>
+<div class="p-space-sm rounded-lg bg-error-container/40 flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-error text-[20px] shrink-0 mt-0.5">block</span>
+<p class="font-body-md text-body-md text-on-surface leading-tight">
+<strong class="font-bold text-on-error-container">Заблоковано перевіркою алергенів.</strong> Не вдалося надійно перевірити склад. Цей варіант не можна додати до кошика.
+              </p>
+</div>
+<div class="relative group/btn mt-1">
+<button class="w-full h-10 rounded-lg bg-surface-container-highest text-outline font-body-md-bold text-body-md-bold flex items-center justify-center gap-1.5 cursor-not-allowed opacity-60" disabled="" type="button">
+<span class="material-symbols-outlined text-[16px]">do_not_disturb</span>
+<span>Додати до кошика</span>
+</button>
+<div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-label-sm font-label-sm px-2 py-0.5 rounded shadow pointer-events-none whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
+                Блоковано: високий ризик алергену
+              </div>
+</div>
+</div>
+<!-- 3.4 Form Validation Examples -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-primary uppercase font-semibold">Стан 3.4: Приклади валідації форм</span>
+<!-- Missing required field -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm font-semibold text-on-surface flex items-center justify-between">
+<span>Назва плану</span>
+<span class="text-error text-label-sm">* обов'язково</span>
+</label>
+<input class="h-9 px-3 rounded-lg bg-error-container/20 text-on-surface font-body-md text-body-md shadow-sm ring-2 ring-error focus:outline-none" placeholder="Введіть назву..." type="text" value=""/>
+<span class="font-label-sm text-label-sm text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span>
+                Поле обов'язкове для заповнення
+              </span>
+</div>
+<!-- Invalid number -->
+<div class="flex flex-col gap-1 pt-1">
+<label class="font-label-sm text-label-sm font-semibold text-on-surface flex items-center justify-between">
+<span>Кількість дорослих</span>
+<span class="text-error text-label-sm">Число &gt; 0</span>
+</label>
+<input class="h-9 px-3 rounded-lg bg-error-container/20 text-on-surface font-body-md text-body-md shadow-sm ring-2 ring-error focus:outline-none" type="text" value="-2"/>
+<span class="font-label-sm text-label-sm text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span>
+                Значення має бути додатним числом
+              </span>
+</div>
+<!-- Checkbox group with error -->
+<div class="flex flex-col gap-1.5 pt-1">
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">Доступна техніка</span>
+<div class="flex items-center gap-space-md">
+<label class="flex items-center gap-1.5 text-label-md text-label-md text-on-surface cursor-pointer">
+<input class="w-4 h-4 rounded text-primary" type="checkbox"/>
+<span>Плита</span>
+</label>
+<label class="flex items-center gap-1.5 text-label-md text-label-md text-on-surface cursor-pointer">
+<input class="w-4 h-4 rounded text-primary" type="checkbox"/>
+<span>Духовка</span>
+</label>
+<label class="flex items-center gap-1.5 text-label-md text-label-md text-on-surface cursor-pointer">
+<input class="w-4 h-4 rounded text-primary" type="checkbox"/>
+<span>Мікрохвильовка</span>
+</label>
+</div>
+<span class="font-label-sm text-label-sm text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span>
+                Не обрано жодного приладу (плита, духовка чи мікрохвильовка)
+              </span>
+</div>
+<!-- Disabled submit button -->
+<button class="w-full h-11 mt-1 rounded-xl bg-surface-container-highest text-outline font-body-md-bold text-body-md-bold flex items-center justify-center gap-2 cursor-not-allowed opacity-75" disabled="" type="button">
+<span>Продовжити</span>
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span class="text-label-sm font-normal text-on-surface-variant">(Виправте помилки вище)</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Navigation Overlay Modal Preview (Initially hidden or triggered) -->
+<div class="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm hidden items-center justify-center p-margin" id="desktop-nav-dialog">
+<div class="w-full max-w-lg bg-surface-container-lowest rounded-xl shadow-2xl p-space-lg flex flex-col gap-space-md animate-in fade-in zoom-in-95 duration-200">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">explore</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Швидка навігація Cooksi</h3>
+</div>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant" id="close-nav-modal-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Оберіть цільовий розділ системи або перейдіть до управління кулінарними планами.
+        </p>
+<div class="grid grid-cols-1 gap-space-xs">
+<a class="flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined text-primary text-[22px]">calendar_add_on</span>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Конструктор планів харчування</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Генерація та розрахунок тижня</span>
+</div>
+</a>
+<a class="flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined text-primary text-[22px]">folder_special</span>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Збережені плани</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Архів раціонів та списків покупок</span>
+</div>
+</a>
+<a class="flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined text-primary text-[22px]">manage_accounts</span>
+<div class="flex flex-col">
+<span class="font-body-md-bold text-body-md-bold text-on-surface">Параметри сім'ї та алергени</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Фільтри здоров'я та КБЖВ</span>
+</div>
+</a>
+</div>
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="h-10 px-4 rounded-xl bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-container" id="close-modal-footer-btn" type="button">
+            Закрити
+          </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    (function initSystemStatesScreen() {
+      const toggleBtn = document.getElementById('toggle-nav-modal-btn');
+      const dialog = document.getElementById('desktop-nav-dialog');
+      const closeBtn = document.getElementById('close-nav-modal-btn');
+      const closeFooterBtn = document.getElementById('close-modal-footer-btn');
+
+      function openModal() {
+        if (dialog) {
+          dialog.classList.remove('hidden');
+          dialog.classList.add('flex');
+        }
+      }
+
+      function closeModal() {
+        if (dialog) {
+          dialog.classList.add('hidden');
+          dialog.classList.remove('flex');
+        }
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', openModal);
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeModal);
+      }
+      if (closeFooterBtn) {
+        closeFooterBtn.addEventListener('click', closeModal);
+      }
+
+      if (dialog) {
+        dialog.addEventListener('click', function(e) {
+          if (e.target === dialog) {
+            closeModal();
+          }
+        });
+      }
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && dialog && !dialog.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-low shadow-[0_-1px_6px_rgba(38,53,44,0.03)]"><div class="max-w-7xl mx-auto px-margin py-space-xl flex flex-col md:flex-row items-center justify-between gap-space-md"><div class="flex items-center gap-space-md"><span class="font-headline-sm text-headline-sm text-primary">Cooksi</span><p class="font-body-md text-body-md text-on-surface-variant">© 2025 Cooksi. Розумне кулінарне планування для затишного дому.</p></div><div class="flex items-center gap-space-lg"><a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" href="#">Каталог Сільпо</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" href="#">Конфіденційність</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" href="#">Підтримка</a></div></div></footer></body></html>
