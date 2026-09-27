@@ -47,7 +47,7 @@ export default function AppHeader() {
     }
   };
 
-  const isPlanRoute = pathname.startsWith("/plan");
+  const isPlanRoute = pathname.startsWith("/plan/");
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
 
@@ -68,13 +68,13 @@ export default function AppHeader() {
         </button>
 
         <nav className="desktop-nav" aria-label="Основна навігація">
-          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} to={routes.store}>
+          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} aria-current={isPlanRoute ? "page" : undefined} to={routes.store}>
             Створити план
           </Link>
-          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} to={routes.plans}>
+          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} aria-current={isPlansRoute ? "page" : undefined} to={routes.plans}>
             Мої плани
           </Link>
-          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} to={routes.settings}>
+          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} aria-current={isSettingsRoute ? "page" : undefined} to={routes.settings}>
             Налаштування
           </Link>
         </nav>

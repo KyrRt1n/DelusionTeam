@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useReducer, useState, type ReactNode } from "react";
 
 import { alternatives, initialMealPlanForm, stores, turkeyAlternative } from "./demoData.js";
 import type { Alternative, DemoProduct, MealPlanForm } from "./types.js";
+import { initialReplacementState, replacementReducer } from "./replacementState.js";
 
 type MealPlanContextValue = {
   form: MealPlanForm;
@@ -28,8 +29,9 @@ const MealPlanContext = createContext<MealPlanContextValue | null>(null);
 
 export function MealPlanProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<MealPlanForm>(initialMealPlanForm);
-  const [replacementApplied, setReplacementApplied] = useState(false);
-  const [selectedAlternativeId, setSelectedAlternativeIdState] = useState<Alternative["id"]>("turkey");
+  const [replacement, dispatchReplacement] = useReducer(replacementReducer, initialReplacementState);
+  const selectedAlternativeId = replacement.selectedId;
+  const replacementApplied = replacement.appliedId !== null;
   const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
 
@@ -39,12 +41,12 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   };
 
   const setSelectedAlternativeId = (id: Alternative["id"]) => {
-    setSelectedAlternativeIdState(id);
+    dispatchReplacement({ type: "select", id });
     setConfirmedCartId(null);
   };
 
   const applyReplacement = () => {
-    setReplacementApplied(true);
+    dispatchReplacement({ type: "apply" });
     setConfirmedCartId(null);
   };
 
@@ -58,15 +60,16 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   };
 
   const selectedAlternative = alternatives.find((item) => item.id === selectedAlternativeId) ?? turkeyAlternative;
-  const proteinName = replacementApplied ? selectedAlternative.name : "Філе куряче охолоджене";
-  const proteinPrice = replacementApplied ? selectedAlternative.price : 119.5;
+  const appliedAlternative = alternatives.find((item) => item.id === replacement.appliedId);
+  const proteinName = appliedAlternative?.name ?? "Філе куряче охолоджене";
+  const proteinPrice = appliedAlternative?.price ?? 119.5;
   const total = proteinPrice + 42 + 54.9;
   const remaining = form.budget - total;
   const products: DemoProduct[] = [
     {
       icon: "▤",
       name: proteinName,
-      meta: replacementApplied ? selectedAlternative.pack : "500 г · потрібно 400 г · залишок 100 г",
+      meta: appliedAlternative?.pack ?? "500 г · потрібно 400 г · залишок 100 г",
       price: proteinPrice,
     },
     { icon: "⠿", name: "Крупа гречана", meta: "800 г · потрібно 160 г · залишок 640 г", price: 42 },

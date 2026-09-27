@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import DishCard from "../mealPlan/DishCard.js";
@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "./Button.js";
 import ConfirmationModal from "./ConfirmationModal.js";
 import { InputField } from "./InputField.js";
 
-const render = (node: React.ReactNode) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
+const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
 describe("shared UI components", () => {
   it("applies the same action variants to buttons and links", () => {

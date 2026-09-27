@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
@@ -8,12 +8,24 @@ import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
 import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
 const renderRoute = (path: string) => renderToStaticMarkup(
-  <MemoryRouter initialEntries={[path]}>
+  <StaticRouter location={path}>
     <App />
-  </MemoryRouter>,
+  </StaticRouter>,
 );
 
 describe("App routes", () => {
+  it.each([
+    [routes.plans, routes.plans],
+    [routes.savedPlan, routes.plans],
+    [routes.dish, routes.store],
+    [routes.profile, routes.settings],
+  ])("marks only the matching navigation section at %s", (path, activeRoute) => {
+    const html = renderRoute(path);
+    const activeLinks = html.match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(activeLinks).toHaveLength(1);
+    expect(activeLinks[0]).toContain(`href="${activeRoute}"`);
+  });
+
   it("renders the approved welcome screen without unsupported live claims", () => {
     const html = renderRoute(routes.home);
 
