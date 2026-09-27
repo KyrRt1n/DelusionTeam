@@ -166,7 +166,9 @@ describe("App routes", () => {
 
   it("does not offer saving without a session", () => {
     const html = renderRoute(routes.settings, { status: "unauthorized" });
-    expect(html).toContain("Увійдіть через GitHub");
+    expect(html).toContain("Спочатку увійдіть через GitHub");
+    expect(html).toContain("налаштований GitHub OAuth на сервері");
+    expect(html).not.toContain("Створити профіль");
     expect(html).not.toContain("Зберегти налаштування");
   });
 

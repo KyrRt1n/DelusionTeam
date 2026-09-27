@@ -84,7 +84,7 @@ export default function SettingsPage() {
     return <main className="secondary-page settings-page" id="top"><h1>Налаштування</h1>
       {preferences.isPending && <p role="status">Завантажуємо налаштування…</p>}
       {preferences.isError && <div role="alert">Не вдалося завантажити налаштування. <Button onClick={() => void preferences.refetch()}>Спробувати ще раз</Button></div>}
-      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub, щоб переглядати й зберігати налаштування.</p>}
+      {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
     </main>;
   }
 

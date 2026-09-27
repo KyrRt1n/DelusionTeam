@@ -187,6 +187,12 @@ a {
   font-weight: 700;
 }
 
+.auth-retry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .auth-login-button,
 .drawer-auth-actions > a,
 .drawer-auth-actions > button {
@@ -623,7 +629,7 @@ h1 {
   .site-header > .profile-button,
   .site-header > .auth-menu,
   .site-header > .auth-login-button,
-  .site-header > .auth-error,
+  .site-header > .auth-retry,
   .site-header > .auth-loading {
     display: none;
   }

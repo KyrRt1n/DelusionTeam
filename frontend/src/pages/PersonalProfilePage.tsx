@@ -58,7 +58,7 @@ export default function PersonalProfilePage() {
     return <main className="secondary-page profile-page" id="top"><h1>Особисті параметри</h1>
       {preferences.isPending && <p role="status">Завантажуємо профіль…</p>}
       {preferences.isError && <div role="alert">Не вдалося завантажити профіль. <Button onClick={() => void preferences.refetch()}>Спробувати ще раз</Button></div>}
-      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub, щоб переглядати й зберігати параметри.</p>}
+      {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
     </main>;
   }
 

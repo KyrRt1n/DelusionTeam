@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -21,20 +21,25 @@ export default function AppHeader() {
   const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const activeRef = useRef(true);
   const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
-  useEffect(() => {
-    let active = true;
+  const checkAuth = useCallback(() => {
+    setAuthState({ status: "loading" });
     void getCurrentUser()
       .then((user) => {
-        if (active) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+        if (activeRef.current) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
       })
       .catch(() => {
-        if (active) setAuthState({ status: "error" });
+        if (activeRef.current) setAuthState({ status: "error" });
       });
-    return () => { active = false; };
   }, []);
+  useEffect(() => {
+    activeRef.current = true;
+    checkAuth();
+    return () => { activeRef.current = false; };
+  }, [checkAuth]);
 
   const signOut = async () => {
     setLogoutPending(true);
@@ -92,7 +97,7 @@ export default function AppHeader() {
           <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
         )}
         {authState.status === "error" && (
-          <span className="auth-error" role="status">Вхід недоступний</span>
+          <div className="auth-retry"><span className="auth-error" role="status">Не вдалося перевірити вхід</span><button className="auth-login-button" type="button" onClick={checkAuth}>Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
           <details className="auth-menu">
@@ -125,7 +130,9 @@ export default function AppHeader() {
             <div className="drawer-auth-actions">
               {authState.status === "authenticated"
                 ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
-                : authState.status === "anonymous" && <a href="/api/auth/github">Увійти через GitHub</a>}
+                : authState.status === "anonymous"
+                  ? <a href="/api/auth/github">Увійти через GitHub</a>
+                  : authState.status === "error" && <button type="button" onClick={checkAuth}>Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
             <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
