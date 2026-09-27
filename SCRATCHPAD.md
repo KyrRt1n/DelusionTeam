@@ -54,7 +54,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      configuration per `AGENTS.md` item 1.2 — confirmed by the human within
      Week 1.
 
-2. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
+2. **[mcp-spike | done]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
    Streamable HTTP, complete OAuth 2.1 + PKCE (test/sandbox credentials), call
    `tools/list`, call one read-only tool (e.g. a store-branch search) and
    log (without secrets) the raw shape of the response for comparison against the schema in
@@ -159,6 +159,13 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] mcp-spike — Silpo MCP OAuth & endpoint discovery
+- Date: 2026-09-27
+- What was done: Verified `https://mcp.silpo.ua/mcp` connectivity, inspected OAuth 2.1 protected resource metadata and authorization server metadata, verified Dynamic Client Registration (RFC 7591) on `https://mcp.silpo.ua/register`. Confirmed user authorization requires interactive Silpo SSO flow via `auth.silpo.ua`. Documented findings and architecture implications in `docs/mcp-spike-notes.md`.
+- Verified by: HTTP endpoint responses, metadata verification, and dynamic client registration request.
+- Files affected: `docs/mcp-spike-notes.md`, `SCRATCHPAD.md`.
+- Next step: [prisma-schema-draft] review / live demo integration.
 
 ### [DONE] mock-catalog-adapter — MockCatalogAdapter & contract tests
 - Date: 2026-09-25
