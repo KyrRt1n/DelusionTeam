@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validateMealPlanConditions } from "./validation.js";
+import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "./validation.js";
 
 describe("validateMealPlanConditions", () => {
   it("accepts a valid kitchen and budget", () => {
@@ -18,5 +18,12 @@ describe("validateMealPlanConditions", () => {
     expect(validateMealPlanConditions({ appliances: ["Плита"], budget: 100_001 })).toEqual({
       budget: "Бюджет не може перевищувати 100 000 грн",
     });
+  });
+
+  it("adds and removes explicit food exclusions without duplicates", () => {
+    expect(parseMealPlanExclusions("Гриби, оливки")).toEqual(["Гриби", "оливки"]);
+    expect(addMealPlanExclusion("Гриби", " Оливки ")).toEqual({ value: "Гриби, Оливки", error: "" });
+    expect(addMealPlanExclusion("Гриби", "гриби").error).toBe("Цей продукт уже додано");
+    expect(removeMealPlanExclusion("Гриби, Оливки", "Гриби")).toBe("Оливки");
   });
 });

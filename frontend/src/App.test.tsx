@@ -156,6 +156,14 @@ describe("App routes", () => {
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
   });
 
+  it("explains how to add and remove food exclusions", () => {
+    const html = renderRoute(routes.restrictions);
+
+    expect(html).toContain("Додати");
+    expect(html).toContain("або Enter");
+    expect(html).toContain('aria-label="Прибрати Гриби"');
+  });
+
   it("shows first-profile creation on a preferences 404", () => {
     const settings = renderRoute(routes.settings, { status: "missing" });
     const profile = renderRoute(routes.profile, { status: "missing" });
