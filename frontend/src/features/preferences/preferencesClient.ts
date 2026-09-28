@@ -40,7 +40,7 @@ export const initialProfile: ProfileUpdate = {
   budgetPerDay: 250,
   budgetLevel: null,
   servings: 2,
-  maxCookingMinutes: 25,
+  maxCookingMinutes: 30,
   allergens: [],
   exclusions: [],
   goalFreeText: null,

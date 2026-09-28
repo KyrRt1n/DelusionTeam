@@ -12,7 +12,21 @@ export const stores: Record<StoreId, { name: string; meta: string }> = {
 };
 
 export const applianceOptions = ["Плита", "Духовка", "Мікрохвильовка", "Блендер"] as const;
-export const timeOptions = [15, 30, 45, 60] as const;
+export const timeOptions = [
+  { value: 15, label: "15 хв" },
+  { value: 30, label: "30 хв" },
+  { value: 45, label: "45 хв" },
+  { value: 60, label: "До 1 години" },
+  { value: 240, label: "Без обмежень", fullWidth: true },
+] as const;
+
+export function normalizeCookingTimeLimit(minutes: number): number {
+  if (minutes <= 15) return 15;
+  if (minutes <= 30) return 30;
+  if (minutes <= 45) return 45;
+  if (minutes <= 60) return 60;
+  return 240;
+}
 export const progressLabels = ["Магазин", "Умови", "Обмеження", "Перевірка"] as const;
 export const demoServings = 2;
 

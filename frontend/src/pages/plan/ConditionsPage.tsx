@@ -65,9 +65,9 @@ export default function ConditionsPage() {
 
           <fieldset className="form-section form-section-wide">
             <legend>Максимальний час</legend>
-            <div className="segmented-options">
-              {timeOptions.map((minutes) => (
-                <ChoiceButton active={form.maxMinutes === minutes} onClick={() => updateForm("maxMinutes", minutes)} key={minutes}>{minutes === 60 ? "До 1 години" : `${minutes} хв`}</ChoiceButton>
+            <div className="cooking-time-options">
+              {timeOptions.map((option) => (
+                <button className={`choice-button${form.maxMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={form.maxMinutes === option.value} onClick={() => updateForm("maxMinutes", option.value)} key={option.value}>{option.label}</button>
               ))}
             </div>
           </fieldset>

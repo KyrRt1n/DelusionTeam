@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
 import { routes } from "./app/routes.js";
-import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
+import { formatDemoBudgetStatus, normalizeCookingTimeLimit } from "./features/mealPlan/demoData.js";
 import { initialProfile, type PreferencesResult } from "./features/preferences/preferencesClient.js";
 import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
@@ -172,12 +172,18 @@ describe("App routes", () => {
     expect(restrictions).toContain('class="exclusion-add-button"');
   });
 
-  it("keeps maximum cooking times on one desktop row with a truthful four-hour label", () => {
-    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+  it("uses the same maximum cooking times in settings and meal-plan creation", () => {
+    const settings = renderRoute(routes.settings, { status: "ready", profile: { ...loadedProfile, maxCookingMinutes: 25 } });
+    const conditions = renderRoute(routes.conditions);
 
-    expect(html).toContain('class="settings-segments settings-time-segments"');
-    expect(html).toContain("До 4 годин");
-    expect(html).not.toContain(">240 хв</button>");
+    for (const label of ["15 хв", "30 хв", "45 хв", "До 1 години", "Без обмежень"]) {
+      expect(settings).toContain(label);
+      expect(conditions).toContain(label);
+    }
+    expect(settings).toContain('class="settings-time-fieldset"');
+    expect(settings).not.toContain(">25 хв</button>");
+    expect(normalizeCookingTimeLimit(25)).toBe(30);
+    expect(normalizeCookingTimeLimit(120)).toBe(240);
   });
 
   it("uses distinct appliance icons instead of the repeated fallback glyph", () => {

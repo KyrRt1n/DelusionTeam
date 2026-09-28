@@ -5,22 +5,22 @@ import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { ApplianceIcon } from "../components/ui/ApplianceIcon.js";
 import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
+import { normalizeCookingTimeLimit, timeOptions } from "../features/mealPlan/demoData.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals } from "../features/preferences/demoPreferences.js";
 import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 
-const maxCookingTimeOptions = [15, 25, 40, 60, 120, 240] as const;
-
-function formatMaxCookingTime(minutes: number): string {
-  return minutes === 240 ? "До 4 годин" : `${minutes} хв`;
+function settingsDraft(profile: ProfileUpdate): ProfileUpdate {
+  const draft = editableProfile(profile);
+  return { ...draft, maxCookingMinutes: normalizeCookingTimeLimit(draft.maxCookingMinutes) };
 }
 
 export default function SettingsPage() {
   const preferences = usePreferences();
   const savePreferences = useSavePreferences();
   const [draft, setDraft] = useState<ProfileUpdate>(
-    preferences.data?.status === "ready" ? editableProfile(preferences.data.profile) : initialProfile,
+    settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile),
   );
   const [newExclusion, setNewExclusion] = useState("");
   const [exclusionError, setExclusionError] = useState("");
@@ -33,8 +33,8 @@ export default function SettingsPage() {
   const errors = validatePreferences({ appliances: draft.appliances, budget: draft.budgetPerDay });
 
   useEffect(() => {
-    if (preferences.data?.status === "ready") setDraft(editableProfile(preferences.data.profile));
-    if (preferences.data?.status === "missing") setDraft(initialProfile);
+    if (preferences.data?.status === "ready") setDraft(settingsDraft(preferences.data.profile));
+    if (preferences.data?.status === "missing") setDraft(settingsDraft(initialProfile));
   }, [preferences.data]);
 
   const update = <Key extends keyof ProfileUpdate>(key: Key, value: ProfileUpdate[Key]) => {
@@ -119,7 +119,7 @@ export default function SettingsPage() {
             <div className="settings-form-grid">
               <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", parseNumberInputValue(event.target.value))} />
               <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => update("servings", Math.max(1, draft.servings - 1))}>−</button><strong aria-live="polite">{draft.servings} порції</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => update("servings", Math.min(12, draft.servings + 1))}>＋</button></div></div>
-              <fieldset><legend>Максимальний час</legend><div className="settings-segments settings-time-segments">{[...new Set([...maxCookingTimeOptions, draft.maxCookingMinutes])].sort((left, right) => left - right).map((value) => <button className={draft.maxCookingMinutes === value ? "is-selected" : ""} type="button" onClick={() => update("maxCookingMinutes", value)} key={value}>{formatMaxCookingTime(value)}</button>)}</div></fieldset>
+              <fieldset className="settings-time-fieldset"><legend>Максимальний час</legend><div className="cooking-time-options">{timeOptions.map((option) => <button className={`choice-button${draft.maxCookingMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={draft.maxCookingMinutes === option.value} onClick={() => update("maxCookingMinutes", option.value)} key={option.value}>{option.label}</button>)}</div></fieldset>
             </div>
           </section>
 
@@ -140,7 +140,7 @@ export default function SettingsPage() {
         <aside className="settings-aside">
           <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <section className="secondary-card privacy-card"><h2>Приватність та дані</h2><ul><li>Точна адреса не зберігається.</li><li>Поживність є приблизною оцінкою.</li><li>Зовнішні дії потребують підтвердження.</li></ul></section>
-          <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}>{saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(preferences.data?.status === "ready" ? editableProfile(preferences.data.profile) : initialProfile); setSaved(false); setSaveError(""); }}>Скасувати зміни</Button></section>
+          <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}>{saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaved(false); setSaveError(""); }}>Скасувати зміни</Button></section>
         </aside>
       </div>
     </main>
