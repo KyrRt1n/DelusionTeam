@@ -172,6 +172,14 @@ describe("App routes", () => {
     expect(restrictions).toContain('class="exclusion-add-button"');
   });
 
+  it("keeps maximum cooking times on one desktop row with a truthful four-hour label", () => {
+    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+
+    expect(html).toContain('class="settings-segments settings-time-segments"');
+    expect(html).toContain("До 4 годин");
+    expect(html).not.toContain(">240 хв</button>");
+  });
+
   it("shows first-profile creation on a preferences 404", () => {
     const settings = renderRoute(routes.settings, { status: "missing" });
     const profile = renderRoute(routes.profile, { status: "missing" });

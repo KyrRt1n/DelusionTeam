@@ -9,6 +9,12 @@ import { editableProfile, initialProfile, type ProfileUpdate } from "../features
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 
+const maxCookingTimeOptions = [15, 25, 40, 60, 120, 240] as const;
+
+function formatMaxCookingTime(minutes: number): string {
+  return minutes === 240 ? "До 4 годин" : `${minutes} хв`;
+}
+
 export default function SettingsPage() {
   const preferences = usePreferences();
   const savePreferences = useSavePreferences();
@@ -112,7 +118,7 @@ export default function SettingsPage() {
             <div className="settings-form-grid">
               <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", parseNumberInputValue(event.target.value))} />
               <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => update("servings", Math.max(1, draft.servings - 1))}>−</button><strong aria-live="polite">{draft.servings} порції</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => update("servings", Math.min(12, draft.servings + 1))}>＋</button></div></div>
-              <fieldset><legend>Максимальний час</legend><div className="settings-segments">{[...new Set([15, 25, 40, 60, 120, 240, draft.maxCookingMinutes])].sort((left, right) => left - right).map((value) => <button className={draft.maxCookingMinutes === value ? "is-selected" : ""} type="button" onClick={() => update("maxCookingMinutes", value)} key={value}>{value} хв</button>)}</div></fieldset>
+              <fieldset><legend>Максимальний час</legend><div className="settings-segments settings-time-segments">{[...new Set([...maxCookingTimeOptions, draft.maxCookingMinutes])].sort((left, right) => left - right).map((value) => <button className={draft.maxCookingMinutes === value ? "is-selected" : ""} type="button" onClick={() => update("maxCookingMinutes", value)} key={value}>{formatMaxCookingTime(value)}</button>)}</div></fieldset>
             </div>
           </section>
 
