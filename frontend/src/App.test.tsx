@@ -180,6 +180,13 @@ describe("App routes", () => {
     expect(html).not.toContain(">240 хв</button>");
   });
 
+  it("uses distinct appliance icons instead of the repeated fallback glyph", () => {
+    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+
+    expect((html.match(/class="appliance-icon"/g) ?? []).length).toBe(5);
+    expect(html).not.toContain("♜");
+  });
+
   it("shows first-profile creation on a preferences 404", () => {
     const settings = renderRoute(routes.settings, { status: "missing" });
     const profile = renderRoute(routes.profile, { status: "missing" });

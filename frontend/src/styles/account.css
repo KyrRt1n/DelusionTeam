@@ -362,6 +362,8 @@
 .settings-choice-grid small,
 .activity-options small { color: var(--color-muted); }
 .settings-choice-grid.goals { grid-template-columns: repeat(3, 1fr); }
+.appliance-glyph { font-size: 28px; line-height: 1; }
+.appliance-icon { width: 30px; height: 30px; fill: none; stroke: var(--color-primary); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 
 .settings-form-grid {
   display: grid;

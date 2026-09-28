@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
+import { ApplianceIcon } from "../components/ui/ApplianceIcon.js";
 import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals } from "../features/preferences/demoPreferences.js";
 import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
@@ -112,7 +113,7 @@ export default function SettingsPage() {
             <div className="card-heading"><h2>Типові параметри кухні</h2><span>Розділ 01</span></div>
             <p>Оберіть техніку, яку можна використовувати у рецептах.</p>
             <div className="settings-choice-grid" ref={appliancesRef} tabIndex={-1} aria-describedby={validationAttempted && errors.appliances ? "settings-appliances-error" : undefined}>
-              {preferenceAppliances.map((appliance) => <button className={draft.appliances.includes(appliance.value) ? "is-selected" : ""} type="button" aria-pressed={draft.appliances.includes(appliance.value)} onClick={() => toggleAppliance(appliance.value)} key={appliance.value}><span aria-hidden="true">{appliance.value === "stove" ? "♨" : appliance.value === "oven" ? "▣" : appliance.value === "microwave" ? "▦" : "♜"}</span><strong>{appliance.label}</strong><small>{draft.appliances.includes(appliance.value) ? "Обрано" : "Не обрано"}</small></button>)}
+              {preferenceAppliances.map((appliance) => <button className={draft.appliances.includes(appliance.value) ? "is-selected" : ""} type="button" aria-pressed={draft.appliances.includes(appliance.value)} onClick={() => toggleAppliance(appliance.value)} key={appliance.value}><ApplianceIcon name={appliance.value} /><strong>{appliance.label}</strong><small>{draft.appliances.includes(appliance.value) ? "Обрано" : "Не обрано"}</small></button>)}
             </div>
             {validationAttempted && errors.appliances && <p className="field-error" id="settings-appliances-error" role="alert">{errors.appliances}</p>}
             <div className="settings-form-grid">
