@@ -307,6 +307,7 @@ fieldset.form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
+  margin-top: auto;
 }
 
 .exclusion-add-row .text-input,
