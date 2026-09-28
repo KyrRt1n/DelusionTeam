@@ -6,7 +6,7 @@ import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
-import { InputField } from "./InputField.js";
+import { displayNumberInputValue, InputField, parseNumberInputValue } from "./InputField.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -25,6 +25,12 @@ describe("shared UI components", () => {
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="budget-error budget-help"');
     expect(html).toContain('role="alert"');
+  });
+
+  it("keeps a cleared numeric field empty instead of restoring zero", () => {
+    expect(Number.isNaN(parseNumberInputValue(""))).toBe(true);
+    expect(parseNumberInputValue("078")).toBe(78);
+    expect(displayNumberInputValue(Number.NaN)).toBe("");
   });
 
   it("renders the profile-menu chevron as a centered vector icon", () => {

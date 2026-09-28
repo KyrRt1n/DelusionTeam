@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
-import { InputField } from "../../components/ui/InputField.js";
+import { InputField, parseNumberInputValue } from "../../components/ui/InputField.js";
 import { applianceOptions, timeOptions } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
@@ -52,7 +52,7 @@ export default function ConditionsPage() {
             {validationAttempted && errors.appliances && <p className="field-error" id="appliances-error" role="alert">{errors.appliances}</p>}
           </fieldset>
 
-          <InputField ref={budgetRef} containerClassName="form-section" label="Бюджет, грн" inputClassName={`text-input${validationAttempted && errors.budget ? " has-error" : ""}`} type="number" min="1" max="100000" value={form.budget} error={validationAttempted ? errors.budget : undefined} errorId="budget-error" onChange={(event) => updateForm("budget", Number(event.target.value))} />
+          <InputField ref={budgetRef} containerClassName="form-section" label="Бюджет, грн" inputClassName={`text-input${validationAttempted && errors.budget ? " has-error" : ""}`} type="number" min="1" max="100000" value={form.budget} error={validationAttempted ? errors.budget : undefined} errorId="budget-error" onChange={(event) => updateForm("budget", parseNumberInputValue(event.target.value))} />
 
           <div className="form-section">
             <span className="field-label">Кількість порцій</span>

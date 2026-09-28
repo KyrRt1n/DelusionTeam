@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
-import { InputField } from "../components/ui/InputField.js";
+import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals } from "../features/preferences/demoPreferences.js";
 import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
@@ -110,7 +110,7 @@ export default function SettingsPage() {
             </div>
             {validationAttempted && errors.appliances && <p className="field-error" id="settings-appliances-error" role="alert">{errors.appliances}</p>}
             <div className="settings-form-grid">
-              <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", Number(event.target.value))} />
+              <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", parseNumberInputValue(event.target.value))} />
               <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => update("servings", Math.max(1, draft.servings - 1))}>−</button><strong aria-live="polite">{draft.servings} порції</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => update("servings", Math.min(12, draft.servings + 1))}>＋</button></div></div>
               <fieldset><legend>Максимальний час</legend><div className="settings-segments">{[...new Set([15, 25, 40, 60, 120, 240, draft.maxCookingMinutes])].sort((left, right) => left - right).map((value) => <button className={draft.maxCookingMinutes === value ? "is-selected" : ""} type="button" onClick={() => update("maxCookingMinutes", value)} key={value}>{value} хв</button>)}</div></fieldset>
             </div>

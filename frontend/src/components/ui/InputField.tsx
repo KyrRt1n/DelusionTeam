@@ -1,5 +1,13 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 
+export function parseNumberInputValue(value: string): number {
+  return value === "" ? Number.NaN : Number(value);
+}
+
+export function displayNumberInputValue(value: InputHTMLAttributes<HTMLInputElement>["value"]) {
+  return typeof value === "number" && !Number.isFinite(value) ? "" : value;
+}
+
 export type InputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & {
   label: ReactNode;
   optionalLabel?: ReactNode;
@@ -22,6 +30,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     labelClassName,
     inputClassName,
     id,
+    value,
     "aria-describedby": describedBy,
     ...props
   },
@@ -41,6 +50,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         ref={ref}
         id={inputId}
         className={inputClassName}
+        value={displayNumberInputValue(value)}
         aria-invalid={Boolean(error)}
         aria-describedby={descriptionIds}
       />
