@@ -190,6 +190,12 @@ describe("App routes", () => {
     expect(personal).toContain('value="31"');
   });
 
+  it("presents profile cancellation as a centered secondary action", () => {
+    const html = renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
+
+    expect(html).toMatch(new RegExp(`<a[^>]*class="secondary-button"[^>]*href="${routes.settings}"[^>]*>Скасувати зміни</a>`));
+  });
+
   it("distinguishes no saved plans from a search with no matches", () => {
     expect(getSavedPlansEmptyState(0, false).title).toBe("У вас ще немає збережених планів");
     expect(getSavedPlansEmptyState(2, true).title).toBe("Нічого не знайдено");
