@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-09-27.
+Last updated: 2026-09-28.
 
 ---
 
@@ -124,6 +124,10 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   persisted user. Client generation, lint, typecheck, backend build, and ten backend
   tests pass. The frontend now handles GET/PUT preferences and first-profile 404
   in code; a live signed-in frontend round-trip still needs verification.
+- Current machine (2026-09-28): GitHub OAuth variables are present locally, but
+  `DATABASE_URL` is absent and no PostgreSQL listener is running on port 5432.
+  GitHub approval alone cannot finish the local Cooksi session without this DB.
+  The backend must also stay running for `/api/auth/me` to work.
 - Proposed fallback: run a real preferences read/write check and a second-account
   isolation test without exposing secrets or changing another participant’s frontend.
 - Who decides: Artem (Database owner).

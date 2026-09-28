@@ -11,7 +11,7 @@ type AuthState =
   | { status: "loading" }
   | { status: "anonymous" }
   | { status: "authenticated"; user: AuthUser }
-  | { status: "error" };
+  | { status: "error"; retryFailed: boolean };
 
 export default function AppHeader() {
   const queryClient = useQueryClient();
@@ -25,14 +25,14 @@ export default function AppHeader() {
   const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
-  const checkAuth = useCallback(() => {
+  const checkAuth = useCallback((isRetry = false) => {
     setAuthState({ status: "loading" });
     void getCurrentUser()
       .then((user) => {
         if (activeRef.current) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
       })
       .catch(() => {
-        if (activeRef.current) setAuthState({ status: "error" });
+        if (activeRef.current) setAuthState({ status: "error", retryFailed: isRetry });
       });
   }, []);
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function AppHeader() {
           <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
         )}
         {authState.status === "error" && (
-          <div className="auth-retry"><span className="auth-error" role="status">Не вдалося перевірити вхід</span><button className="auth-login-button" type="button" onClick={checkAuth}>Повторити</button></div>
+          <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}>Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
           <details className="auth-menu">
@@ -123,7 +123,7 @@ export default function AppHeader() {
               <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
-                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? "Backend недоступний" : "Вхід не виконано"}</small>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
               </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
             </div>
@@ -132,7 +132,7 @@ export default function AppHeader() {
                 ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
                 : authState.status === "anonymous"
                   ? <a href="/api/auth/github">Увійти через GitHub</a>
-                  : authState.status === "error" && <button type="button" onClick={checkAuth}>Повторити перевірку входу</button>}
+                  : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}>Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
             <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
