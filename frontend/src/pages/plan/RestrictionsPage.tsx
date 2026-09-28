@@ -58,7 +58,7 @@ export default function RestrictionsPage() {
             {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<span aria-hidden="true">×</span></button>)}</div>}
             <div className="exclusion-add-row">
               <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} aria-describedby="exclusion-help" maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
-              <button type="button" onClick={addExclusion}>Додати</button>
+              <button className="exclusion-add-button" type="button" onClick={addExclusion}>Додати</button>
             </div>
             <small id="exclusion-help">Введіть продукт і натисніть «Додати» або Enter. Додані продукти можна прибрати хрестиком.</small>
             {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}

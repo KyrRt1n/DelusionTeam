@@ -402,6 +402,7 @@
 .exclusion-input > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 14px; background: var(--color-mint-soft); }
 .exclusion-input button { padding: 8px 11px; border: 0; border-radius: 999px; background: white; }
 .exclusion-input input { min-width: 160px; flex: 1; border: 0; outline: 0; background: transparent; }
+.exclusion-input .exclusion-add-button { align-self: center; min-height: 50px; padding: 0 18px; border-radius: 13px; background: var(--color-primary); color: white; font-weight: 700; }
 .settings-safety-note,
 .important-note { display: grid; gap: 6px; margin-top: 20px; padding: 18px; border-radius: 16px; background: #dfeee2; line-height: 1.5; }
 .settings-safety-note span,

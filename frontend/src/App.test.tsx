@@ -164,6 +164,14 @@ describe("App routes", () => {
     expect(html).toContain('aria-label="Прибрати Гриби"');
   });
 
+  it("uses a dedicated add-button style for exclusion inputs", () => {
+    const settings = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+    const restrictions = renderRoute(routes.restrictions);
+
+    expect(settings).toContain('class="exclusion-add-button"');
+    expect(restrictions).toContain('class="exclusion-add-button"');
+  });
+
   it("shows first-profile creation on a preferences 404", () => {
     const settings = renderRoute(routes.settings, { status: "missing" });
     const profile = renderRoute(routes.profile, { status: "missing" });
