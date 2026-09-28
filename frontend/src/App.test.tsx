@@ -183,7 +183,10 @@ describe("App routes", () => {
   it("uses distinct appliance icons instead of the repeated fallback glyph", () => {
     const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
 
+    expect((html.match(/appliance-icon-frame appliance-icon-frame--/g) ?? []).length).toBe(8);
     expect((html.match(/class="appliance-icon"/g) ?? []).length).toBe(5);
+    expect(html).toContain("appliance-icon-frame--kettle");
+    expect(html).toContain("appliance-icon-frame--blender");
     expect(html).not.toContain("♜");
   });
 
