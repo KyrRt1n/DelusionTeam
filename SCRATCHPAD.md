@@ -124,10 +124,12 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   persisted user. Client generation, lint, typecheck, backend build, and ten backend
   tests pass. The frontend now handles GET/PUT preferences and first-profile 404
   in code; a live signed-in frontend round-trip still needs verification.
-- Current machine (2026-09-28): GitHub OAuth variables are present locally, but
-  `DATABASE_URL` is absent and no PostgreSQL listener is running on port 5432.
-  GitHub approval alone cannot finish the local Cooksi session without this DB.
-  The backend must also stay running for `/api/auth/me` to work.
+- Current machine (2026-09-28): With the user's explicit approval, PostgreSQL 16
+  was installed locally, `cooksi` was created, `DATABASE_URL` was added only to
+  the ignored `backend/.env`, and the existing migration was applied. The DB
+  connection and schema are verified; live GitHub callback, saved preferences,
+  and two-account isolation still need browser verification. The backend must
+  stay running for `/api/auth/me` to work.
 - Proposed fallback: run a real preferences read/write check and a second-account
   isolation test without exposing secrets or changing another participant’s frontend.
 - Who decides: Artem (Database owner).
