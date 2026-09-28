@@ -229,6 +229,23 @@ a {
   display: none;
 }
 
+.chevron-down-icon {
+  width: 12px;
+  height: 8px;
+  flex: 0 0 auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  transition: transform 160ms ease;
+}
+
+.auth-menu[open] .chevron-down-icon {
+  transform: rotate(180deg);
+}
+
 .auth-user-name {
   max-width: 140px;
   overflow: hidden;

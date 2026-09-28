@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
+import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
 import { InputField } from "./InputField.js";
 
@@ -24,6 +25,14 @@ describe("shared UI components", () => {
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="budget-error budget-help"');
     expect(html).toContain('role="alert"');
+  });
+
+  it("renders the profile-menu chevron as a centered vector icon", () => {
+    const html = render(<ChevronDownIcon />);
+
+    expect(html).toContain('class="chevron-down-icon"');
+    expect(html).toContain('viewBox="0 0 12 8"');
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it("renders a reusable dish card with its destination", () => {

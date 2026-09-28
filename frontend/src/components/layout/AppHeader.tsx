@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes.js";
 import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
 import { preferencesKey } from "../../features/preferences/usePreferences.js";
+import { ChevronDownIcon } from "../ui/ChevronDownIcon.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type AuthState =
@@ -104,7 +105,7 @@ export default function AppHeader() {
             <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
               <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
               <span className="auth-user-name">{authState.user.displayName}</span>
-              <span aria-hidden="true">⌄</span>
+              <ChevronDownIcon />
             </summary>
             <div className="auth-menu-popover">
               <Link to={routes.profile}>Особисті параметри</Link>
