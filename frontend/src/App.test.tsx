@@ -156,11 +156,11 @@ describe("App routes", () => {
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
   });
 
-  it("explains how to add and remove food exclusions", () => {
+  it("renders the food exclusion controls without helper copy", () => {
     const html = renderRoute(routes.restrictions);
 
     expect(html).toContain("Додати");
-    expect(html).toContain("або Enter");
+    expect(html).not.toContain("Введіть продукт і натисніть");
     expect(html).toContain('aria-label="Прибрати Гриби"');
   });
 
