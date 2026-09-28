@@ -1,7 +1,12 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 
+export function normalizeNumberInputText(value: string): string {
+  return value.replace(/^0+(?=\d)/, "");
+}
+
 export function parseNumberInputValue(value: string): number {
-  return value === "" ? Number.NaN : Number(value);
+  const normalizedValue = normalizeNumberInputText(value);
+  return normalizedValue === "" ? Number.NaN : Number(normalizedValue);
 }
 
 export function displayNumberInputValue(value: InputHTMLAttributes<HTMLInputElement>["value"]) {
@@ -30,6 +35,8 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     labelClassName,
     inputClassName,
     id,
+    onChange,
+    type,
     value,
     "aria-describedby": describedBy,
     ...props
@@ -50,9 +57,14 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         ref={ref}
         id={inputId}
         className={inputClassName}
+        type={type}
         value={displayNumberInputValue(value)}
         aria-invalid={Boolean(error)}
         aria-describedby={descriptionIds}
+        onChange={(event) => {
+          if (type === "number") event.currentTarget.value = normalizeNumberInputText(event.currentTarget.value);
+          onChange?.(event);
+        }}
       />
       {error && <small className="validation-message" id={messageId} role="alert">{error}</small>}
       {help && <small className="field-help" id={helpId}>{help}</small>}

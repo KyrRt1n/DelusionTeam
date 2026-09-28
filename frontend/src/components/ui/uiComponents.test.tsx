@@ -6,7 +6,7 @@ import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
-import { displayNumberInputValue, InputField, parseNumberInputValue } from "./InputField.js";
+import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -30,6 +30,8 @@ describe("shared UI components", () => {
   it("keeps a cleared numeric field empty instead of restoring zero", () => {
     expect(Number.isNaN(parseNumberInputValue(""))).toBe(true);
     expect(parseNumberInputValue("078")).toBe(78);
+    expect(normalizeNumberInputText("078")).toBe("78");
+    expect(normalizeNumberInputText("0")).toBe("0");
     expect(displayNumberInputValue(Number.NaN)).toBe("");
   });
 
