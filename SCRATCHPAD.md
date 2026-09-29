@@ -12,7 +12,7 @@ time, edits to this file follow a "last write wins" policy: before saving its ow
 changes, an agent must re-read the current version of the file and carefully merge
 its edit into it, rather than overwriting the whole file from memory.
 
-Last updated: 2026-09-25 (Session 0A documentation prepared for PR; Task Queue unchanged).
+Last updated: 2026-09-25 (ESLint configured; full verify blocked by missing tests; Task Queue unchanged).
 
 ---
 
@@ -99,6 +99,31 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
+### [BLOCKER] Session 0A PR creation channel unavailable
+- Discovered: 2026-09-25, task session-0a-contract-clarification
+- Symptom: Commit `c788456` and its feature branch were pushed successfully, but the
+  environment has no `gh` executable and the in-app browser runtime failed twice with
+  `failed to write kernel assets`, so the GitHub PR form could not be submitted.
+- Already checked: Push returned GitHub's branch-specific new-PR URL; checked for `gh`;
+  reset the computer-use runtime and retried the GitHub form once.
+- Proposed fallback: Open the saved GitHub new-PR URL and submit the prepared title/body,
+  or install/connect an approved GitHub integration and retry PR creation.
+- Who decides: Maintainer/tooling owner.
+
+### [BLOCKER] Full verify has no test files to execute
+- Discovered: 2026-09-25, task eslint-tooling-setup
+- Symptom: ESLint is installed and `npm run lint` passes, but `npm run verify` stops at
+  `npm run test` because Vitest finds no test files in either workspace and exits with
+  code 1.
+- Already checked: `npm run lint` passes for frontend and backend; the lint and typecheck
+  stages inside `npm run verify` also pass before both Vitest runs report "No test files
+  found".
+- Proposed fallback: Add real smoke/unit tests as a separate scoped task. Do not add
+  `--passWithNoTests`, because that would weaken the required verification instead of
+  supplying the missing coverage.
+- Who decides: Maintainer/product owner; test scope must be selected without expanding
+  this dependency-setup task.
+
 ### [BLOCKER] Planning-validation policy gaps
 - Discovered: 2026-09-24, task planning-validation-decision-record
 - Symptom: The maintainer resolved the allergen taxonomy, composition matching,
@@ -133,6 +158,17 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] eslint-tooling-setup — local workspace linting
+- Date: 2026-09-25
+- What was done: Added supported ESLint 10, TypeScript ESLint, browser/Node globals, and
+  React Hooks/Fast Refresh rules as root dev dependencies with a shared flat config.
+  Underscore-prefixed unused route parameters are allowed explicitly for current stubs;
+  ordinary unused parameters remain errors.
+- Verified by: `npm install` completed; `npm run lint` passed for frontend and backend;
+  `npm run verify` passed lint and typecheck, then stopped because no tests exist.
+- Files affected: `package.json`, `package-lock.json`, `eslint.config.mjs`, `SCRATCHPAD.md`.
+- Next step: Add scoped smoke/unit tests so the full verify command can complete.
 
 ### [DONE] session-0a-contract-clarification — public allergen risk naming
 - Date: 2026-09-24

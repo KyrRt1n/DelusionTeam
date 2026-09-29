@@ -18,11 +18,17 @@
     "verify": "npm run lint && npm run typecheck && npm run test && npm run test:contract --workspace=backend"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.11.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.12.0",
     "prettier": "^3.3.3",
-    "typescript": "^5.5.4"
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.70.0"
   },
   "engines": {
-    "node": ">=20",
+    "node": "^20.19.0 || ^22.13.0 || >=24",
     "npm": ">=10"
   }
 }

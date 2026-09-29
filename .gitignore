@@ -69,3 +69,6 @@ prisma/migrations/dev.db
 .turbo/
 dist-ssr/
 *.pem
+
+# Agents
+.claude/
