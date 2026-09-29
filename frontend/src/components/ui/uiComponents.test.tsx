@@ -1,13 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
+import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
-import { InputField } from "./InputField.js";
+import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
 
-const render = (node: React.ReactNode) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
+const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
 describe("shared UI components", () => {
   it("applies the same action variants to buttons and links", () => {
@@ -24,6 +25,22 @@ describe("shared UI components", () => {
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="budget-error budget-help"');
     expect(html).toContain('role="alert"');
+  });
+
+  it("keeps a cleared numeric field empty instead of restoring zero", () => {
+    expect(Number.isNaN(parseNumberInputValue(""))).toBe(true);
+    expect(parseNumberInputValue("078")).toBe(78);
+    expect(normalizeNumberInputText("078")).toBe("78");
+    expect(normalizeNumberInputText("0")).toBe("0");
+    expect(displayNumberInputValue(Number.NaN)).toBe("");
+  });
+
+  it("renders the profile-menu chevron as a centered vector icon", () => {
+    const html = render(<ChevronDownIcon />);
+
+    expect(html).toContain('class="chevron-down-icon"');
+    expect(html).toContain('viewBox="0 0 12 8"');
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it("renders a reusable dish card with its destination", () => {

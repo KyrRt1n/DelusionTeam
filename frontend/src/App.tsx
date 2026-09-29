@@ -21,7 +21,6 @@ import ReviewPage from "./pages/plan/ReviewPage.js";
 import StoreSelectionPage from "./pages/plan/StoreSelectionPage.js";
 import SuccessPage from "./pages/plan/SuccessPage.js";
 import SecondDishPage from "./pages/plan/SecondDishPage.js";
-import "./secondary.css";
 
 export default function App() {
   return (

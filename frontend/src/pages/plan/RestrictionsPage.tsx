@@ -1,10 +1,24 @@
+import { useState } from "react";
+
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import type { Goal, Priority } from "../../features/mealPlan/types.js";
+import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion } from "../../features/mealPlan/validation.js";
 
 export default function RestrictionsPage() {
   const { form, updateForm } = useMealPlan();
+  const [exclusionCandidate, setExclusionCandidate] = useState("");
+  const [exclusionError, setExclusionError] = useState("");
+  const exclusions = parseMealPlanExclusions(form.exclusions);
+
+  const addExclusion = () => {
+    const result = addMealPlanExclusion(form.exclusions, exclusionCandidate);
+    setExclusionError(result.error);
+    if (result.error) return;
+    updateForm("exclusions", result.value);
+    setExclusionCandidate("");
+  };
 
   return (
     <main className="flow-page" id="top">
@@ -39,9 +53,15 @@ export default function RestrictionsPage() {
         </label>
 
         <div className="form-grid">
-          <label className="form-section">Не хочу їсти
-            <input className="text-input" value={form.exclusions} onChange={(event) => updateForm("exclusions", event.target.value)} placeholder="Наприклад, гриби" />
-          </label>
+          <fieldset className="form-section exclusion-builder">
+            <legend>Не хочу їсти</legend>
+            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<span aria-hidden="true">×</span></button>)}</div>}
+            <div className="exclusion-add-row">
+              <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
+              <button className="exclusion-add-button" type="button" onClick={addExclusion}>Додати</button>
+            </div>
+            {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}
+          </fieldset>
           <label className="form-section">Додаткове побажання
             <textarea className="text-input" maxLength={280} value={form.wish} onChange={(event) => updateForm("wish", event.target.value)} placeholder="Необов’язково" />
             <small className="character-count">{form.wish.length}/280</small>

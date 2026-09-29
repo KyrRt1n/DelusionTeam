@@ -1,43 +1,53 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
+import { preferencesKey } from "../../features/preferences/usePreferences.js";
+import { ChevronDownIcon } from "../ui/ChevronDownIcon.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type AuthState =
   | { status: "loading" }
   | { status: "anonymous" }
   | { status: "authenticated"; user: AuthUser }
-  | { status: "error" };
+  | { status: "error"; retryFailed: boolean };
 
 export default function AppHeader() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const activeRef = useRef(true);
   const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => setMenuOpen(false), [pathname]);
-  useEffect(() => {
-    let active = true;
+  const checkAuth = useCallback((isRetry = false) => {
+    setAuthState({ status: "loading" });
     void getCurrentUser()
       .then((user) => {
-        if (active) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+        if (activeRef.current) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
       })
       .catch(() => {
-        if (active) setAuthState({ status: "error" });
+        if (activeRef.current) setAuthState({ status: "error", retryFailed: isRetry });
       });
-    return () => { active = false; };
   }, []);
+  useEffect(() => {
+    activeRef.current = true;
+    checkAuth();
+    return () => { activeRef.current = false; };
+  }, [checkAuth]);
 
   const signOut = async () => {
     setLogoutPending(true);
     setLogoutError("");
     try {
       await logout();
+      queryClient.setQueryData(preferencesKey, { status: "unauthorized" });
       setAuthState({ status: "anonymous" });
       setMenuOpen(false);
     } catch {
@@ -47,7 +57,7 @@ export default function AppHeader() {
     }
   };
 
-  const isPlanRoute = pathname.startsWith("/plan");
+  const isPlanRoute = pathname.startsWith("/plan/");
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
 
@@ -68,13 +78,13 @@ export default function AppHeader() {
         </button>
 
         <nav className="desktop-nav" aria-label="Основна навігація">
-          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} to={routes.store}>
+          <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} aria-current={isPlanRoute ? "page" : undefined} to={routes.store}>
             Створити план
           </Link>
-          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} to={routes.plans}>
+          <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} aria-current={isPlansRoute ? "page" : undefined} to={routes.plans}>
             Мої плани
           </Link>
-          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} to={routes.settings}>
+          <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} aria-current={isSettingsRoute ? "page" : undefined} to={routes.settings}>
             Налаштування
           </Link>
         </nav>
@@ -88,14 +98,14 @@ export default function AppHeader() {
           <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
         )}
         {authState.status === "error" && (
-          <span className="auth-error" role="status">Вхід недоступний</span>
+          <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}>Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
           <details className="auth-menu">
             <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
               <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
               <span className="auth-user-name">{authState.user.displayName}</span>
-              <span aria-hidden="true">⌄</span>
+              <ChevronDownIcon />
             </summary>
             <div className="auth-menu-popover">
               <Link to={routes.profile}>Особисті параметри</Link>
@@ -114,14 +124,16 @@ export default function AppHeader() {
               <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
-                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? "Backend недоступний" : "Вхід не виконано"}</small>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
               </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
             </div>
             <div className="drawer-auth-actions">
               {authState.status === "authenticated"
                 ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
-                : authState.status === "anonymous" && <a href="/api/auth/github">Увійти через GitHub</a>}
+                : authState.status === "anonymous"
+                  ? <a href="/api/auth/github">Увійти через GitHub</a>
+                  : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}>Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
             <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>

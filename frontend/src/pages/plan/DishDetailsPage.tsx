@@ -3,15 +3,15 @@ import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
-import { Button, ButtonLink } from "../../components/ui/Button.js";
+import { ButtonLink } from "../../components/ui/Button.js";
+import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
 import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
-import "../../completion.css";
 
 export default function DishDetailsPage() {
   const navigate = useNavigate();
   const [portionNotice, setPortionNotice] = useState("");
-  const { products, replacementApplied, total, remaining } = useMealPlan();
+  const { form, products, replacementApplied, total } = useMealPlan();
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
   return (
@@ -78,11 +78,7 @@ export default function DishDetailsPage() {
               ))}
             </div>
             <div className="leftover-callout">Залишки упаковок показані окремо, щоб майбутній backend міг врахувати їх у наступних планах.</div>
-            <dl className="price-summary">
-              <div><dt>Товари</dt><dd>{formatMoney(total)}</dd></div>
-              <div><dt>Бюджет</dt><dd>250,00 грн</dd></div>
-              <div className="price-summary-total"><dt>Залишок</dt><dd>{formatMoney(remaining)}</dd></div>
-            </dl>
+            <BudgetSummary budget={form.budget} total={total} />
             <ButtonLink fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
           </aside>
         </div>

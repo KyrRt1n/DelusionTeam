@@ -1,19 +1,43 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { StaticRouter } from "react-router-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
 import { routes } from "./app/routes.js";
-import { formatDemoBudgetStatus } from "./features/mealPlan/demoData.js";
+import { formatDemoBudgetStatus, normalizeCookingTimeLimit } from "./features/mealPlan/demoData.js";
+import { initialProfile, type PreferencesResult } from "./features/preferences/preferencesClient.js";
 import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
-const renderRoute = (path: string) => renderToStaticMarkup(
-  <MemoryRouter initialEntries={[path]}>
-    <App />
-  </MemoryRouter>,
-);
+const loadedProfile = {
+  ...initialProfile,
+  userId: "11111111-1111-4111-8111-111111111111",
+  updatedAt: "2026-09-27T12:00:00.000Z",
+};
+
+const renderRoute = (path: string, preferences?: PreferencesResult) => {
+  const queryClient = new QueryClient();
+  if (preferences) queryClient.setQueryData(["preferences"], preferences);
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      <StaticRouter location={path}><App /></StaticRouter>
+    </QueryClientProvider>,
+  );
+};
 
 describe("App routes", () => {
+  it.each([
+    [routes.plans, routes.plans],
+    [routes.savedPlan, routes.plans],
+    [routes.dish, routes.store],
+    [routes.profile, routes.settings],
+  ])("marks only the matching navigation section at %s", (path, activeRoute) => {
+    const html = renderRoute(path);
+    const activeLinks = html.match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(activeLinks).toHaveLength(1);
+    expect(activeLinks[0]).toContain(`href="${activeRoute}"`);
+  });
+
   it("renders the approved welcome screen without unsupported live claims", () => {
     const html = renderRoute(routes.home);
 
@@ -114,9 +138,10 @@ describe("App routes", () => {
   });
 
   it("keeps secondary screens truthful about frontend-only data", () => {
-    const html = [routes.plans, routes.savedPlan, routes.settings, routes.profile, routes.systemStates]
-      .map(renderRoute)
-      .join("");
+    const html = [routes.plans, routes.savedPlan, routes.systemStates]
+      .map((route) => renderRoute(route))
+      .join("") + renderRoute(routes.settings, { status: "ready", profile: loadedProfile })
+      + renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
 
     expect(html).not.toContain("Онлайн MCP");
     expect(html).not.toContain("Синхронізація активна");
@@ -125,10 +150,82 @@ describe("App routes", () => {
   });
 
   it("names the settings serving controls for assistive technology", () => {
-    const html = renderRoute(routes.settings);
+    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
 
     expect(html).toContain('aria-label="Зменшити кількість порцій"');
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
+  });
+
+  it("renders the food exclusion controls without helper copy", () => {
+    const html = renderRoute(routes.restrictions);
+
+    expect(html).toContain("Додати");
+    expect(html).not.toContain("Введіть продукт і натисніть");
+    expect(html).toContain('aria-label="Прибрати Гриби"');
+  });
+
+  it("uses a dedicated add-button style for exclusion inputs", () => {
+    const settings = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+    const restrictions = renderRoute(routes.restrictions);
+
+    expect(settings).toContain('class="exclusion-add-button"');
+    expect(restrictions).toContain('class="exclusion-add-button"');
+  });
+
+  it("uses the same maximum cooking times in settings and meal-plan creation", () => {
+    const settings = renderRoute(routes.settings, { status: "ready", profile: { ...loadedProfile, maxCookingMinutes: 25 } });
+    const conditions = renderRoute(routes.conditions);
+
+    for (const label of ["15 хв", "30 хв", "45 хв", "До 1 години", "Без обмежень"]) {
+      expect(settings).toContain(label);
+      expect(conditions).toContain(label);
+    }
+    expect(settings).toContain('class="settings-time-fieldset"');
+    expect(settings).not.toContain(">25 хв</button>");
+    expect(normalizeCookingTimeLimit(25)).toBe(30);
+    expect(normalizeCookingTimeLimit(120)).toBe(240);
+  });
+
+  it("uses distinct appliance icons instead of the repeated fallback glyph", () => {
+    const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+
+    expect((html.match(/appliance-icon-frame appliance-icon-frame--/g) ?? []).length).toBe(8);
+    expect((html.match(/class="appliance-icon"/g) ?? []).length).toBe(5);
+    expect(html).toContain("appliance-icon-frame--kettle");
+    expect(html).toContain("appliance-icon-frame--blender");
+    expect(html).not.toContain("♜");
+  });
+
+  it("shows first-profile creation on a preferences 404", () => {
+    const settings = renderRoute(routes.settings, { status: "missing" });
+    const profile = renderRoute(routes.profile, { status: "missing" });
+    expect(settings).toContain("Профіль ще не створено");
+    expect(settings).toContain("Створити профіль");
+    expect(profile).toContain("Це ваш перший профіль");
+  });
+
+  it("does not offer saving without a session", () => {
+    const html = renderRoute(routes.settings, { status: "unauthorized" });
+    expect(html).toContain("Спочатку увійдіть через GitHub");
+    expect(html).toContain("налаштований GitHub OAuth на сервері");
+    expect(html).not.toContain("Створити профіль");
+    expect(html).not.toContain("Зберегти налаштування");
+  });
+
+  it("renders stored profile values on both linked screens", () => {
+    const profile = { ...loadedProfile, ageYears: 31, budgetPerDay: 700, isDemoProfile: false };
+    const settings = renderRoute(routes.settings, { status: "ready", profile });
+    const personal = renderRoute(routes.profile, { status: "ready", profile });
+    expect(settings).toContain("Бюджет на день, грн");
+    expect(settings).toContain('value="700"');
+    expect(settings).toContain("31 років");
+    expect(personal).toContain('value="31"');
+  });
+
+  it("presents profile cancellation as a centered secondary action", () => {
+    const html = renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
+
+    expect(html).toMatch(new RegExp(`<a[^>]*class="secondary-button"[^>]*href="${routes.settings}"[^>]*>Скасувати зміни</a>`));
   });
 
   it("distinguishes no saved plans from a search with no matches", () => {

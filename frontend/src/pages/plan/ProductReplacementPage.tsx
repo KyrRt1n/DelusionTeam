@@ -4,11 +4,11 @@ import { routes } from "../../app/routes.js";
 import { Button } from "../../components/ui/Button.js";
 import { alternatives, formatMoney } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
-import "../../completion.css";
 
 export default function ProductReplacementPage() {
   const navigate = useNavigate();
-  const { applyReplacement, selectedAlternative, selectedAlternativeId, setSelectedAlternativeId } = useMealPlan();
+  const { applyReplacement, products, selectedAlternative, selectedAlternativeId, setSelectedAlternativeId } = useMealPlan();
+  const currentProduct = products[0];
 
   return (
     <main className="completion-flow-root" id="top">
@@ -21,7 +21,7 @@ export default function ProductReplacementPage() {
 
           <article className="current-product">
             <span className="product-icon" aria-hidden="true">▤</span>
-            <span><small>Поточний товар</small><strong>Філе куряче охолоджене</strong><p>500 г · потрібно 400 г · 119,50 грн</p></span>
+            <span><small>Поточний товар</small><strong>{currentProduct?.name}</strong><p>{currentProduct?.meta} · {formatMoney(currentProduct?.price ?? 0)}</p></span>
             <em>Доступність не підтверджена у demo</em>
           </article>
 
@@ -42,7 +42,7 @@ export default function ProductReplacementPage() {
           </div>
 
           <div className="replacement-actions">
-            <Button variant="text" onClick={() => navigate(routes.dish)}>Залишити початковий товар</Button>
+            <Button variant="text" onClick={() => navigate(routes.dish)}>Повернутися без змін</Button>
             <Button onClick={() => { applyReplacement(); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
           </div>
         </div>

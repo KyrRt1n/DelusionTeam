@@ -4,7 +4,6 @@ export type ProfileValidationValues = {
   age: number;
   height: number;
   weight: number;
-  calories: number | "";
 };
 
 export type ProfileErrors = Partial<Record<keyof ProfileValidationValues, string>>;
@@ -48,9 +47,5 @@ export function validateProfile(values: ProfileValidationValues): ProfileErrors 
   if (!Number.isFinite(values.weight) || values.weight < 30 || values.weight > 300) {
     errors.weight = "Вкажіть вагу від 30 до 300 кг";
   }
-  if (values.calories !== "" && (!Number.isFinite(values.calories) || values.calories <= 0)) {
-    errors.calories = "Калорійність має бути більшою за 0";
-  }
-
   return errors;
 }

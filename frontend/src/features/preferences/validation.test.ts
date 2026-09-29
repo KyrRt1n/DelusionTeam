@@ -18,12 +18,11 @@ describe("preference validation", () => {
   });
 
   it("uses the documented anthropometric ranges", () => {
-    expect(validateProfile({ age: 13, height: 99, weight: 301, calories: 0 })).toEqual({
+    expect(validateProfile({ age: 13, height: 99, weight: 301 })).toEqual({
       age: "Вкажіть цілий вік від 14 до 100 років",
       height: "Вкажіть зріст від 100 до 250 см",
       weight: "Вкажіть вагу від 30 до 300 кг",
-      calories: "Калорійність має бути більшою за 0",
     });
-    expect(validateProfile({ age: 25, height: 180, weight: 73, calories: "" })).toEqual({});
+    expect(validateProfile({ age: 25, height: 180, weight: 73 })).toEqual({});
   });
 });

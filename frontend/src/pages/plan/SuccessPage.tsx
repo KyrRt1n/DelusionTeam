@@ -3,9 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { ButtonLink } from "../../components/ui/Button.js";
-import { formatMoney, omeletteProducts } from "../../features/mealPlan/demoData.js";
+import { formatMoney, omeletteProducts, omeletteTotal } from "../../features/mealPlan/demoData.js";
 import { useMealPlan, type DemoCartId } from "../../features/mealPlan/MealPlanProvider.js";
-import "../../completion.css";
 
 export default function SuccessPage() {
   const navigate = useNavigate();
@@ -16,7 +15,7 @@ export default function SuccessPage() {
   const cartId: DemoCartId = isOmelette ? "omelette" : "chicken";
   const cartPath = `${routes.cart}${isOmelette ? "?dish=omelette" : ""}`;
   const displayProducts = isOmelette ? omeletteProducts : products;
-  const displayTotal = isOmelette ? 198.7 : total;
+  const displayTotal = isOmelette ? omeletteTotal : total;
   const paidProducts = displayProducts.filter((product) => product.price > 0);
   const visibleProducts = showPartial ? paidProducts.slice(0, -1) : paidProducts;
   const partialTotal = visibleProducts.reduce((sum, product) => sum + product.price, 0);

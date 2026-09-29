@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-09-25.
+Last updated: 2026-09-28.
 
 ---
 
@@ -105,13 +105,13 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ### [BLOCKER] Repository verification baseline is incomplete
 - Discovered: 2026-09-23, task prisma-schema-draft
-- Symptom: `npm run verify` reaches Vitest, but frontend and adapter contract test commands
-  fail because no test files exist.
-- Already checked: frontend and backend typecheck, lint, Prisma generation, backend build,
-  and ten backend tests pass. The frontend test command was also checked on `origin/main`
-  and reports “No test files found”.
-- Proposed fallback: keep the baseline visible; add real frontend and adapter contract tests
-  as separately scoped tasks. Do not disable tests or treat an empty suite as success.
+- Symptom: the adapter contract command has no test files. Full `npm run verify`
+  currently stops earlier at the local ESLint installation issue below.
+- Already checked (2026-09-27): frontend tests now exist and pass; backend unit tests,
+  both workspace typechecks, and frontend production build pass. The adapter
+  contract command independently reports “No test files found”.
+- Proposed fallback: restore the existing lint tooling locally and add real adapter
+  contract tests as a Platform/QA task. Do not treat an empty suite as success.
 - Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
 ### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
@@ -122,19 +122,37 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
   GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
   persisted user. Client generation, lint, typecheck, backend build, and ten backend
-  tests pass.
+  tests pass. The frontend now handles GET/PUT preferences and first-profile 404
+  in code; a live signed-in frontend round-trip still needs verification.
+- Current machine (2026-09-28): With the user's explicit approval, PostgreSQL 16
+  was installed locally, `cooksi` was created, `DATABASE_URL` was added only to
+  the ignored `backend/.env`, and the existing migration was applied. The DB
+  connection and schema are verified; live GitHub callback, saved preferences,
+  and two-account isolation still need browser verification. The backend must
+  stay running for `/api/auth/me` to work.
 - Proposed fallback: run a real preferences read/write check and a second-account
   isolation test without exposing secrets or changing another participant’s frontend.
 - Who decides: Artem (Database owner).
 
+### [BLOCKER] Profile allergen contract differs from backend validation
+- Discovered: 2026-09-27, frontend preferences integration
+- Symptom: `docs/API_CONTRACTS.md` lists `milk` and omits `exclusions` in
+  `UserProfileSchema`, while `backend/src/http/schemas/preferences.ts` accepts
+  `lactose` and requires `exclusions`.
+- Already checked: frontend request/response handling follows the implemented
+  backend schema; no API contract or backend code was changed.
+- Proposed fallback: the Profile/API owners agree on the public allergen meanings
+  and align the documentation and backend in a separate reviewed task.
+- Who decides: Artem (Profile/Database owner) and Product/UX owner.
+
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
 using the format below.
 
-### [BLOCKER] ESLint is not declared in repository dependencies
+### [BLOCKER] ESLint executable is absent from the local installation
 - Discovered: 2026-09-22, task ui-design-brief
-- Symptom: `npm run verify` stops during lint because both workspace scripts call an `eslint` executable that is absent from every `package.json`.
-- Already checked: `npm install` completed on 2026-09-23 and frontend typecheck, test, and production build pass; rerunning the repository-level `verify` command still returns `sh: eslint: command not found` for both workspaces.
-- Proposed fallback: keep using the passing targeted checks for the current screen; add and configure ESLint as a separate dependency/tooling task after explicit human permission, then rerun `npm run verify`.
+- Symptom: `npm run verify` stops during lint with `sh: eslint: command not found` in both workspaces.
+- Already checked (2026-09-27): root `package.json` declares ESLint and `.eslintrc.cjs` exists; the installed executable is missing. This is an installation issue, not an undeclared dependency.
+- Proposed fallback: Platform/QA restores the declared development dependencies and reruns `npm run verify`; no tooling or dependencies were changed in the frontend audit.
 - Who decides: Platform/QA owner and repository owner.
 
 ### [BLOCKER] Dependency audit findings after clean install
