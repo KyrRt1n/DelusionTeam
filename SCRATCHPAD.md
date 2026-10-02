@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-09-28.
+Last updated: 2026-10-02.
 
 ---
 
@@ -20,9 +20,14 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Latest explicit user task completed: the Week 1 AI-assisted value-proposition
-deliverables were prepared in `README.md` and `prompts/` on a branch created from
-`origin/main`. The existing technical tasks remain queued and are unchanged.
+Latest explicit user request: complete the Practical 2 documentation follow-up due
+2026-10-02 at 18:00 Kyiv time, according to the supplied 2026-09-29 meeting notes.
+Updated audience/value materials are prepared on `feature/practical2-follow-up`:
+budget-constrained student; young professional who trains and controls nutrition;
+adult with supported food restrictions whose main concern is not budget. These
+are hypotheses pending team review and user validation. Detailed capability status
+and Jobs/Pains/Gains links are in README and the three updated prompts. The concept
+document uses the same audience/value description. Technical tasks stay unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -176,6 +181,15 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [PREPARED] practical2-follow-up — audience hypotheses and value map
+- Date: 2026-10-02
+- User-authorized scope: clarify the second persona, add a third hypothesis and
+  complete the documentation items due in the supplied meeting follow-up.
+- Shared outcome: three distinct primary motives, per-persona value propositions,
+  function-to-pain/gain links, shared priorities, capability status and three prompts.
+- Pending: team review, interviews and confirmation of external submission.
+- No technical Task Queue, API, business-rule or infrastructure changes.
 
 ### [DONE] value-proposition-deliverables — README and AI prompts
 - Date: 2026-09-25
