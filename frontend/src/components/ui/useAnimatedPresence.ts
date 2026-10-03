@@ -8,6 +8,11 @@ const hiddenTransforms: Record<PresenceKind, string> = {
   drawer: "translateX(100%)",
   popover: "translateY(-6px) scale(0.96)",
 };
+const hiddenFilters: Record<PresenceKind, string> = {
+  dialog: "blur(2px)",
+  drawer: "none",
+  popover: "blur(1.5px)",
+};
 
 export function useAnimatedPresence<Element extends HTMLElement>(open: boolean, kind: PresenceKind) {
   const [retained, setRetained] = useState(open);
@@ -24,11 +29,12 @@ export function useAnimatedPresence<Element extends HTMLElement>(open: boolean, 
     let disposed = false;
     const style = getComputedStyle(panel);
     const initial = animationRef.current || !open
-      ? { opacity: style.opacity, transform: style.transform }
-      : { opacity: 0, transform: hiddenTransforms[kind] };
+      ? { opacity: style.opacity, transform: style.transform, filter: style.filter }
+      : { opacity: 0, transform: hiddenTransforms[kind], filter: hiddenFilters[kind] };
     const animation = playMotion(panel, [initial, {
       opacity: open ? 1 : 0,
       transform: open ? "none" : hiddenTransforms[kind],
+      filter: open ? "none" : hiddenFilters[kind],
     }], { duration: open ? 340 : 190, fill: "both" });
     animationRef.current = animation;
 

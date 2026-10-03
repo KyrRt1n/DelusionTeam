@@ -33,16 +33,19 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       const geometry = `${x},${y},${width},${height}`;
       if (geometryRef.current === geometry && initializedRef.current) return;
       geometryRef.current = geometry;
+      const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
       Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, visibility: "visible" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         const dx = previous.left - parent.left - x;
         const dy = previous.top - parent.top - y;
+        // Soften only the moving background; the labels and navigation line stay crisp.
         playMotion(highlight, [
-          { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})` },
-          { transform: `translate(${-dx * 0.025}px, ${-dy * 0.025}px) scale(1.015, 1)`, offset: 0.72 },
-          { transform: "translate(0, 0) scale(1, 1)" },
+          { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter },
+          { filter: underline ? "none" : "blur(1.5px)", offset: 0.3 },
+          { transform: `translate(${-dx * 0.025}px, ${-dy * 0.025}px) scale(1.015, 1)`, filter: "none", offset: 0.72 },
+          { transform: "translate(0, 0) scale(1, 1)", filter: "none" },
         ], { duration: 420 });
       }
       initializedRef.current = true;
