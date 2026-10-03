@@ -26,7 +26,15 @@ describe("shared UI components", () => {
 
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="budget-error budget-help"');
+    expect(html).toContain('aria-labelledby="budget-label"');
+    expect(html).toContain('<span id="budget-label">Бюджет</span>');
     expect(html).toContain('role="alert"');
+  });
+
+  it("preserves explicitly supplied field names", () => {
+    const html = render(<InputField id="budget" label="Бюджет" aria-label="Бюджет на день" error="Вкажіть бюджет" />);
+    expect(html).toContain('aria-label="Бюджет на день"');
+    expect(html).not.toContain('aria-labelledby=');
   });
 
   it("keeps a cleared numeric field empty instead of restoring zero", () => {
