@@ -115,6 +115,17 @@
   100% { scale: 1; }
 }
 
+@keyframes motion-store-selection {
+  0% { scale: 0.995; }
+  70% { scale: 1.002; }
+  100% { scale: 1; }
+}
+
+@keyframes motion-store-marker {
+  from { scale: 0.92; }
+  to { scale: 1; }
+}
+
 @keyframes motion-icon {
   0% { scale: 0.8; rotate: -6deg; }
   65% { scale: 1.08; rotate: 2deg; }
@@ -145,15 +156,21 @@
   .activity-options button.is-selected,
   .allergen-chips button.is-selected,
   .allergen-card.is-selected,
-  .store-card.is-selected,
   .alternative-card.is-selected {
     animation: motion-selection 360ms var(--motion-ease);
   }
 
   .motion-choices .is-selected { animation: none; }
 
+  .store-card.is-selected {
+    animation: motion-store-selection 320ms var(--motion-ease);
+  }
+
+  .store-card.is-selected .radio-mark {
+    animation: motion-store-marker 300ms var(--motion-ease);
+  }
+
   .settings-choice-grid .is-selected .appliance-icon-frame,
-  .store-card.is-selected .radio-mark,
   .flow-progress .is-active .step-link > span,
   .flow-progress .is-done .step-link > span {
     animation: motion-icon 440ms var(--motion-ease);

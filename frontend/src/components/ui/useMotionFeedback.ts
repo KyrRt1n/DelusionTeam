@@ -34,7 +34,7 @@ export function useMotionFeedback() {
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target instanceof Element)) return;
     const control = event.target.closest<HTMLElement>("button, a, summary");
-    if (!control || control.matches(":disabled, [aria-disabled='true']") || control.closest(".motion-choices")) return;
+    if (!control || control.matches(":disabled, [aria-disabled='true'], .store-card") || control.closest(".motion-choices")) return;
     playMotion(control, [
       { scale: "0.97" },
       { scale: "1.012", offset: 0.65 },
