@@ -7,6 +7,8 @@ import { Button, ButtonLink } from "./Button.js";
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
 import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
+import AnimatedSelect from "./AnimatedSelect.js";
+import MotionChoices from "./MotionChoices.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -60,5 +62,25 @@ describe("shared UI components", () => {
     expect(html).toContain('tabindex="-1"');
     expect(html).toContain("Підтвердити дію?");
     expect(html).toContain("Скасувати");
+  });
+
+  it("omits closed dialogs from the accessible interface", () => {
+    expect(render(<ConfirmationModal open={false} titleId="hidden-dialog" icon="!" title="Прихований" description="Опис" confirmLabel="Гаразд" onCancel={vi.fn()} onConfirm={vi.fn()} />)).toBe("");
+  });
+
+  it("keeps moving highlights decorative and selection semantics on controls", () => {
+    const html = render(<MotionChoices value="quick" className="plans-filters"><button type="button" aria-pressed className="is-selected">Швидкі</button></MotionChoices>);
+    expect(html).toContain('class="motion-highlight" aria-hidden="true"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain('value="quick"');
+  });
+
+  it("names the animated sorting control and displays the current value", () => {
+    const html = render(<AnimatedSelect label="Сортування" value="price" options={[{ value: "newest", label: "Нові" }, { value: "price", label: "За ціною" }]} onChange={vi.fn()} />);
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-label="Сортування"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("За ціною");
+    expect(html).not.toContain('role="listbox"');
   });
 });

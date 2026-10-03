@@ -38,7 +38,7 @@ export default function SystemStatesPage() {
       <section className="secondary-card validation-showcase"><h2>Валідація форми</h2><div className="validation-grid"><label>Бюджет на один прийом їжі<input className="has-error" placeholder="Введіть суму…" /><small>Поле обов’язкове для заповнення</small></label><label>Кількість порцій<input className="has-error" value="-2" readOnly /><small>Значення має бути додатним числом</small></label><fieldset><legend>Оберіть техніку</legend><span className="validation-box">Не обрано жодного приладу</span></fieldset></div><Button disabled>Продовжити</Button></section>
       <p className="action-notice" aria-live="polite">{notice}</p>
 
-      {dialogOpen && <ConfirmationModal titleId="state-dialog-title" icon="!" title="Тестовий системний діалог" description="Цей стан перевіряє затемнення, фокус і адаптивне розташування кнопок." confirmLabel="Підтвердити" onCancel={() => setDialogOpen(false)} onConfirm={() => { setDialogOpen(false); setNotice("Тестову дію підтверджено."); }} />}
+      <ConfirmationModal open={dialogOpen} titleId="state-dialog-title" icon="!" title="Тестовий системний діалог" description="Цей стан перевіряє затемнення, фокус і адаптивне розташування кнопок." confirmLabel="Підтвердити" onCancel={() => setDialogOpen(false)} onConfirm={() => { setDialogOpen(false); setNotice("Тестову дію підтверджено."); }} />
     </main>
   );
 }

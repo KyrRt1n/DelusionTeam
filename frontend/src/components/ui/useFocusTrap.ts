@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 const focusableSelector = [
   "a[href]",
@@ -9,8 +9,9 @@ const focusableSelector = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export function useFocusTrap<Element extends HTMLElement>(onClose: () => void, active = true) {
-  const containerRef = useRef<Element>(null);
+export function useFocusTrap<Element extends HTMLElement>(onClose: () => void, active = true, providedRef?: RefObject<Element>) {
+  const localRef = useRef<Element>(null);
+  const containerRef = providedRef ?? localRef;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 

@@ -45,9 +45,7 @@ export default function SavedPlanDetailsPage() {
         </aside>
       </div>
 
-      {deleteOpen && (
-        <ConfirmationModal titleId="delete-title" icon="⌫" title="Видалити збережений план?" description="Frontend-demo прибере цей план зі списку до наступного оновлення сторінки." confirmLabel="Видалити план" confirmVariant="danger" confirmClassName="solid" onCancel={() => setDeleteOpen(false)} onConfirm={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })} />
-      )}
+      <ConfirmationModal open={deleteOpen} titleId="delete-title" icon="⌫" title="Видалити збережений план?" description="Frontend-demo прибере цей план зі списку до наступного оновлення сторінки." confirmLabel="Видалити план" confirmVariant="danger" confirmClassName="solid" onCancel={() => setDeleteOpen(false)} onConfirm={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })} />
     </main>
   );
 }

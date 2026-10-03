@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
+import MotionChoices from "../../components/ui/MotionChoices.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import type { Goal, Priority } from "../../features/mealPlan/types.js";
 import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion } from "../../features/mealPlan/validation.js";
@@ -34,16 +35,16 @@ export default function RestrictionsPage() {
 
         <fieldset className="form-section">
           <legend>Ціль</legend>
-          <div className="segmented-options">
+          <MotionChoices className="segmented-options" value={form.goal}>
             {(["Схуднення", "Підтримання", "Набір маси"] as Goal[]).map((goal) => <ChoiceButton active={form.goal === goal} onClick={() => updateForm("goal", goal)} key={goal}>{goal}</ChoiceButton>)}
-          </div>
+          </MotionChoices>
         </fieldset>
 
         <fieldset className="form-section">
           <legend>Пріоритет</legend>
-          <div className="segmented-options">
+          <MotionChoices className="segmented-options" value={form.priority}>
             {(["Більше білка", "Економія", "Збалансовано"] as Priority[]).map((priority) => <ChoiceButton active={form.priority === priority} onClick={() => updateForm("priority", priority)} key={priority}>{priority}</ChoiceButton>)}
-          </div>
+          </MotionChoices>
         </fieldset>
 
         <label className={`allergen-card${form.peanutExcluded ? " is-selected" : ""}`}>

@@ -6,6 +6,8 @@ import { routes } from "../../app/routes.js";
 import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
 import { preferencesKey } from "../../features/preferences/usePreferences.js";
 import { ChevronDownIcon } from "../ui/ChevronDownIcon.js";
+import MotionChoices from "../ui/MotionChoices.js";
+import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type AuthState =
@@ -19,13 +21,30 @@ export default function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const activeRef = useRef(true);
-  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
+  const drawer = useAnimatedPresence<HTMLElement>(menuOpen, "drawer");
+  const profileMenu = useAnimatedPresence<HTMLDivElement>(profileOpen, "popover");
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), drawer.present, drawer.panelRef);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setProfileOpen(false); profileTriggerRef.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
+  }, [profileOpen]);
   const checkAuth = useCallback((isRetry = false) => {
     setAuthState({ status: "loading" });
     void getCurrentUser()
@@ -50,6 +69,7 @@ export default function AppHeader() {
       queryClient.setQueryData(preferencesKey, { status: "unauthorized" });
       setAuthState({ status: "anonymous" });
       setMenuOpen(false);
+      setProfileOpen(false);
     } catch {
       setLogoutError("Не вдалося вийти. Спробуйте ще раз.");
     } finally {
@@ -77,7 +97,7 @@ export default function AppHeader() {
           <span>Cooksi</span>
         </button>
 
-        <nav className="desktop-nav" aria-label="Основна навігація">
+        <MotionChoices as="nav" className="desktop-nav" aria-label="Основна навігація" value={pathname} underline>
           <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} aria-current={isPlanRoute ? "page" : undefined} to={routes.store}>
             Створити план
           </Link>
@@ -87,7 +107,7 @@ export default function AppHeader() {
           <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} aria-current={isSettingsRoute ? "page" : undefined} to={routes.settings}>
             Налаштування
           </Link>
-        </nav>
+        </MotionChoices>
 
         <span className="catalog-badge">
           <span className="catalog-dot" aria-hidden="true" />
@@ -101,24 +121,24 @@ export default function AppHeader() {
           <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}>Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
-          <details className="auth-menu">
-            <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
+          <div ref={profileMenuRef} className="auth-menu" data-open={profileOpen || undefined}>
+            <button ref={profileTriggerRef} className="auth-menu-trigger" type="button" aria-label={`Меню користувача ${authState.user.displayName}`} aria-expanded={profileOpen} aria-controls="profile-menu" onClick={() => setProfileOpen((current) => !current)}>
               <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
               <span className="auth-user-name">{authState.user.displayName}</span>
               <ChevronDownIcon />
-            </summary>
-            <div className="auth-menu-popover">
-              <Link to={routes.profile}>Особисті параметри</Link>
-              <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+            </button>
+            {profileMenu.present && <div ref={profileMenu.panelRef} className="auth-menu-popover" id="profile-menu" data-closing={profileMenu.closing || undefined} aria-hidden={!profileOpen}>
+              <Link tabIndex={profileOpen ? 0 : -1} to={routes.profile}>Особисті параметри</Link>
+              <button type="button" tabIndex={profileOpen ? 0 : -1} disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
               {logoutError && <small role="alert">{logoutError}</small>}
-            </div>
-          </details>
+            </div>}
+          </div>
         )}
         <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}>☰</button>
       </header>
 
-      {menuOpen && (
-        <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
+      {drawer.present && (
+        <div ref={drawer.backdropRef} className="mobile-drawer-backdrop" data-closing={drawer.closing || undefined} role="presentation" onClick={() => setMenuOpen(false)}>
           <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-profile">
               <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>

@@ -1,0 +1,188 @@
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.motion-choices {
+  position: relative;
+  isolation: isolate;
+}
+
+.motion-choices > :not(.motion-highlight) {
+  position: relative;
+  z-index: 1;
+}
+
+.motion-highlight {
+  position: absolute;
+  z-index: 0;
+  visibility: hidden;
+  border-radius: 10px;
+  background: var(--color-primary);
+  box-shadow: 0 3px 10px rgba(27, 83, 55, 0.1);
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.motion-choices .is-selected {
+  background: transparent;
+}
+
+.segmented-options.motion-choices .motion-highlight {
+  border: 1px solid #72b788;
+  border-radius: 12px;
+  background: var(--color-mint-soft);
+}
+
+.segmented-options.motion-choices .choice-button.is-selected {
+  border-color: transparent;
+}
+
+.segmented-options.motion-choices .choice-button { background: transparent; }
+
+.auth-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.auth-menu[data-open] .chevron-down-icon { transform: rotate(180deg); }
+.auth-menu-popover { transform-origin: top right; }
+[data-closing] { pointer-events: none; }
+
+.animated-select { position: relative; min-width: 0; }
+.select-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-mint-soft);
+  text-align: left;
+}
+.select-trigger[aria-expanded="true"] .chevron-down-icon { transform: rotate(180deg); }
+.select-popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-cream);
+  box-shadow: var(--shadow-soft);
+  transform-origin: top right;
+}
+.select-popover > button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  white-space: nowrap;
+  text-align: left;
+}
+.select-popover .is-highlighted { background: var(--color-mint-soft); }
+.select-popover [aria-selected="true"] { color: var(--color-primary); font-weight: 600; }
+
+.motion-choices-underline .motion-highlight {
+  border-radius: 99px;
+  box-shadow: none;
+}
+
+.motion-choices-underline .nav-link-active::after {
+  content: none;
+}
+
+@keyframes motion-reveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes motion-selection {
+  0% { scale: 0.975; }
+  65% { scale: 1.018; }
+  100% { scale: 1; }
+}
+
+@keyframes motion-icon {
+  0% { scale: 0.8; rotate: -6deg; }
+  65% { scale: 1.08; rotate: 2deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+
+@keyframes motion-tag {
+  from { opacity: 0; transform: translateY(5px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-orbit {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell > main > :not(.modal-backdrop) {
+    animation: motion-reveal 460ms var(--motion-ease) backwards;
+  }
+
+  .app-shell > main > :nth-child(2) { animation-delay: 35ms; }
+  .app-shell > main > :nth-child(3) { animation-delay: 65ms; }
+  .app-shell > main > :nth-child(n+4) { animation-delay: 90ms; }
+
+  .choice-button.is-selected,
+  .settings-choice-grid button.is-selected,
+  .activity-options button.is-selected,
+  .allergen-chips button.is-selected,
+  .allergen-card.is-selected,
+  .store-card.is-selected,
+  .alternative-card.is-selected {
+    animation: motion-selection 360ms var(--motion-ease);
+  }
+
+  .motion-choices .is-selected { animation: none; }
+
+  .settings-choice-grid .is-selected .appliance-icon-frame,
+  .store-card.is-selected .radio-mark,
+  .flow-progress .is-active > span,
+  .flow-progress .is-done > span {
+    animation: motion-icon 440ms var(--motion-ease);
+  }
+
+  .exclusion-tags button,
+  .exclusion-input > div > button:not(.exclusion-add-button) {
+    animation: motion-tag 300ms var(--motion-ease) backwards;
+  }
+
+  .success-banner,
+  .field-error,
+  .validation-message,
+  .plans-empty,
+  .saved-plan-card {
+    animation: motion-reveal 360ms var(--motion-ease) backwards;
+  }
+
+  .saved-plan-card:nth-child(2) { animation-delay: 45ms; }
+  .planning-orbit > span { animation: motion-orbit 2800ms ease-in-out infinite; }
+
+  .chevron-down-icon {
+    transition: transform 320ms var(--motion-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

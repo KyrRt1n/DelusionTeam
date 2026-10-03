@@ -5,6 +5,8 @@ import chickenImage from "../assets/images/chicken-buckwheat.webp";
 import omeletteImage from "../assets/images/tuna-omelette.webp";
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
+import MotionChoices from "../components/ui/MotionChoices.js";
+import AnimatedSelect from "../components/ui/AnimatedSelect.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
 
 type Filter = "all" | "quick" | "protein";
@@ -54,15 +56,12 @@ export default function SavedPlansPage() {
 
       <section className="plans-toolbar" aria-label="Пошук і фільтри планів">
         <label className="plans-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Знайти план або страву…" /></label>
-        <div className="plans-filters">
-          <button className={filter === "all" ? "is-selected" : ""} type="button" onClick={() => setFilter("all")}>Усі плани</button>
-          <button className={filter === "quick" ? "is-selected" : ""} type="button" onClick={() => setFilter("quick")}>Швидкі</button>
-          <button className={filter === "protein" ? "is-selected" : ""} type="button" onClick={() => setFilter("protein")}>Високий білок</button>
-        </div>
-        <select aria-label="Сортування планів" value={sort} onChange={(event) => setSort(event.target.value as "newest" | "price")}>
-          <option value="newest">Спочатку нові</option>
-          <option value="price">За ціною</option>
-        </select>
+        <MotionChoices className="plans-filters" value={filter}>
+          <button className={filter === "all" ? "is-selected" : ""} type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Усі плани</button>
+          <button className={filter === "quick" ? "is-selected" : ""} type="button" aria-pressed={filter === "quick"} onClick={() => setFilter("quick")}>Швидкі</button>
+          <button className={filter === "protein" ? "is-selected" : ""} type="button" aria-pressed={filter === "protein"} onClick={() => setFilter("protein")}>Високий білок</button>
+        </MotionChoices>
+        <AnimatedSelect label="Сортування планів" value={sort} onChange={(value) => setSort(value as "newest" | "price")} options={[{ value: "newest", label: "Спочатку нові" }, { value: "price", label: "За ціною" }]} />
       </section>
 
       {visiblePlans.length > 0 ? (

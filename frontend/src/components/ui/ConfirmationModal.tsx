@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import { Button, type ButtonVariant } from "./Button.js";
 import { useFocusTrap } from "./useFocusTrap.js";
+import { useAnimatedPresence } from "./useAnimatedPresence.js";
 
 type ConfirmationModalProps = {
+  open?: boolean;
   titleId: string;
   icon: ReactNode;
   title: ReactNode;
@@ -17,6 +19,7 @@ type ConfirmationModalProps = {
 };
 
 export default function ConfirmationModal({
+  open = true,
   titleId,
   icon,
   title,
@@ -28,10 +31,12 @@ export default function ConfirmationModal({
   onCancel,
   onConfirm,
 }: ConfirmationModalProps) {
-  const dialogRef = useFocusTrap<HTMLDivElement>(onCancel);
+  const presence = useAnimatedPresence<HTMLDivElement>(open, "dialog");
+  const dialogRef = useFocusTrap<HTMLDivElement>(onCancel, presence.present, presence.panelRef);
+  if (!presence.present) return null;
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onCancel}>
+    <div ref={presence.backdropRef} className="modal-backdrop" data-closing={presence.closing || undefined} role="presentation" onClick={onCancel}>
       <div ref={dialogRef} className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <span className="modal-danger-icon" aria-hidden="true">{icon}</span>
         <div><h2 id={titleId}>{title}</h2><p>{description}</p></div>
