@@ -9,9 +9,9 @@ const hiddenTransforms: Record<PresenceKind, string> = {
   popover: "translateY(-6px) scale(0.96)",
 };
 const hiddenFilters: Record<PresenceKind, string> = {
-  dialog: "blur(2px)",
+  dialog: "blur(5px)",
   drawer: "none",
-  popover: "blur(1.5px)",
+  popover: "blur(4px)",
 };
 
 export function useAnimatedPresence<Element extends HTMLElement>(open: boolean, kind: PresenceKind) {
@@ -35,14 +35,18 @@ export function useAnimatedPresence<Element extends HTMLElement>(open: boolean, 
       opacity: open ? 1 : 0,
       transform: open ? "none" : hiddenTransforms[kind],
       filter: open ? "none" : hiddenFilters[kind],
-    }], { duration: open ? 340 : 190, fill: "both" });
+    }], { duration: open ? 440 : 220, fill: "both" });
     animationRef.current = animation;
 
     const backdrop = backdropRef.current;
-    if (backdrop) playMotion(backdrop, [
-      { opacity: open && !retained ? 0 : getComputedStyle(backdrop).opacity },
-      { opacity: open ? 1 : 0 },
-    ], { duration: open ? 260 : 190, fill: "both" });
+    if (backdrop) {
+      const backdropStyle = getComputedStyle(backdrop);
+      const backdropFilter = backdropStyle.getPropertyValue("--motion-backdrop-filter").trim() || "none";
+      playMotion(backdrop, [
+        { opacity: open && !retained ? 0 : backdropStyle.opacity, backdropFilter: open && !retained ? "blur(0px) saturate(1)" : backdropStyle.backdropFilter },
+        { opacity: open ? 1 : 0, backdropFilter: open ? backdropFilter : "blur(0px) saturate(1)" },
+      ], { duration: open ? 440 : 220, fill: "both" });
+    }
 
     if (!open) {
       if (animation) void animation.finished.then(() => { if (!disposed) setRetained(false); }).catch(() => undefined);

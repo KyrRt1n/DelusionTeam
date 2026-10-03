@@ -1,6 +1,6 @@
 import { useEffect, useRef, type HTMLAttributes } from "react";
 
-import { playMotion, prefersReducedMotion } from "./motion.js";
+import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
 
 type MotionChoicesProps = HTMLAttributes<HTMLElement> & { as?: "div" | "nav"; value: string; underline?: boolean };
 
@@ -41,12 +41,17 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         const dx = previous.left - parent.left - x;
         const dy = previous.top - parent.top - y;
         // Soften only the moving background; the labels and navigation line stay crisp.
-        playMotion(highlight, [
-          { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter },
-          { filter: underline ? "none" : "blur(1.5px)", offset: 0.3 },
-          { transform: `translate(${-dx * 0.025}px, ${-dy * 0.025}px) scale(1.015, 1)`, filter: "none", offset: 0.72 },
-          { transform: "translate(0, 0) scale(1, 1)", filter: "none" },
-        ], { duration: 420 });
+        const start = { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter };
+        const settle = { transform: `translate(${-dx * 0.015}px, ${-dy * 0.015}px) scale(1.008, 1)` };
+        const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
+        const keyframes: Keyframe[] = underline ? [start, { ...settle, offset: 0.72 }, finish] : [
+          { ...start, easing: motionEase },
+          { ...settle, filter: "blur(4.5px)", offset: 0.28, easing: "linear" },
+          { ...finish, filter: "blur(3px)", offset: 0.65, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+          finish,
+        ];
+        // Time the softness separately from the quick glide so it remains visible while settling.
+        playMotion(highlight, keyframes, { duration: underline ? 420 : 620, easing: underline ? motionEase : "linear" });
       }
       initializedRef.current = true;
     };
