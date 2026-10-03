@@ -1,6 +1,7 @@
 import { useEffect, useRef, type HTMLAttributes } from "react";
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
+import { attachChoiceDrag, choiceAxis } from "./choiceDrag.js";
 
 type MotionChoicesProps = HTMLAttributes<HTMLElement> & { as?: "div" | "nav"; value: string; underline?: boolean };
 
@@ -9,6 +10,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
   const highlightRef = useRef<HTMLSpanElement>(null);
   const initializedRef = useRef(false);
   const geometryRef = useRef("");
+  const positionRef = useRef<((animate?: boolean) => void) | null>(null);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -16,6 +18,8 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     if (!group || !highlight) return;
 
     const position = (animate = false) => {
+      if (group.hasAttribute("data-dragging")) return;
+      if (!underline) group.dataset.motionAxis = choiceAxis(Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")).map((button) => button.getBoundingClientRect()));
       const active = group.querySelector<HTMLElement>(".is-selected, [aria-current='page']");
       if (!active || !group.offsetWidth) {
         highlight.style.visibility = "hidden";
@@ -57,6 +61,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       initializedRef.current = true;
     };
 
+    positionRef.current = position;
     position(true);
     const resize = new ResizeObserver(() => position());
     resize.observe(group);
@@ -66,6 +71,18 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     media.addEventListener("change", stop);
     return () => { resize.disconnect(); media.removeEventListener("change", stop); };
   }, [value, underline, children]);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    const highlight = highlightRef.current;
+    if (underline || !group || !highlight) return;
+    // Keep pointer-click suppression alive across the render that commits a drag.
+    const detach = attachChoiceDrag(group, highlight,
+      (button) => { geometryRef.current = ""; button.click(); },
+      () => { geometryRef.current = ""; positionRef.current?.(true); },
+    );
+    return () => { positionRef.current = null; detach(); };
+  }, [underline, Tag]);
 
   useEffect(() => {
     const highlight = highlightRef.current;
