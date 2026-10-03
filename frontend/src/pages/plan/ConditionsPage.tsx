@@ -67,7 +67,7 @@ export default function ConditionsPage() {
             <span className="field-label">Кількість порцій</span>
             <div className="stepper">
               <button type="button" aria-label="Зменшити кількість порцій" onClick={() => updateForm("servings", Math.max(1, form.servings - 1))}>−</button>
-              <strong>{form.servings}</strong>
+              <strong aria-live="polite" aria-atomic="true"><span data-motion-counter style={{ display: "inline-block" }}>{form.servings}</span></strong>
               <button type="button" aria-label="Збільшити кількість порцій" onClick={() => updateForm("servings", Math.min(8, form.servings + 1))}>+</button>
             </div>
           </div>

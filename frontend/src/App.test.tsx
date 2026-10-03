@@ -156,6 +156,16 @@ describe("App routes", () => {
     expect(html).toContain('aria-label="Збільшити кількість порцій"');
   });
 
+  it.each([routes.conditions, routes.settings])("keeps serving units outside animated digits and announces the full count at %s", (path) => {
+    const html = renderRoute(path, { status: "ready", profile: loadedProfile });
+    const content = html.match(/<strong[^>]*aria-live="polite"[^>]*aria-atomic="true"[^>]*>(.*?)<\/strong>/)?.[1];
+
+    expect(content).toBeDefined();
+    expect(content).toMatch(/<span[^>]*data-motion-counter[^>]*>\d+<\/span>/);
+    expect(content).not.toMatch(/data-motion-counter[^>]*>[^<]*порц/);
+    if (path === routes.settings) expect(content).toContain("</span> порції");
+  });
+
   it("renders the food exclusion controls without helper copy", () => {
     const html = renderRoute(routes.restrictions);
 

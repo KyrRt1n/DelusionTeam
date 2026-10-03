@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent } from "react";
 
 import { playMotion } from "./motion.js";
 
-const counters = ".stepper strong, .settings-stepper strong";
+const counters = "[data-motion-counter]";
 
 export function useMotionFeedback() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -11,6 +11,8 @@ export function useMotionFeedback() {
     const root = rootRef.current;
     if (!root) return;
 
+    const values = new WeakMap<HTMLElement, string>();
+    root.querySelectorAll<HTMLElement>(counters).forEach((counter) => values.set(counter, counter.textContent ?? ""));
     const observer = new MutationObserver((records) => {
       const updatedCounters = new Set<HTMLElement>();
       for (const record of records) {
@@ -18,11 +20,24 @@ export function useMotionFeedback() {
         const counter = element?.closest<HTMLElement>(counters);
         if (counter) updatedCounters.add(counter);
       }
-      updatedCounters.forEach((counter) => playMotion(counter, [
-        { opacity: 0.3, transform: "translateY(5px) scale(0.92)" },
-        { opacity: 1, transform: "translateY(-1px) scale(1.04)", offset: 0.7 },
-        { opacity: 1, transform: "translateY(0) scale(1)" },
-      ], { duration: 280 }));
+      updatedCounters.forEach((counter) => {
+        const value = counter.textContent ?? "";
+        if (values.get(counter) === value) return;
+        values.set(counter, value);
+        // Sample before replacement so repeated clicks continue the current visual motion.
+        const style = getComputedStyle(counter);
+        const interrupted = counter.getAnimations().some((animation) => animation.playState === "running" || animation.pending);
+        const lift = interrupted ? new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform).m42 : 5;
+        const initial = interrupted
+          ? { opacity: style.opacity, transform: style.transform, filter: style.filter }
+          : { opacity: 0.55, transform: "translateY(5px)", filter: "blur(3.5px)" };
+        playMotion(counter, [
+          { ...initial, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" },
+          { opacity: 0.85, transform: `translateY(${lift * 0.6}px)`, filter: "blur(3.5px)", offset: 0.35, easing: "cubic-bezier(0.4, 0, 0.6, 1)" },
+          { opacity: 1, transform: `translateY(${lift * 0.2}px)`, filter: "blur(3px)", offset: 0.75 },
+          { opacity: 1, transform: "translateY(0)", filter: "none" },
+        ], { duration: 480, easing: "linear" });
+      });
     });
     observer.observe(root, { childList: true, characterData: true, subtree: true });
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
