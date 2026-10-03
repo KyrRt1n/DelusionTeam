@@ -50,18 +50,31 @@
   pointer-events: none;
 }
 
+.segmented-options.motion-choices {
+  background: linear-gradient(155deg, rgba(248, 250, 247, 0.95), rgba(239, 243, 239, 0.85));
+}
+
 .segmented-options.motion-choices .motion-highlight {
-  border: 1px solid rgba(114, 183, 136, 0.7);
+  border: 1px solid #55956b;
   border-radius: 12px;
-  background: linear-gradient(145deg, #ffffff 0%, #dcf4e3 60%, #d1ebd8 100%);
-  box-shadow: inset 0 1px 0 white, 0 3px 12px rgba(27, 83, 55, 0.12);
+  background: linear-gradient(145deg, #bde7cc 0%, #a6dcb9 60%, #91cda9 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 3px 12px rgba(27, 83, 55, 0.18);
 }
 
 .segmented-options.motion-choices .choice-button.is-selected {
-  border-color: transparent;
+  border-color: var(--color-primary);
+  background: rgba(169, 220, 186, 0.35);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
-.segmented-options.motion-choices .choice-button { background: transparent; }
+.segmented-options.motion-choices .choice-button:not(.is-selected) {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.segmented-options.motion-choices .choice-button:not(.is-selected):hover {
+  border-color: #9bad9f;
+  background: rgba(255, 255, 255, 0.9);
+}
 
 .auth-menu-trigger {
   display: flex;
