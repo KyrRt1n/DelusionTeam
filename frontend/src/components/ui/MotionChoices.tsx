@@ -35,7 +35,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       geometryRef.current = geometry;
       const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
-      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, visibility: "visible" });
+      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : getComputedStyle(active).borderRadius, visibility: "visible" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         const dx = previous.left - parent.left - x;
@@ -65,7 +65,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     const stop = () => { highlight.getAnimations().forEach((animation) => animation.cancel()); position(); };
     media.addEventListener("change", stop);
     return () => { resize.disconnect(); media.removeEventListener("change", stop); };
-  }, [value, underline]);
+  }, [value, underline, children]);
 
   useEffect(() => {
     const highlight = highlightRef.current;

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { InputField, parseNumberInputValue } from "../../components/ui/InputField.js";
+import MotionChoices from "../../components/ui/MotionChoices.js";
 import { applianceOptions, timeOptions } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
@@ -74,11 +75,11 @@ export default function ConditionsPage() {
 
           <fieldset className="form-section form-section-wide">
             <legend>Максимальний час</legend>
-            <div className="cooking-time-options">
+            <MotionChoices className="cooking-time-options" value={String(form.maxMinutes)}>
               {timeOptions.map((option) => (
                 <button className={`choice-button${form.maxMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={form.maxMinutes === option.value} onClick={() => updateForm("maxMinutes", option.value)} key={option.value}>{option.label}</button>
               ))}
-            </div>
+            </MotionChoices>
           </fieldset>
         </div>
 

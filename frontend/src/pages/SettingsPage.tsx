@@ -5,6 +5,7 @@ import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { ApplianceIcon } from "../components/ui/ApplianceIcon.js";
 import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
+import MotionChoices from "../components/ui/MotionChoices.js";
 import { normalizeCookingTimeLimit, timeOptions } from "../features/mealPlan/demoData.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals } from "../features/preferences/demoPreferences.js";
 import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
@@ -119,13 +120,13 @@ export default function SettingsPage() {
             <div className="settings-form-grid">
               <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", parseNumberInputValue(event.target.value))} />
               <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => update("servings", Math.max(1, draft.servings - 1))}>−</button><strong aria-live="polite" aria-atomic="true"><span data-motion-counter style={{ display: "inline-block" }}>{draft.servings}</span> порції</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => update("servings", Math.min(12, draft.servings + 1))}>＋</button></div></div>
-              <fieldset className="settings-time-fieldset"><legend>Максимальний час</legend><div className="cooking-time-options">{timeOptions.map((option) => <button className={`choice-button${draft.maxCookingMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={draft.maxCookingMinutes === option.value} onClick={() => update("maxCookingMinutes", option.value)} key={option.value}>{option.label}</button>)}</div></fieldset>
+              <fieldset className="settings-time-fieldset"><legend>Максимальний час</legend><MotionChoices className="cooking-time-options" value={String(draft.maxCookingMinutes)}>{timeOptions.map((option) => <button className={`choice-button${draft.maxCookingMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={draft.maxCookingMinutes === option.value} onClick={() => update("maxCookingMinutes", option.value)} key={option.value}>{option.label}</button>)}</MotionChoices></fieldset>
             </div>
           </section>
 
           <section className="secondary-card settings-section">
             <div className="card-heading"><h2>Харчова ціль</h2><span>Розділ 02</span></div>
-            <fieldset><legend>Ціль раціону</legend><div className="settings-choice-grid goals">{preferenceGoals.map((item) => <button className={draft.goal === item.value ? "is-selected" : ""} type="button" onClick={() => update("goal", item.value)} key={item.value}><strong>{item.label}</strong><small>{item.value === "lose_weight" ? "Помірний дефіцит" : item.value === "maintain" ? "Стабільний баланс" : "Більше енергії"}</small></button>)}</div></fieldset>
+            <fieldset><legend>Ціль раціону</legend><MotionChoices className="settings-choice-grid goals" value={draft.goal}>{preferenceGoals.map((item) => <button className={draft.goal === item.value ? "is-selected" : ""} type="button" aria-pressed={draft.goal === item.value} onClick={() => update("goal", item.value)} key={item.value}><strong>{item.label}</strong><small>{item.value === "lose_weight" ? "Помірний дефіцит" : item.value === "maintain" ? "Стабільний баланс" : "Більше енергії"}</small></button>)}</MotionChoices></fieldset>
             <Link className="profile-settings-link" to={routes.profile}>Власні параметри: вік, зріст, вага →</Link>
           </section>
 

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { Button } from "../../components/ui/Button.js";
+import MotionChoices from "../../components/ui/MotionChoices.js";
 import { alternatives, formatMoney } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 
@@ -26,7 +27,7 @@ export default function ProductReplacementPage() {
           </article>
 
           <h2 className="section-title">Доступні альтернативи</h2>
-          <div className="alternatives-grid" role="radiogroup" aria-label="Альтернативні товари">
+          <MotionChoices className="alternatives-grid" value={selectedAlternativeId} role="radiogroup" aria-label="Альтернативні товари">
             {alternatives.map((alternative) => {
               const selected = selectedAlternativeId === alternative.id;
               return (
@@ -39,7 +40,7 @@ export default function ProductReplacementPage() {
                 </button>
               );
             })}
-          </div>
+          </MotionChoices>
 
           <div className="replacement-actions">
             <Button variant="text" onClick={() => navigate(routes.dish)}>Повернутися без змін</Button>
