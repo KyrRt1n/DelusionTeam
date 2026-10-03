@@ -154,8 +154,8 @@
 
   .settings-choice-grid .is-selected .appliance-icon-frame,
   .store-card.is-selected .radio-mark,
-  .flow-progress .is-active > span,
-  .flow-progress .is-done > span {
+  .flow-progress .is-active .step-link > span,
+  .flow-progress .is-done .step-link > span {
     animation: motion-icon 440ms var(--motion-ease);
   }
 

@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
@@ -10,11 +10,20 @@ import { validateMealPlanConditions } from "../../features/mealPlan/validation.j
 
 export default function ConditionsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { form, toggleAppliance, updateForm } = useMealPlan();
-  const [validationAttempted, setValidationAttempted] = useState(false);
+  const validateOnArrival = (location.state as { validateConditions?: boolean } | null)?.validateConditions === true;
+  const [validationAttempted, setValidationAttempted] = useState(validateOnArrival);
   const appliancesRef = useRef<HTMLFieldSetElement>(null);
   const budgetRef = useRef<HTMLInputElement>(null);
   const errors = validateMealPlanConditions(form);
+
+  useEffect(() => {
+    if (!validateOnArrival) return;
+    setValidationAttempted(true);
+    if (errors.appliances) appliancesRef.current?.focus();
+    else if (errors.budget) budgetRef.current?.focus();
+  }, [location.key]);
 
   const continueToRestrictions = () => {
     setValidationAttempted(true);
@@ -33,7 +42,7 @@ export default function ConditionsPage() {
 
   return (
     <main className="flow-page" id="top">
-      <Progress step={2} />
+      <Progress step={2} onInvalidConditions={continueToRestrictions} />
       <section className="flow-panel" aria-labelledby="conditions-title">
         <div className="flow-heading">
           <p className="eyebrow">Крок 2 із 4</p>
