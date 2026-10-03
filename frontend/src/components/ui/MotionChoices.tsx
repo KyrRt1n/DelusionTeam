@@ -46,12 +46,13 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
         const keyframes: Keyframe[] = underline ? [start, { ...settle, offset: 0.72 }, finish] : [
           { ...start, easing: motionEase },
-          { ...settle, filter: "blur(4.5px)", offset: 0.28, easing: "linear" },
-          { ...finish, filter: "blur(3px)", offset: 0.65, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+          { filter: "blur(4.5px)", offset: 0.08, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+          { filter: "none", offset: 0.28 },
+          { ...settle, offset: 0.42, easing: motionEase },
           finish,
         ];
-        // Time the softness separately from the quick glide so it remains visible while settling.
-        playMotion(highlight, keyframes, { duration: underline ? 420 : 620, easing: underline ? motionEase : "linear" });
+        // Clear blur early while the slower glide and its final settling continue.
+        playMotion(highlight, keyframes, { duration: underline ? 420 : 720, easing: underline ? motionEase : "linear" });
       }
       initializedRef.current = true;
     };

@@ -33,8 +33,10 @@ export function useMotionFeedback() {
           : { opacity: 0.55, transform: "translateY(5px)", filter: "blur(3.5px)" };
         playMotion(counter, [
           { ...initial, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" },
-          { opacity: 0.85, transform: `translateY(${lift * 0.6}px)`, filter: "blur(3.5px)", offset: 0.35, easing: "cubic-bezier(0.4, 0, 0.6, 1)" },
-          { opacity: 1, transform: `translateY(${lift * 0.2}px)`, filter: "blur(3px)", offset: 0.75 },
+          { opacity: 0.85, transform: `translateY(${lift * 0.6}px)`, offset: 0.35, easing: "cubic-bezier(0.4, 0, 0.6, 1)" },
+          // Sharpen after 200 ms while the lift continues settling smoothly.
+          { filter: "none", offset: 200 / 480 },
+          { opacity: 1, transform: `translateY(${lift * 0.2}px)`, offset: 0.75 },
           { opacity: 1, transform: "translateY(0)", filter: "none" },
         ], { duration: 480, easing: "linear" });
       });
