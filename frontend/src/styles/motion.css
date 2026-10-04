@@ -41,23 +41,21 @@
 }
 
 .motion-choices:not(.motion-choices-underline) .motion-highlight {
+  z-index: 2;
   border: 1px solid rgba(54, 113, 76, 0.65);
-  background: linear-gradient(145deg, rgba(198, 239, 213, 0.82), rgba(156, 218, 179, 0.68) 55%, rgba(115, 181, 140, 0.74));
+  background: linear-gradient(145deg, rgba(212, 250, 225, 0.24), rgba(164, 229, 187, 0.12) 55%, rgba(110, 185, 138, 0.2));
   box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.88), inset 0 -3px 5px rgba(38, 100, 62, 0.2), 0 4px 14px rgba(27, 83, 55, 0.2);
-  -webkit-backdrop-filter: blur(1.5px) saturate(1.2);
-  backdrop-filter: blur(1.5px) saturate(1.2);
+  -webkit-backdrop-filter: var(--choice-refraction, saturate(1.15));
+  backdrop-filter: var(--choice-refraction, saturate(1.15));
 }
 
-/* A curved displacement lens bends the backdrop at the rim, with a crisp centre. */
+/* Reflections stay separate from the real backdrop lens above the buttons. */
 .motion-choices:not(.motion-choices-underline) .motion-highlight::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse at 15% 0%, rgba(255, 255, 255, 0.9), transparent 54%), radial-gradient(ellipse at 88% 100%, rgba(227, 255, 237, 0.7), transparent 48%);
-  filter: var(--choice-refraction, none);
-  -webkit-backdrop-filter: blur(0.5px);
-  backdrop-filter: var(--choice-refraction, blur(0.5px));
+  background: radial-gradient(ellipse at 15% 0%, rgba(255, 255, 255, 0.2), transparent 54%), radial-gradient(ellipse at 88% 100%, rgba(227, 255, 237, 0.12), transparent 48%);
   pointer-events: none;
 }
 
@@ -76,7 +74,7 @@
 
 .motion-choices:not(.motion-choices-underline) > button.is-selected {
   border-color: var(--color-primary);
-  background: rgba(169, 220, 186, 0.18);
+  background: rgba(169, 220, 186, 0.35);
   color: var(--color-primary);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
@@ -110,7 +108,7 @@
 }
 .motion-choices:not(.motion-choices-underline)[data-dragging] > button[data-motion-preview] {
   border-color: var(--color-primary);
-  background: rgba(169, 220, 186, 0.18);
+  background: rgba(169, 220, 186, 0.35);
   color: var(--color-primary);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }

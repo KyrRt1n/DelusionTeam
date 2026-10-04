@@ -70,7 +70,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         const dx = previous.left - parent.left - x;
         const dy = previous.top - parent.top - y;
-        // Soften only the moving background; the labels and navigation line stay crisp.
+        // The lens refracts underlying content; its centre and navigation remain clear.
         const start = { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter };
         const settle = { transform: `translate(${-dx * 0.015}px, ${-dy * 0.015}px) scale(1.008, 1)` };
         const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
