@@ -92,8 +92,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     suppressClick = false;
     const button = event.target.closest("button");
     if (!(button instanceof HTMLButtonElement) || button.parentElement !== group || button.disabled || button.getAttribute("aria-disabled") === "true") return;
-    // Touch dragging starts on the selected thumb; other options keep normal page scrolling.
-    if (event.pointerType !== "mouse" && !button.classList.contains("is-selected")) return;
+    // Only the selected thumb is draggable; other options keep normal clicks and scrolling.
+    if (!button.classList.contains("is-selected")) return;
     if (getComputedStyle(highlight).visibility === "hidden") return;
     const available = buttons();
     gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), rect: { left: 0, top: 0, width: 0, height: 0 } };

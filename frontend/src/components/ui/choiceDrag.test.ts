@@ -144,15 +144,16 @@ describe("single-choice dragging", () => {
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
   });
 
-  it("keeps touch scrolling on unselected options and allows the next normal tap after dragging", () => {
+  it.each(["mouse", "touch", "pen"])("keeps unselected options clickable and scrollable after a %s drag", (pointerType) => {
     const f = fixture();
     f.send("pointerdown", 50, 30);
     f.send("pointermove", 270, 30);
     f.send("pointerup", 270, 30);
     f.commit.mockClear();
-    f.send("pointerdown", 160, 30, { pointerType: "touch", target: f.buttons[1] });
-    f.send("pointermove", 160, 100, { pointerType: "touch" });
-    f.send("pointerup", 160, 100, { pointerType: "touch" });
+    f.send("pointerdown", 160, 30, { pointerType, target: f.buttons[1] });
+    f.send("pointermove", 270, 100, { pointerType });
+    f.send("pointerup", 270, 100, { pointerType });
+    expect(f.group.hasAttribute("data-dragging")).toBe(false);
     expect(f.commit).not.toHaveBeenCalled();
     expect(f.group.dispatchEvent(event("click", { detail: 1 }))).toBe(true);
   });

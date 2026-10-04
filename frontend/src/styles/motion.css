@@ -93,10 +93,11 @@
 }
 
 .motion-choices:not(.motion-choices-underline) > button {
-  cursor: grab;
+  cursor: pointer;
   touch-action: pan-y;
   user-select: none;
 }
+.motion-choices > button.is-selected { cursor: grab; }
 .motion-choices[data-motion-axis="vertical"] > button.is-selected { touch-action: pan-x; }
 .motion-choices[data-motion-axis="grid"] > button.is-selected { touch-action: none; }
 .motion-choices > button:disabled,
