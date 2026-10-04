@@ -27,7 +27,7 @@ export function choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filt
   return frames.sort((a, b) => Number(a.offset) - Number(b.offset));
 }
 
-export function choiceRefractionMap(width: number, height: number, radius: number, corners?: GlassCorners) {
+export function choiceRefractionMap(width: number, height: number, radius: number, corners?: GlassCorners, pull?: { x: number; y: number }) {
   // Bound raster work for large cards; SVG stretches the map to the actual size.
   const ratio = Math.min(1, 640 / Math.max(width, height, 1));
   const w = Math.max(1, Math.ceil(width * ratio));
@@ -51,8 +51,13 @@ export function choiceRefractionMap(width: number, height: number, radius: numbe
       const ny = length ? oy / length * Math.sign(py) : qx > qy ? 0 : Math.sign(py);
       const index = (y * w + x) * 4;
       // A convex rim samples inward, magnifying the backdrop without bending the centre.
-      pixels[index] = 128 - nx * bend * 110;
-      pixels[index + 1] = 128 - ny * bend * 110;
+      // Strain bends the body towards the stretched side, not just the bevel.
+      const u = (x + 0.5) / w;
+      const v = (y + 0.5) / h;
+      const bodyX = depth > 0 && pull ? pull.x * 56 * (pull.x > 0 ? u : 1 - u) ** 2 * Math.sin(Math.PI * v) : 0;
+      const bodyY = depth > 0 && pull ? pull.y * 56 * (pull.y > 0 ? v : 1 - v) ** 2 * Math.sin(Math.PI * u) : 0;
+      pixels[index] = 128 - nx * bend * 110 - bodyX;
+      pixels[index + 1] = 128 - ny * bend * 110 - bodyY;
       pixels[index + 2] = 128;
       pixels[index + 3] = 255;
     }

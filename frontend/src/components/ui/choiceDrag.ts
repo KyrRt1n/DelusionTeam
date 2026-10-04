@@ -1,3 +1,4 @@
+import { installGlassPullPrism, type GlassPullPrismFactory } from "./glassPullPrism.js";
 import { elasticGlassGeometry } from "./elasticGlassGeometry.js";
 import { createGlassVelocity, velocityGlassShape, type GlassCorners } from "./glassVelocity.js";
 
@@ -28,7 +29,7 @@ export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number 
   return closest;
 }
 
-export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number, corners?: GlassCorners) => void) {
+export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number, corners?: GlassCorners) => void, prismFactory: GlassPullPrismFactory = installGlassPullPrism) {
   let gesture: { pointerId: number; pointerType: string; startX: number; startY: number; clientX: number; clientY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
   let preview: HTMLButtonElement | null = null;
   let suppressClick = false;
@@ -36,6 +37,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   let displayedSize: ChoiceSize | null = null;
   let morph: { from: ChoiceSize; to: ChoiceSize; start: number } | null = null;
   let morphFrame: number | null = null;
+  let prism: ReturnType<GlassPullPrismFactory> = null;
   const velocity = createGlassVelocity();
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = () => Array.from(group.children).filter((child): child is HTMLButtonElement => child instanceof HTMLButtonElement && !child.disabled && child.getAttribute("aria-disabled") !== "true" && child.getBoundingClientRect().width > 0);
@@ -59,6 +61,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     displayedSize = { width, height, radius };
     if (fluid) optics?.(width, height, radius, fluid.corners);
     else optics?.(width, height, radius);
+    if (!media.matches && (stretch.scaleX > 1 || stretch.scaleY > 1)) prism ??= prismFactory(highlight);
+    prism?.update(media.matches ? 0 : rawLeft - left, media.matches ? 0 : rawTop - top, width, height);
   };
   const tick = (time: number) => {
     morphFrame = null;
@@ -74,7 +78,9 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!media.matches && (morph || speed.x || speed.y)) morphFrame = requestAnimationFrame(tick);
   };
   const reduceMotion = () => {
-    if (!media.matches || !gesture || !targetSize) return;
+    if (!media.matches) return;
+    prism?.dispose(); prism = null;
+    if (!gesture || !targetSize) return;
     stopMorph();
     velocity.reset();
     paintSize(targetSize);
@@ -92,6 +98,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!gesture) return;
     const current = gesture;
     const chosen = preview;
+    if (accept && current.dragged && !media.matches) prism?.settle();
+    else { prism?.dispose(); prism = null; }
     gesture = null;
     stopMorph();
     targetSize = null;
@@ -163,6 +171,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   const cancel = (event?: Event) => {
     if (event && "pointerId" in event && event.pointerId !== gesture?.pointerId) return;
     finish(false);
+    prism?.dispose(); prism = null;
   };
   const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && gesture) { event.preventDefault(); finish(false); } };
   const down = (event: PointerEvent) => {
@@ -177,6 +186,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const rect = button.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     gesture = { pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, clientX: event.clientX, clientY: event.clientY, button, dragged: false, axis: choiceLayoutAxis(available), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    prism?.dispose(); prism = null;
     velocity.reset();
     velocity.sample(event.clientX, event.clientY, performance.now());
     const parent = group.getBoundingClientRect();
@@ -207,6 +217,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   media.addEventListener("change", reduceMotion);
   return () => {
     finish(false);
+    prism?.dispose(); prism = null;
     group.removeEventListener("pointerdown", down);
     group.removeEventListener("click", click, true);
     group.removeEventListener("lostpointercapture", cancel);

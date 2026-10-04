@@ -12,10 +12,14 @@ export function elasticGlassGeometry({ dx, dy, width, height }: ElasticGlassBoun
   return { scaleX, scaleY, transform: `scale(${scaleX}, ${scaleY})`, transformOrigin: `${origin(dx)} ${origin(dy)}` };
 }
 
+export function elasticGlassSpringResponse(t: number) {
+  return t >= 1 ? 0 : Math.exp(-8 * t) * (Math.cos(11 * t) + 0.7 * Math.sin(11 * t));
+}
+
 export function elasticGlassSpringFrames(scaleX: number, scaleY: number): Keyframe[] {
   return Array.from({ length: 17 }, (_, index) => {
     const t = index / 16;
-    const response = index === 16 ? 0 : Math.exp(-8 * t) * (Math.cos(11 * t) + 0.7 * Math.sin(11 * t));
+    const response = elasticGlassSpringResponse(t);
     return { transform: `scale(${1 + (scaleX - 1) * response}, ${1 + (scaleY - 1) * response})`, offset: t };
   });
 }

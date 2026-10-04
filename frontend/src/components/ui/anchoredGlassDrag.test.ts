@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachAnchoredGlassDrag } from "./anchoredGlassDrag.js";
 
+import type { GlassPullPrismFactory } from "./glassPullPrism.js";
+
 class TestStyle {
   [key: string]: unknown;
   transform = "";
@@ -47,11 +49,11 @@ function event(type: string, props: Record<string, unknown> = {}) {
 let detach = () => {};
 afterEach(() => { detach(); detach = () => {}; vi.unstubAllGlobals(); });
 
-function fixture(kind = "glass-surface", elastic = true) {
+function fixture(kind = "glass-surface", elastic = true, prismFactory?: GlassPullPrismFactory) {
   const root = new EventTarget();
   const windowTarget = new EventTarget();
   const media = Object.assign(new EventTarget(), { matches: false });
-  vi.stubGlobal("document", Object.assign(root, { createElement: () => new TestElement([], "SPAN") }));
+  vi.stubGlobal("document", Object.assign(root, { querySelector: () => null, createElement: () => new TestElement([], "SPAN") }));
   vi.stubGlobal("window", Object.assign(windowTarget, { matchMedia: () => media }));
   vi.stubGlobal("Node", TestElement);
   vi.stubGlobal("Element", TestElement);
@@ -74,7 +76,7 @@ function fixture(kind = "glass-surface", elastic = true) {
   if (kind === "glass-surface" || kind === "photo-glass-badge") surface.append(lens);
   surface.style.setProperty("overflow", "hidden");
   surface.style.setProperty("cursor", "pointer");
-  detach = attachAnchoredGlassDrag(root);
+  detach = attachAnchoredGlassDrag(root, prismFactory);
   const send = (type: string, x = 50, y = 50, props: Record<string, unknown> = {}) => {
     const value = event(type, { target: button, isPrimary: true, button: 0, pointerId: 1, pointerType: "mouse", clientX: x, clientY: y, ...props });
     root.dispatchEvent(value);
@@ -84,6 +86,26 @@ function fixture(kind = "glass-surface", elastic = true) {
 }
 
 describe("anchored glass pulling", () => {
+  it.each(["auth-menu-popover", "glass-surface"])("adds proportional optics on the correct backdrop for %s", (kind) => {
+    const prism = { update: vi.fn(), settle: vi.fn(), dispose: vi.fn() };
+    const factory = vi.fn(() => prism);
+    const f = fixture(kind, true, factory);
+    f.send("pointerdown"); f.send("pointermove", 150, 70);
+    expect(factory).toHaveBeenCalledWith(kind === "glass-surface" ? f.lens : f.surface);
+    expect(prism.update).toHaveBeenLastCalledWith(100, 20, 300, 80);
+    f.send("pointerup", 150, 70);
+    expect(prism.settle).toHaveBeenCalledWith(420);
+    detach();
+    expect(prism.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("never creates stretch optics on excluded photo badges", () => {
+    const factory = vi.fn();
+    const f = fixture("photo-glass-badge", false, factory);
+    f.send("pointerdown"); f.send("pointermove", 500, -500);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
   it.each(["auth-menu-popover", "select-popover"])("keeps %s backdrop constant through pulling, spring return and cancellation", async (kind) => {
     const f = fixture(kind);
     f.surface.style.setProperty("backdrop-filter", "blur(22px) saturate(1.35)");

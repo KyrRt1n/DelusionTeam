@@ -1,10 +1,11 @@
 import { elasticGlassGeometry, elasticGlassSpringFrames } from "./elasticGlassGeometry.js";
+import { installGlassPullPrism, type GlassPullPrismFactory } from "./glassPullPrism.js";
 import { playMotion } from "./motion.js";
 
 const surfaceSelector = ".glass-surface[data-glass-elastic='true'], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .confirmation-modal, .mobile-drawer, .budget-card";
 const excludedSelector = ".photo-glass-badge, [data-glass-elastic='false'], [data-closing], input, textarea, select, [contenteditable='true'], [disabled], [aria-disabled='true']";
 
-function material(surface: HTMLElement) {
+function material(surface: HTMLElement, prismFactory: GlassPullPrismFactory) {
   const original = new Map<string, string>();
   const change = (property: string, value: string) => {
     original.set(property, surface.style.getPropertyValue(property));
@@ -37,20 +38,22 @@ function material(surface: HTMLElement) {
     change("box-shadow", "none");
     change("overflow", "visible");
   } else change("overflow", "visible");
+  const prism = prismFactory(existing ? shell : surface);
   change("cursor", "grabbing");
   change("user-select", "none");
   surface.setAttribute("data-glass-pulling", "");
   const restore = () => {
+    prism?.dispose();
     if (existing) { existing.style.transform = previousTransform; existing.style.transformOrigin = previousOrigin; }
     else shell.remove();
     original.forEach((value, property) => value ? surface.style.setProperty(property, value) : surface.style.removeProperty(property));
     surface.removeAttribute("data-glass-pulling");
   };
-  return { shell, restore };
+  return { shell, restore, prism };
 }
 
 /** Delegate to current surfaces so new popovers and route content need no listeners. */
-export function attachAnchoredGlassDrag(root: EventTarget = document) {
+export function attachAnchoredGlassDrag(root: EventTarget = document, prismFactory: GlassPullPrismFactory = installGlassPullPrism) {
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   let gesture: { surface: HTMLElement; pointerId: number; pointerType: string; x: number; y: number; width: number; height: number; dragged: boolean; material?: ReturnType<typeof material>; scaleX: number; scaleY: number } | null = null;
   let settling: { restore: () => void; animation: Animation | null } | null = null;
@@ -76,6 +79,7 @@ export function attachAnchoredGlassDrag(root: EventTarget = document) {
     suppressClick = current.surface;
     const animation = spring ? playMotion(current.material.shell, elasticGlassSpringFrames(current.scaleX, current.scaleY), { duration: 420, easing: "linear" }) : null;
     if (!animation) { current.material.restore(); return; }
+    current.material.prism?.settle(420);
     const ending = { animation, restore: current.material.restore };
     settling = ending;
     void animation.finished.catch(() => undefined).then(() => { if (settling === ending) { settling = null; ending.restore(); } });
@@ -90,11 +94,12 @@ export function attachAnchoredGlassDrag(root: EventTarget = document) {
       // Horizontal touch pulling is available; native vertical page/panel scrolling wins.
       if (gesture.pointerType === "touch" && Math.abs(dy) > Math.abs(dx) * 1.2) { finish(false); return; }
       gesture.dragged = true;
-      gesture.material = material(gesture.surface);
+      gesture.material = material(gesture.surface, prismFactory);
       gesture.surface.setPointerCapture(event.pointerId);
     }
     event.preventDefault();
     const geometry = elasticGlassGeometry({ dx, dy, width: gesture.width, height: gesture.height });
+    gesture.material?.prism?.update(dx, dy, gesture.width, gesture.height);
     gesture.scaleX = geometry.scaleX;
     gesture.scaleY = geometry.scaleY;
     Object.assign(gesture.material?.shell.style ?? {}, { transform: geometry.transform, transformOrigin: geometry.transformOrigin });

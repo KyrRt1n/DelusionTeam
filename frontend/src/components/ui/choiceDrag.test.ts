@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachChoiceDrag, choiceAxis, choiceLayoutAxis, closestChoice } from "./choiceDrag.js";
 
+import type { GlassPullPrismFactory } from "./glassPullPrism.js";
+
 type Box = { left: number; top: number; width: number; height: number };
 class TestElement extends EventTarget {
   visualScale = 1;
@@ -43,14 +45,14 @@ function event(type: string, properties: Record<string, unknown> = {}) {
 let cleanup = () => {};
 afterEach(() => { cleanup(); cleanup = () => {}; vi.unstubAllGlobals(); });
 
-function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
+function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box, prismFactory?: GlassPullPrismFactory) {
   const documentTarget = new EventTarget();
   const windowTarget = new EventTarget();
   const media = Object.assign(new EventTarget(), { matches: false });
   const frames = new Map<number, FrameRequestCallback>();
   let frameId = 0;
   let time = 0;
-  vi.stubGlobal("document", documentTarget);
+  vi.stubGlobal("document", Object.assign(documentTarget, { querySelector: () => null }));
   vi.stubGlobal("window", Object.assign(windowTarget, { matchMedia: () => media }));
   vi.stubGlobal("performance", { now: () => time });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++frameId, callback); return frameId; });
@@ -68,7 +70,7 @@ function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
   const commit = vi.fn();
   const restore = vi.fn();
   const optics = vi.fn();
-  cleanup = attachChoiceDrag(group as unknown as HTMLElement, highlight as unknown as HTMLElement, commit, restore, optics);
+  cleanup = attachChoiceDrag(group as unknown as HTMLElement, highlight as unknown as HTMLElement, commit, restore, optics, prismFactory);
   const send = (type: string, x: number, y: number, properties: Record<string, unknown> = {}) => {
     const target = type === "pointerdown" ? group : documentTarget;
     target.dispatchEvent(event(type, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, pointerType: "mouse", target: buttons[0], ...properties }));
@@ -84,6 +86,22 @@ function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
 }
 
 describe("single-choice dragging", () => {
+  it("increases real optics only on blocked motion, then settles and cleans up", () => {
+    const prism = { update: vi.fn(), settle: vi.fn(), dispose: vi.fn() };
+    const factory = vi.fn(() => prism);
+    const f = fixture(false, undefined, undefined, factory);
+    f.send("pointerdown", 50, 30); f.send("pointermove", 80, 30);
+    expect(factory).not.toHaveBeenCalled();
+    f.send("pointermove", 80, 250);
+    expect(factory).toHaveBeenCalledWith(f.highlight);
+    expect(prism.update.mock.calls.at(-1)?.[1]).toBeGreaterThan(200);
+    f.send("pointerup", 80, 250);
+    expect(prism.settle).toHaveBeenCalledOnce();
+    f.setReducedMotion(true);
+    expect(prism.dispose).toHaveBeenCalledOnce();
+    expect(f.commit).not.toHaveBeenCalled();
+  });
+
   it("deforms during a fast held drag, settles when stationary and updates the optical outline", () => {
     const f = fixture();
     f.send("pointerdown", 50, 30);
