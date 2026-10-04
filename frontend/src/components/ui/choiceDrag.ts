@@ -1,5 +1,6 @@
 type ChoiceBox = { left: number; top: number; width: number; height: number };
 type ChoiceAxis = "horizontal" | "vertical" | "grid";
+type ChoiceSize = { width: number; height: number; radius: number };
 
 export function choiceAxis(boxes: ChoiceBox[]): ChoiceAxis {
   const first = boxes[0];
@@ -21,10 +22,42 @@ export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number 
 }
 
 export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number) => void) {
-  let gesture: { pointerId: number; startX: number; startY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
+  let gesture: { pointerId: number; startX: number; startY: number; clientX: number; clientY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
   let preview: HTMLButtonElement | null = null;
   let suppressClick = false;
+  let targetSize: ChoiceSize | null = null;
+  let morph: { from: ChoiceSize; to: ChoiceSize; start: number } | null = null;
+  let morphFrame: number | null = null;
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = () => Array.from(group.children).filter((child): child is HTMLButtonElement => child instanceof HTMLButtonElement && !child.disabled && child.getAttribute("aria-disabled") !== "true" && child.getBoundingClientRect().width > 0);
+  const stopMorph = () => {
+    if (morphFrame !== null) cancelAnimationFrame(morphFrame);
+    morphFrame = null;
+    morph = null;
+  };
+  const paintSize = ({ width, height, radius }: ChoiceSize) => {
+    if (!gesture) return;
+    const parent = group.getBoundingClientRect();
+    // Keep the same point within the tile under the pointer as the lens changes size.
+    const left = Math.max(-6, Math.min(parent.width - width + 6, gesture.clientX - parent.left - gesture.grabX * (width - 12) - 6));
+    const top = Math.max(-6, Math.min(parent.height - height + 6, gesture.clientY - parent.top - gesture.grabY * (height - 12) - 6));
+    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px` });
+    optics?.(width, height, radius);
+  };
+  const tick = (time: number) => {
+    if (!gesture || !morph) return;
+    const progress = media.matches ? 1 : Math.max(0, Math.min(1, (time - morph.start) / 260));
+    const ease = progress * progress * (3 - 2 * progress);
+    const { from, to } = morph;
+    paintSize({ width: from.width + (to.width - from.width) * ease, height: from.height + (to.height - from.height) * ease, radius: from.radius + (to.radius - from.radius) * ease });
+    if (progress < 1) morphFrame = requestAnimationFrame(tick);
+    else { morphFrame = null; morph = null; }
+  };
+  const reduceMotion = () => {
+    if (!media.matches || !gesture || !targetSize) return;
+    stopMorph();
+    paintSize(targetSize);
+  };
   const removeGestureListeners = () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
@@ -39,6 +72,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const current = gesture;
     const chosen = preview;
     gesture = null;
+    stopMorph();
+    targetSize = null;
     removeGestureListeners();
     preview?.removeAttribute("data-motion-preview");
     preview = null;
@@ -59,12 +94,13 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const dy = event.clientY - gesture.startY;
     const distance = gesture.axis === "horizontal" ? Math.abs(dx) : gesture.axis === "vertical" ? Math.abs(dy) : Math.hypot(dx, dy);
     if (!gesture.dragged && distance < 6) return;
-    const parent = group.getBoundingClientRect();
     if (!gesture.dragged) {
       gesture.dragged = true;
       group.setAttribute("data-dragging", "");
       gesture.button.setPointerCapture(event.pointerId);
     }
+    gesture.clientX = event.clientX;
+    gesture.clientY = event.clientY;
     event.preventDefault();
     const available = buttons();
     const next = available[closestChoice(available.map((button) => button.getBoundingClientRect()), event.clientX, event.clientY)] ?? null;
@@ -74,10 +110,20 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
       const height = target.height + 12;
       const borderRadius = parseFloat(getComputedStyle(next).borderRadius);
       const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;
-      const left = Math.max(-6, Math.min(parent.width - width + 6, event.clientX - parent.left - gesture.grabX * target.width - 6));
-      const top = Math.max(-6, Math.min(parent.height - height + 6, event.clientY - parent.top - gesture.grabY * target.height - 6));
-      Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px` });
-      optics?.(width, height, radius);
+      // Sample before retargeting; changing hover must never restart from stale dimensions.
+      const visible = highlight.getBoundingClientRect();
+      const visibleRadius = parseFloat(getComputedStyle(highlight).borderRadius);
+      const from = { width: visible.width, height: visible.height, radius: Number.isFinite(visibleRadius) ? visibleRadius : radius };
+      paintSize(from);
+      if (!targetSize || targetSize.width !== width || targetSize.height !== height || targetSize.radius !== radius) {
+        stopMorph();
+        targetSize = { width, height, radius };
+        if (media.matches) paintSize(targetSize);
+        else {
+          morph = { from, to: targetSize, start: performance.now() };
+          morphFrame = requestAnimationFrame(tick);
+        }
+      }
     }
     if (next !== preview) {
       preview?.removeAttribute("data-motion-preview");
@@ -102,10 +148,11 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const available = buttons();
     const rect = button.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, clientX: event.clientX, clientY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
     const parent = group.getBoundingClientRect();
     const borderRadius = parseFloat(getComputedStyle(button).borderRadius);
     const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;
+    targetSize = { width: rect.width + 12, height: rect.height + 12, radius };
     highlight.getAnimations().forEach((animation) => animation.cancel());
     Object.assign(highlight.style, { left: `${rect.left - parent.left - 6}px`, top: `${rect.top - parent.top - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px`, borderRadius: `${radius}px`, transform: "none", filter: "none" });
     optics?.(rect.width + 12, rect.height + 12, radius);
@@ -126,10 +173,12 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   group.addEventListener("pointerdown", down);
   group.addEventListener("click", click, true);
   group.addEventListener("lostpointercapture", cancel);
+  media.addEventListener("change", reduceMotion);
   return () => {
     finish(false);
     group.removeEventListener("pointerdown", down);
     group.removeEventListener("click", click, true);
     group.removeEventListener("lostpointercapture", cancel);
+    media.removeEventListener("change", reduceMotion);
   };
 }

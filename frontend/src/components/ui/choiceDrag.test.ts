@@ -38,8 +38,15 @@ afterEach(() => { cleanup(); cleanup = () => {}; vi.unstubAllGlobals(); });
 function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
   const documentTarget = new EventTarget();
   const windowTarget = new EventTarget();
+  const media = Object.assign(new EventTarget(), { matches: false });
+  const frames = new Map<number, FrameRequestCallback>();
+  let frameId = 0;
+  let time = 0;
   vi.stubGlobal("document", documentTarget);
-  vi.stubGlobal("window", windowTarget);
+  vi.stubGlobal("window", Object.assign(windowTarget, { matchMedia: () => media }));
+  vi.stubGlobal("performance", { now: () => time });
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++frameId, callback); return frameId; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
   vi.stubGlobal("Element", TestElement);
   vi.stubGlobal("HTMLButtonElement", TestButton);
   vi.stubGlobal("getComputedStyle", (element: TestElement) => ({ visibility: "visible", borderRadius: element.style.borderRadius ?? "12px" }));
@@ -58,7 +65,14 @@ function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
     const target = type === "pointerdown" ? group : documentTarget;
     target.dispatchEvent(event(type, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, pointerType: "mouse", target: buttons[0], ...properties }));
   };
-  return { group, buttons, highlight, commit, restore, optics, send, documentTarget, windowTarget };
+  const advance = (ms: number) => {
+    time += ms;
+    const callbacks = Array.from(frames.values());
+    frames.clear();
+    callbacks.forEach((callback) => callback(time));
+  };
+  const setReducedMotion = (matches: boolean) => { media.matches = matches; media.dispatchEvent(event("change")); };
+  return { group, buttons, highlight, commit, restore, optics, send, documentTarget, windowTarget, advance, setReducedMotion, pendingFrames: () => frames.size };
 }
 
 describe("single-choice dragging", () => {
@@ -92,24 +106,31 @@ describe("single-choice dragging", () => {
     expect(f.commit).not.toHaveBeenCalled();
   });
 
-  it.each([[812, 48, 196, 132], [196, 132, 812, 48], [400, 120, 36, 24]])("resizes to an unequal hovered tile before release (%i × %i to %i × %i)", (sourceWidth, sourceHeight, targetWidth, targetHeight) => {
+  it.each([[812, 48, 196, 132], [196, 132, 812, 48], [400, 120, 36, 24]])("smoothly resizes to an unequal hovered tile before release (%i × %i to %i × %i)", (sourceWidth, sourceHeight, targetWidth, targetHeight) => {
     const source = { left: 110, top: 105, width: sourceWidth, height: sourceHeight };
     const target = { left: 130 + sourceWidth, top: 105, width: targetWidth, height: targetHeight };
     const f = fixture(false, [source, target, { left: 110, top: 285, width: 24, height: 24 }], { left: 100, top: 90, width: sourceWidth + targetWidth + 50, height: 240 });
     f.send("pointerdown", source.left + source.width / 4, source.top + source.height / 2);
     f.send("pointermove", target.left + target.width / 4, target.top + target.height / 2);
-    expect(f.highlight.style).toMatchObject({ left: `${target.left - 106}px`, top: "9px", width: `${targetWidth + 12}px`, height: `${targetHeight + 12}px` });
-    expect(f.optics).toHaveBeenLastCalledWith(targetWidth + 12, targetHeight + 12, 18);
+    expect(f.highlight.style).toMatchObject({ width: `${sourceWidth + 12}px`, height: `${sourceHeight + 12}px` });
+    expect(f.optics).toHaveBeenLastCalledWith(sourceWidth + 12, sourceHeight + 12, 18);
     expect(f.buttons[1].hasAttribute("data-motion-preview")).toBe(true);
     expect(f.buttons[0].hasAttribute("data-motion-preview")).toBe(false);
     expect(f.buttons[0].classList.contains("is-selected")).toBe(true);
     expect(f.buttons[1].classList.contains("is-selected")).toBe(false);
     expect(f.commit).not.toHaveBeenCalled();
     expect(f.restore).not.toHaveBeenCalled();
+    f.advance(130);
+    expect(f.highlight.style).toMatchObject({ width: `${(sourceWidth + targetWidth) / 2 + 12}px`, height: `${(sourceHeight + targetHeight) / 2 + 12}px` });
+    expect(f.optics).toHaveBeenLastCalledWith((sourceWidth + targetWidth) / 2 + 12, (sourceHeight + targetHeight) / 2 + 12, 18);
+    f.advance(130);
+    expect(f.highlight.style).toMatchObject({ left: `${target.left - 106}px`, top: "9px", width: `${targetWidth + 12}px`, height: `${targetHeight + 12}px` });
     // Re-entering the original tile restores its own expanded dimensions while held.
     f.send("pointermove", source.left + source.width / 4, source.top + source.height / 2);
+    f.advance(260);
     expect(f.highlight.style).toMatchObject({ left: "4px", top: "9px", width: `${sourceWidth + 12}px`, height: `${sourceHeight + 12}px` });
     f.send("pointermove", target.left + target.width / 4, target.top + target.height / 2);
+    f.advance(260);
     f.send("pointerup", target.left + target.width / 4, target.top + target.height / 2);
     expect(f.commit).toHaveBeenCalledOnce();
     expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
@@ -123,8 +144,96 @@ describe("single-choice dragging", () => {
     f.send("pointerdown", 50, 30);
     expect(f.highlight.style.borderRadius).toBe("6px");
     f.send("pointermove", 160, 30);
+    f.advance(130);
+    expect(f.highlight.style.borderRadius).toBe("16px");
+    expect(f.optics).toHaveBeenLastCalledWith(112, 62, 16);
+    f.advance(130);
     expect(f.highlight.style.borderRadius).toBe("26px");
     expect(f.optics).toHaveBeenLastCalledWith(112, 62, 26);
+  });
+
+  it("retargets rapidly crossed sizes from the displayed shape and preserves the pointer anchor", () => {
+    const f = fixture(false, [{ left: 10, top: 5, width: 100, height: 50 }, { left: 200, top: 5, width: 400, height: 120 }, { left: 700, top: 5, width: 36, height: 80 }], { left: 0, top: 0, width: 1200, height: 200 });
+    f.send("pointerdown", 35, 30);
+    f.send("pointermove", 300, 65);
+    f.advance(100);
+    const visible = f.highlight.getBoundingClientRect();
+    expect(visible.width).toBeGreaterThan(112);
+    expect(visible.width).toBeLessThan(412);
+    f.send("pointermove", 709, 45);
+    expect(f.highlight.getBoundingClientRect()).toMatchObject({ width: visible.width, height: visible.height });
+    expect(f.pendingFrames()).toBe(1);
+    f.advance(130);
+    const halfway = f.highlight.getBoundingClientRect();
+    expect(halfway.width).toBeCloseTo((visible.width + 48) / 2, 8);
+    expect(halfway.height).toBeCloseTo((visible.height + 92) / 2, 8);
+    expect(halfway.left + 6 + (halfway.width - 12) / 4).toBeCloseTo(709, 8);
+    expect(halfway.top + 6 + (halfway.height - 12) / 2).toBeCloseTo(45, 8);
+    expect(f.optics).toHaveBeenLastCalledWith(halfway.width, halfway.height, 18);
+    f.advance(130);
+    expect(f.highlight.style).toMatchObject({ left: "694px", top: "-1px", width: "48px", height: "92px" });
+    expect(f.pendingFrames()).toBe(0);
+    expect(f.commit).not.toHaveBeenCalled();
+  });
+
+  it("follows pointer moves without restarting the same target's resize timing", () => {
+    const f = fixture(false, [{ left: 10, top: 5, width: 100, height: 50 }, { left: 200, top: 5, width: 400, height: 120 }, { left: 700, top: 5, width: 36, height: 80 }], { left: 0, top: 0, width: 1200, height: 200 });
+    f.send("pointerdown", 35, 30);
+    f.send("pointermove", 300, 65);
+    f.advance(100);
+    const width = f.highlight.getBoundingClientRect().width;
+    f.send("pointermove", 400, 65);
+    expect(f.highlight.getBoundingClientRect().width).toBe(width);
+    expect(parseFloat(f.highlight.style.left!) + 6 + (width - 12) / 4).toBeCloseTo(400, 8);
+    f.advance(160);
+    expect(f.highlight.style.width).toBe("412px");
+    expect(f.pendingFrames()).toBe(0);
+  });
+
+  it("releases midway from the visible dimensions and stops the held resize before committing", () => {
+    const f = fixture(false, [{ left: 10, top: 5, width: 100, height: 50 }, { left: 200, top: 5, width: 400, height: 120 }, { left: 700, top: 5, width: 36, height: 80 }], { left: 0, top: 0, width: 1200, height: 200 });
+    f.commit.mockImplementation(() => f.highlight.getBoundingClientRect());
+    f.send("pointerdown", 35, 30);
+    f.send("pointermove", 300, 65);
+    f.advance(130);
+    f.send("pointerup", 300, 65);
+    expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
+    expect(f.commit.mock.results[0]?.value).toMatchObject({ width: 262, height: 97 });
+    expect(f.pendingFrames()).toBe(0);
+    const calls = f.optics.mock.calls.length;
+    f.advance(400);
+    expect(f.optics.mock.calls.length).toBe(calls);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+  });
+
+  it.each(["before", "during"])("applies target dimensions immediately when reduced motion is enabled %s resizing", (when) => {
+    const f = fixture(false, [{ left: 10, top: 5, width: 100, height: 50 }, { left: 200, top: 5, width: 400, height: 120 }, { left: 700, top: 5, width: 36, height: 80 }], { left: 0, top: 0, width: 1200, height: 200 });
+    if (when === "before") f.setReducedMotion(true);
+    f.send("pointerdown", 35, 30);
+    expect(f.highlight.style.width).toBe("112px");
+    f.send("pointermove", 300, 65);
+    if (when === "during") { f.advance(130); f.setReducedMotion(true); }
+    expect(f.highlight.style).toMatchObject({ left: "194px", top: "-1px", width: "412px", height: "132px" });
+    expect(f.optics).toHaveBeenLastCalledWith(412, 132, 18);
+    expect(f.pendingFrames()).toBe(0);
+  });
+
+  it.each(["pointercancel", "escape", "blur", "resize", "detach"])("stops an unfinished hover resize on %s", (reason) => {
+    const f = fixture(false, [{ left: 10, top: 5, width: 100, height: 50 }, { left: 200, top: 5, width: 400, height: 120 }, { left: 700, top: 5, width: 36, height: 80 }], { left: 0, top: 0, width: 1200, height: 200 });
+    f.send("pointerdown", 35, 30);
+    f.send("pointermove", 300, 65);
+    f.advance(65);
+    expect(f.pendingFrames()).toBe(1);
+    if (reason === "pointercancel") f.send(reason, 300, 65);
+    else if (reason === "escape") f.documentTarget.dispatchEvent(event("keydown", { key: "Escape" }));
+    else if (reason === "detach") cleanup();
+    else f.windowTarget.dispatchEvent(event(reason));
+    expect(f.pendingFrames()).toBe(0);
+    const calls = f.optics.mock.calls.length;
+    f.advance(400);
+    expect(f.optics.mock.calls.length).toBe(calls);
+    expect(f.restore).toHaveBeenCalledOnce();
+    expect(f.commit).not.toHaveBeenCalled();
   });
 
   it.each([{ isPrimary: false }, { button: 1 }, { button: 2 }])("ignores non-primary presses %j", (properties) => {
