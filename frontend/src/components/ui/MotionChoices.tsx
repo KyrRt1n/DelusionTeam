@@ -1,13 +1,18 @@
-import { useEffect, useRef, type HTMLAttributes } from "react";
+import { useEffect, useId, useRef, type HTMLAttributes } from "react";
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
 import { attachChoiceDrag, choiceAxis } from "./choiceDrag.js";
+import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
 
 type MotionChoicesProps = HTMLAttributes<HTMLElement> & { as?: "div" | "nav"; value: string; underline?: boolean };
 
 export default function MotionChoices({ as: Tag = "div", value, underline = false, className = "", children, ...props }: MotionChoicesProps) {
   const groupRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLSpanElement>(null);
+  const filterId = `choice-glass-${useId().replace(/:/g, "")}`;
+  const lensRef = useRef<SVGFilterElement>(null);
+  const mapRef = useRef<SVGFEImageElement>(null);
+  const opticsRef = useRef("");
   const initializedRef = useRef(false);
   const geometryRef = useRef("");
   const positionRef = useRef<((animate?: boolean) => void) | null>(null);
@@ -37,9 +42,30 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       const geometry = `${x},${y},${width},${height}`;
       if (geometryRef.current === geometry && initializedRef.current) return;
       geometryRef.current = geometry;
+      const activeRadius = getComputedStyle(active).borderRadius;
+      const optics = `${width},${height},${activeRadius}`;
+      if (!underline && opticsRef.current !== optics && lensRef.current && mapRef.current) {
+        const map = choiceRefractionMap(width, height, parseFloat(activeRadius) || 12);
+        const canvas = document.createElement("canvas");
+        canvas.width = map.width;
+        canvas.height = map.height;
+        const context = canvas.getContext("2d");
+        if (context) {
+          const image = context.createImageData(map.width, map.height);
+          image.data.set(map.pixels);
+          context.putImageData(image, 0, 0);
+          mapRef.current.setAttribute("href", canvas.toDataURL());
+          [lensRef.current, mapRef.current].forEach((element) => {
+            element.setAttribute("width", String(width));
+            element.setAttribute("height", String(height));
+          });
+          highlight.style.setProperty("--choice-refraction", `url("#${filterId}")`);
+          opticsRef.current = optics;
+        }
+      }
       const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
-      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : getComputedStyle(active).borderRadius, visibility: "visible" });
+      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         const dx = previous.left - parent.left - x;
@@ -48,15 +74,10 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         const start = { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter };
         const settle = { transform: `translate(${-dx * 0.015}px, ${-dy * 0.015}px) scale(1.008, 1)` };
         const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
-        const keyframes: Keyframe[] = underline ? [start, { ...settle, offset: 0.72 }, finish] : [
-          { ...start, easing: motionEase },
-          { filter: "blur(4.5px)", offset: 0.08, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-          { filter: "none", offset: 0.28 },
-          { ...settle, offset: 0.42, easing: motionEase },
-          finish,
-        ];
-        // Clear blur early while the slower glide and its final settling continue.
-        playMotion(highlight, keyframes, { duration: underline ? 420 : 720, easing: underline ? motionEase : "linear" });
+        const keyframes = underline ? [start, { ...settle, offset: 0.72 }, finish] : choiceSpringFrames({
+          dx, dy, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
+        });
+        playMotion(highlight, keyframes, { duration: underline ? 420 : choiceSpringDuration, easing: underline ? motionEase : "linear" });
       }
       initializedRef.current = true;
     };
@@ -70,7 +91,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     const stop = () => { highlight.getAnimations().forEach((animation) => animation.cancel()); position(); };
     media.addEventListener("change", stop);
     return () => { resize.disconnect(); media.removeEventListener("change", stop); };
-  }, [value, underline, children]);
+  }, [value, underline, children, filterId]);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -91,6 +112,14 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
 
   return (
     <Tag ref={groupRef} className={`${className} motion-choices${underline ? " motion-choices-underline" : ""}`} {...props}>
+      {!underline && <svg className="motion-glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <filter ref={lensRef} id={filterId} x="0" y="0" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+            <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="rim" />
+            <feDisplacementMap in="SourceGraphic" in2="rim" scale="16" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>}
       <span ref={highlightRef} className="motion-highlight" aria-hidden="true" />
       {children}
     </Tag>
