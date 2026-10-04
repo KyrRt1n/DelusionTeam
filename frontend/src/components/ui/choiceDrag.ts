@@ -1,4 +1,5 @@
 import { elasticGlassGeometry } from "./elasticGlassGeometry.js";
+import { createGlassVelocity, velocityGlassShape, type GlassCorners } from "./glassVelocity.js";
 
 type ChoiceBox = { left: number; top: number; width: number; height: number };
 type ChoiceAxis = "horizontal" | "vertical" | "grid";
@@ -27,7 +28,7 @@ export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number 
   return closest;
 }
 
-export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number) => void) {
+export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number, corners?: GlassCorners) => void) {
   let gesture: { pointerId: number; pointerType: string; startX: number; startY: number; clientX: number; clientY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
   let preview: HTMLButtonElement | null = null;
   let suppressClick = false;
@@ -35,6 +36,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   let displayedSize: ChoiceSize | null = null;
   let morph: { from: ChoiceSize; to: ChoiceSize; start: number } | null = null;
   let morphFrame: number | null = null;
+  const velocity = createGlassVelocity();
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = () => Array.from(group.children).filter((child): child is HTMLButtonElement => child instanceof HTMLButtonElement && !child.disabled && child.getAttribute("aria-disabled") !== "true" && child.getBoundingClientRect().width > 0);
   const stopMorph = () => {
@@ -52,22 +54,29 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const left = gesture.axis === "vertical" ? track.left - parent.left - 6 : Math.max(-6, Math.min(parent.width - width + 6, rawLeft));
     const top = gesture.axis === "horizontal" ? track.top - parent.top - 6 : Math.max(-6, Math.min(parent.height - height + 6, rawTop));
     const stretch = elasticGlassGeometry({ dx: media.matches ? 0 : rawLeft - left, dy: media.matches ? 0 : rawTop - top, width, height });
-    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px`, transform: stretch.transform, transformOrigin: stretch.transformOrigin });
+    const fluid = media.matches ? null : velocityGlassShape(width, height, radius, velocity.at(performance.now()));
+    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: fluid?.borderRadius ?? `${radius}px`, transform: fluid ? `${stretch.transform} scale(${fluid.scaleX}, ${fluid.scaleY})` : stretch.transform, transformOrigin: stretch.transformOrigin });
     displayedSize = { width, height, radius };
-    optics?.(width, height, radius);
+    if (fluid) optics?.(width, height, radius, fluid.corners);
+    else optics?.(width, height, radius);
   };
   const tick = (time: number) => {
-    if (!gesture || !morph) return;
-    const progress = media.matches ? 1 : Math.max(0, Math.min(1, (time - morph.start) / 260));
-    const ease = progress * progress * (3 - 2 * progress);
-    const { from, to } = morph;
-    paintSize({ width: from.width + (to.width - from.width) * ease, height: from.height + (to.height - from.height) * ease, radius: from.radius + (to.radius - from.radius) * ease });
-    if (progress < 1) morphFrame = requestAnimationFrame(tick);
-    else { morphFrame = null; morph = null; }
+    morphFrame = null;
+    if (!gesture || !displayedSize) return;
+    if (morph) {
+      const progress = media.matches ? 1 : Math.max(0, Math.min(1, (time - morph.start) / 260));
+      const ease = progress * progress * (3 - 2 * progress);
+      const { from, to } = morph;
+      paintSize({ width: from.width + (to.width - from.width) * ease, height: from.height + (to.height - from.height) * ease, radius: from.radius + (to.radius - from.radius) * ease });
+      if (progress === 1) morph = null;
+    } else paintSize(displayedSize);
+    const speed = velocity.at(time);
+    if (!media.matches && (morph || speed.x || speed.y)) morphFrame = requestAnimationFrame(tick);
   };
   const reduceMotion = () => {
     if (!media.matches || !gesture || !targetSize) return;
     stopMorph();
+    velocity.reset();
     paintSize(targetSize);
   };
   const removeGestureListeners = () => {
@@ -87,6 +96,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     stopMorph();
     targetSize = null;
     displayedSize = null;
+    velocity.reset();
     removeGestureListeners();
     preview?.removeAttribute("data-motion-preview");
     preview = null;
@@ -114,6 +124,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
       group.setAttribute("data-dragging", "");
       gesture.button.setPointerCapture(event.pointerId);
     }
+    velocity.sample(event.clientX, event.clientY, performance.now());
     gesture.clientX = event.clientX;
     gesture.clientY = event.clientY;
     event.preventDefault();
@@ -141,6 +152,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
         }
       }
     }
+    if (!media.matches && morphFrame === null && Math.hypot(velocity.at(performance.now()).x, velocity.at(performance.now()).y)) morphFrame = requestAnimationFrame(tick);
     if (next !== preview) {
       preview?.removeAttribute("data-motion-preview");
       preview = next;
@@ -165,6 +177,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const rect = button.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     gesture = { pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, clientX: event.clientX, clientY: event.clientY, button, dragged: false, axis: choiceLayoutAxis(available), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    velocity.reset();
+    velocity.sample(event.clientX, event.clientY, performance.now());
     const parent = group.getBoundingClientRect();
     const borderRadius = parseFloat(getComputedStyle(button).borderRadius);
     const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;

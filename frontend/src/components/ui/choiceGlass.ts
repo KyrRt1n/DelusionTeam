@@ -1,3 +1,5 @@
+import type { GlassCorners } from "./glassVelocity.js";
+
 type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; width: number; height: number; filter: string; landFromExpanded?: boolean };
 
 export const choiceSpringDuration = 720;
@@ -25,18 +27,19 @@ export function choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filt
   return frames.sort((a, b) => Number(a.offset) - Number(b.offset));
 }
 
-export function choiceRefractionMap(width: number, height: number, radius: number) {
+export function choiceRefractionMap(width: number, height: number, radius: number, corners?: GlassCorners) {
   // Bound raster work for large cards; SVG stretches the map to the actual size.
   const ratio = Math.min(1, 640 / Math.max(width, height, 1));
   const w = Math.max(1, Math.ceil(width * ratio));
   const h = Math.max(1, Math.ceil(height * ratio));
-  const r = Math.max(1, Math.min(radius * ratio, w / 2, h / 2));
+  const radii = (corners ?? [radius, radius, radius, radius]).map((value) => Math.max(1, Math.min(value * ratio, w / 2, h / 2)));
   const band = Math.max(1, Math.min(14 * ratio, h * 0.24));
   const pixels = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const px = x + 0.5 - w / 2;
       const py = y + 0.5 - h / 2;
+      const r = radii[py < 0 ? px < 0 ? 0 : 1 : px < 0 ? 3 : 2]!;
       const qx = Math.abs(px) - (w / 2 - r);
       const qy = Math.abs(py) - (h / 2 - r);
       const ox = Math.max(qx, 0);

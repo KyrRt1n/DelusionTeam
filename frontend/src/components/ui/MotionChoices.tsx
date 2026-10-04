@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, type HTMLAttributes } from "react";
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
+import type { GlassCorners } from "./glassVelocity.js";
 import { attachChoiceDrag, choiceLayoutAxis } from "./choiceDrag.js";
 import ChromaticRefraction from "./ChromaticRefraction.js";
 import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
@@ -19,11 +20,11 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
   const geometryRef = useRef("");
   const positionRef = useRef<((animate?: boolean) => void) | null>(null);
 
-  const updateOptics = useCallback((width: number, height: number, radius: number) => {
+  const updateOptics = useCallback((width: number, height: number, radius: number, corners?: GlassCorners) => {
     const highlight = highlightRef.current;
-    const optics = `${width},${height},${radius}`;
+    const optics = `${width},${height},${radius},${corners?.join(",") ?? ""}`;
     if (underline || opticsRef.current === optics || !highlight || !lensRef.current || !mapRef.current) return;
-    const map = choiceRefractionMap(width, height, radius);
+    const map = choiceRefractionMap(width, height, radius, corners);
     const canvas = document.createElement("canvas");
     canvas.width = map.width;
     canvas.height = map.height;
@@ -72,7 +73,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       updateOptics(width, height, Number.isFinite(radius) ? radius : 12);
       const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
-      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible", transformOrigin: "center" });
+      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible", transformOrigin: "center", transform: "none", filter: "none" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         // Centre-based scaling preserves the sampled rectangle when sizes differ.
@@ -110,7 +111,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     const detach = attachChoiceDrag(group, highlight,
       (button) => { geometryRef.current = ""; button.click(); },
       () => { geometryRef.current = ""; positionRef.current?.(true); },
-      (width, height, radius) => { heldRef.current = true; updateOptics(width, height, radius); },
+      (width, height, radius, corners) => { heldRef.current = true; updateOptics(width, height, radius, corners); },
     );
     return () => { positionRef.current = null; detach(); };
   }, [underline, Tag, updateOptics]);

@@ -31,6 +31,16 @@ describe("choice glass optics", () => {
     expect(map.pixels[corner + 1]).toBeGreaterThan(156);
   });
 
+  it("refracts along asymmetric velocity corners instead of the old symmetric rim", () => {
+    const symmetric = choiceRefractionMap(100, 60, 18);
+    const asymmetric = choiceRefractionMap(100, 60, 18, [10, 24, 24, 10]);
+    const pixel = (map: typeof symmetric, x: number, y: number) => Array.from(map.pixels.slice((y * map.width + x) * 4, (y * map.width + x) * 4 + 4));
+    expect(pixel(asymmetric, 5, 5)).not.toEqual(pixel(symmetric, 5, 5));
+    expect(pixel(asymmetric, 94, 5)).not.toEqual(pixel(asymmetric, 5, 5));
+    expect(pixel(asymmetric, 50, 30)).toEqual([128, 128, 128, 255]);
+    expect(asymmetric.pixels.length).toBe(symmetric.pixels.length);
+  });
+
   it("bounds map allocation and handles tiny geometry", () => {
     const large = choiceRefractionMap(1600, 200, 20);
     expect(large.width).toBe(640);

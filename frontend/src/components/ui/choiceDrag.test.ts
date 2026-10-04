@@ -84,6 +84,40 @@ function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
 }
 
 describe("single-choice dragging", () => {
+  it("deforms during a fast held drag, settles when stationary and updates the optical outline", () => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30);
+    f.advance(16);
+    f.send("pointermove", 90, 30);
+    const corners = f.highlight.style.borderRadius!.split(" ").map(parseFloat);
+    expect(corners).toHaveLength(4);
+    expect(corners[1]).toBeGreaterThan(corners[0]!);
+    expect(f.optics).toHaveBeenLastCalledWith(112, 62, 18, corners);
+    expect(f.pendingFrames()).toBe(1);
+    f.advance(170);
+    expect(f.highlight.style.borderRadius).toBe("18px");
+    expect(f.highlight.style.transform).toBe("scale(1, 1)");
+    expect(f.pendingFrames()).toBe(0);
+    f.send("pointerup", 90, 30);
+    expect(f.commit).not.toHaveBeenCalled();
+  });
+
+  it.each(["pointercancel", "blur", "resize", "reduced", "detach"])("stops velocity frames on %s", (reason) => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30);
+    f.advance(16);
+    f.send("pointermove", 90, 30);
+    expect(f.pendingFrames()).toBe(1);
+    if (reason === "reduced") f.setReducedMotion(true);
+    else if (reason === "detach") cleanup();
+    else if (reason === "blur" || reason === "resize") f.windowTarget.dispatchEvent(event(reason));
+    else f.send(reason, 90, 30);
+    expect(f.pendingFrames()).toBe(0);
+    const calls = f.optics.mock.calls.length;
+    f.advance(16);
+    expect(f.optics).toHaveBeenCalledTimes(calls);
+  });
+
   it("recognizes rows, columns and wrapped grids", () => {
     const a = { left: 0, top: 0, width: 100, height: 50 };
     expect(choiceAxis([a, { ...a, left: 110 }])).toBe("horizontal");
