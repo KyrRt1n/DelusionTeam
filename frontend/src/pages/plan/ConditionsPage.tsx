@@ -43,7 +43,7 @@ export default function ConditionsPage() {
 
   return (
     <main className="flow-page" id="top">
-      <Progress step={2} onInvalidConditions={continueToRestrictions} />
+      <Progress step={2} />
       <section className="flow-panel" aria-labelledby="conditions-title">
         <div className="flow-heading">
           <p className="eyebrow">Крок 2 із 4</p>
