@@ -1,4 +1,27 @@
 import type { GlassCorners } from "./glassVelocity.js";
+import { playMotion } from "./motion.js";
+
+const movingChoices = new WeakMap<HTMLElement, Animation>();
+
+export function cancelChoiceMotion(highlight: HTMLElement) {
+  movingChoices.delete(highlight);
+  highlight.removeAttribute("data-choice-moving");
+  highlight.getAnimations().forEach((animation) => animation.cancel());
+}
+
+export function playChoiceMotion(highlight: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  cancelChoiceMotion(highlight);
+  const animation = playMotion(highlight, frames, options);
+  if (!animation) return;
+  movingChoices.set(highlight, animation);
+  highlight.setAttribute("data-choice-moving", "");
+  void animation.finished.catch(() => undefined).then(() => {
+    // An interrupted spring must not turn off a newer spring's optics.
+    if (movingChoices.get(highlight) !== animation) return;
+    movingChoices.delete(highlight);
+    highlight.removeAttribute("data-choice-moving");
+  });
+}
 
 type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; width: number; height: number; filter: string; landFromExpanded?: boolean };
 

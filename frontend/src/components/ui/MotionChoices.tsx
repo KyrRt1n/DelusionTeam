@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useRef, type HTMLAttributes } from "react";
 
-import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
+import { motionEase, prefersReducedMotion } from "./motion.js";
 import type { GlassCorners } from "./glassVelocity.js";
 import { attachChoiceDrag, choiceLayoutAxis } from "./choiceDrag.js";
 import ChromaticRefraction from "./ChromaticRefraction.js";
-import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
+import { cancelChoiceMotion, choiceRefractionMap, choiceSpringDuration, choiceSpringFrames, playChoiceMotion } from "./choiceGlass.js";
 
 type MotionChoicesProps = HTMLAttributes<HTMLElement> & { as?: "div" | "nav"; value: string; underline?: boolean };
 
@@ -52,6 +52,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       if (!underline) group.dataset.motionAxis = choiceLayoutAxis(Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")));
       const active = group.querySelector<HTMLElement>(".is-selected, [aria-current='page']");
       if (!active || !group.offsetWidth) {
+        cancelChoiceMotion(highlight);
         highlight.style.visibility = "hidden";
         initializedRef.current = false;
         heldRef.current = false;
@@ -72,7 +73,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       const radius = parseFloat(activeRadius);
       updateOptics(width, height, Number.isFinite(radius) ? radius : 12);
       const previousFilter = getComputedStyle(highlight).filter;
-      highlight.getAnimations().forEach((animation) => animation.cancel());
+      cancelChoiceMotion(highlight);
       Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible", transformOrigin: "center", transform: "none", filter: "none" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
@@ -86,7 +87,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         const keyframes = underline ? [start, { ...settle, offset: 0.72 }, finish] : choiceSpringFrames({
           dx, dy, width, height, landFromExpanded: heldRef.current, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
         });
-        playMotion(highlight, keyframes, { duration: underline ? 420 : choiceSpringDuration, easing: underline ? motionEase : "linear" });
+        playChoiceMotion(highlight, keyframes, { duration: underline ? 420 : choiceSpringDuration, easing: underline ? motionEase : "linear" });
       }
       heldRef.current = false;
       initializedRef.current = true;
@@ -98,7 +99,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     resize.observe(group);
     Array.from(group.children).forEach((child) => { if (child !== highlight) resize.observe(child); });
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const stop = () => { highlight.getAnimations().forEach((animation) => animation.cancel()); position(); };
+    const stop = () => { cancelChoiceMotion(highlight); geometryRef.current = ""; position(); };
     media.addEventListener("change", stop);
     return () => { resize.disconnect(); media.removeEventListener("change", stop); };
   }, [value, underline, children, filterId, updateOptics]);
@@ -118,7 +119,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
 
   useEffect(() => {
     const highlight = highlightRef.current;
-    return () => { highlight?.getAnimations().forEach((animation) => animation.cancel()); };
+    return () => { if (highlight) cancelChoiceMotion(highlight); };
   }, []);
 
   return (
