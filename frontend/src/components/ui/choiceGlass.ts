@@ -55,8 +55,8 @@ export function choiceRefractionMap(width: number, height: number, radius: numbe
       // Strain bends the body towards the stretched side, not just the bevel.
       const u = (x + 0.5) / w;
       const v = (y + 0.5) / h;
-      const bodyX = depth > 0 && pull ? pull.x * 88 * (pull.x > 0 ? u : 1 - u) ** 1.2 * Math.sin(Math.PI * v) : 0;
-      const bodyY = depth > 0 && pull ? pull.y * 88 * (pull.y > 0 ? v : 1 - v) ** 1.2 * Math.sin(Math.PI * u) : 0;
+      const bodyX = depth > 0 && pull ? pull.x * 72 * (pull.x > 0 ? u : 1 - u) ** 1.6 * Math.sin(Math.PI * v) : 0;
+      const bodyY = depth > 0 && pull ? pull.y * 72 * (pull.y > 0 ? v : 1 - v) ** 1.6 * Math.sin(Math.PI * u) : 0;
       pixels[index] = 128 - nx * bend * 110 - bodyX;
       pixels[index + 1] = 128 - ny * bend * 110 - bodyY;
       pixels[index + 2] = 128;

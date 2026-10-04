@@ -105,7 +105,8 @@ describe("stretch-dependent prism optics", () => {
     expect(filter.getAttribute("width")).toBe("368");
     expect(filter.querySelector("feImage")?.getAttribute("x")).toBe("-64");
     const scales = filter.querySelectorAll("feDisplacementMap").map((node) => Number(node.getAttribute("scale")));
-    expect(scales[0]).toBeGreaterThan(40);
+    expect(scales[0]).toBeGreaterThan(32);
+    expect(scales[0]).toBeLessThan(48);
     f.prism.settle(); f.advance(80);
     expect(Number(f.foreground?.getAttribute("data-glass-prism-content"))).toBeLessThan(1);
     f.advance(420);
@@ -123,7 +124,8 @@ describe("stretch-dependent prism optics", () => {
     expect(Math.abs(strained.pixels[at + 1]! - 128)).toBeGreaterThan(50);
     const opposite = (60 * 240 + 48) * 4;
     const sidePull = choiceRefractionMap(240, 120, 18, undefined, { x: 1, y: 0 });
-    expect(128 - sidePull.pixels[opposite]!).toBeGreaterThan(10);
+    expect(128 - sidePull.pixels[opposite]!).toBeGreaterThan(4);
+    expect(128 - sidePull.pixels[opposite]!).toBeLessThan(10);
     expect(choiceRefractionMap(240, 120, 18, undefined, { x: 0, y: 0 }).pixels).toEqual(base.pixels);
   });
 
