@@ -68,14 +68,15 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
-        const dx = previous.left - parent.left - x;
-        const dy = previous.top - parent.top - y;
+        // Centre-based scaling preserves the sampled rectangle when sizes differ.
+        const dx = previous.left - parent.left - x + (underline ? 0 : (previous.width - width) / 2);
+        const dy = previous.top - parent.top - y + (underline ? 0 : (previous.height - height) / 2);
         // The lens refracts underlying content; its centre and navigation remain clear.
         const start = { transform: `translate(${dx}px, ${dy}px) scale(${previous.width / width}, ${previous.height / height})`, filter: underline ? "none" : previousFilter };
         const settle = { transform: `translate(${-dx * 0.015}px, ${-dy * 0.015}px) scale(1.008, 1)` };
         const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
         const keyframes = underline ? [start, { ...settle, offset: 0.72 }, finish] : choiceSpringFrames({
-          dx, dy, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
+          dx, dy, width, height, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
         });
         playMotion(highlight, keyframes, { duration: underline ? 420 : choiceSpringDuration, easing: underline ? motionEase : "linear" });
       }

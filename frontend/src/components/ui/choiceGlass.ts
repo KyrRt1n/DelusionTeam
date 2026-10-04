@@ -1,21 +1,21 @@
-type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; filter: string };
+type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; width: number; height: number; filter: string };
 
 export const choiceSpringDuration = 720;
 
-export function choiceSpringFrames({ dx, dy, scaleX, scaleY, filter }: ChoiceOrigin): Keyframe[] {
+export function choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter }: ChoiceOrigin): Keyframe[] {
   const distance = Math.hypot(dx, dy);
-  const directionX = distance ? Math.abs(dx) / distance : 1;
-  const directionY = distance ? Math.abs(dy) / distance : 0;
-  const scaleDelta = Math.max(Math.abs(scaleX - 1), Math.abs(scaleY - 1));
   const frames: Keyframe[] = Array.from({ length: 25 }, (_, index) => {
     const t = index / 24;
     // Damped spring, with bounded overshoot even across a large card/grid.
     const response = index === 24 ? 0 : Math.exp(-7.5 * t) * (Math.cos(10 * t) + 0.75 * Math.sin(10 * t));
     const position = response < 0 ? response * Math.min(1, 40 / (distance || 1)) : response;
-    const size = response < 0 ? response * Math.min(1, 0.025 / (scaleDelta || 1)) : response;
-    const stretch = index === 24 ? 0 : 0.045 * Math.exp(-5 * t) * Math.sin(12 * t);
-    const sx = 1 + (scaleX - 1) * size + stretch * (1.3 * directionX - 0.3);
-    const sy = 1 + (scaleY - 1) * size + stretch * (1.3 * directionY - 0.3);
+    // Finish the size morph at arrival; the pixel pulse supplies its own bounce.
+    const size = Math.max(response, 0);
+    // Equal 6 px edge expansion on arrival, even on very wide or thin choices.
+    const landing = t < 0.64 ? 12 * Math.sin(Math.PI * t / 0.64) ** 2 : 0;
+    const recoil = t > 0.64 && index !== 24 ? -0.8 * Math.sin(Math.PI * (t - 0.64) / 0.36) * Math.exp(-3 * (t - 0.64)) : 0;
+    const sx = 1 + (scaleX - 1) * size + (landing + recoil) / Math.max(width, 1);
+    const sy = 1 + (scaleY - 1) * size + (landing + recoil) / Math.max(height, 1);
     return { transform: `translate(${dx * position}px, ${dy * position}px) scale(${sx}, ${sy})`, offset: t };
   });
   frames[0] = { ...frames[0], filter };

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
 
-function transforms(dx: number, dy: number, scaleX = 1, scaleY = 1) {
-  return choiceSpringFrames({ dx, dy, scaleX, scaleY, filter: "none" })
+function transforms(dx: number, dy: number, scaleX = 1, scaleY = 1, width = 240, height = 48) {
+  return choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter: "none" })
     .filter((frame) => frame.transform)
     .map((frame) => String(frame.transform).match(/-?[\d.]+(?:e[+-]?\d+)?/g)!.map(Number));
 }
@@ -53,7 +53,41 @@ describe("choice spring settling", () => {
     expect(Math.min(...samples.map(([x]) => x!))).toBeGreaterThan(-6);
     expect(samples.some(([, , sx]) => sx! > 1.015)).toBe(true);
     expect(samples.some(([, , sx]) => sx! < 1)).toBe(true);
-    expect(samples.every(([, , sx, sy]) => Math.abs(sx! - 1) < 0.035 && Math.abs(sy! - 1) < 0.035)).toBe(true);
+    expect(samples.every(([, , sx, sy]) => Math.abs(sx! - 1) * 240 < 12.01 && Math.abs(sy! - 1) * 48 < 12.01)).toBe(true);
+  });
+
+  it.each([[300, 0], [0, 300], [-240, -160]])("arrives enlarged in both axes then adheres for direction %j", (dx, dy) => {
+    const samples = transforms(dx, dy);
+    const arrival = samples.slice(6, 11);
+    expect(arrival.some(([, , sx, sy]) => sx! > 1.03 && sy! > 1.03)).toBe(true);
+    expect(arrival.every(([, , sx, sy]) => sx! > 1 && sy! > 1)).toBe(true);
+    expect(samples[0]).toEqual([dx, dy, 1, 1]);
+    expect(samples.every(([, , sx, sy]) => (sx! - 1) * 240 < 12.01 && (sy! - 1) * 48 < 12.01)).toBe(true);
+    const settling = samples.slice(20);
+    expect(settling.every(([, , sx, sy]) => Math.abs(sx! - 1) * 240 < 0.8 && Math.abs(sy! - 1) * 48 < 0.8)).toBe(true);
+    expect(settling.some(([, , sx, sy]) => sx! < 1 && sy! < 1)).toBe(true);
+    expect(samples.at(-1)).toEqual([0, 0, 1, 1]);
+  });
+
+  it.each([[240, 48], [812, 48], [136, 48], [132, 132]])("expands equally in pixels for a %i by %i choice", (width, height) => {
+    const samples = transforms(300, 0, 1, 1, width, height);
+    const growth = samples.map(([, , sx, sy]) => [(sx! - 1) * width, (sy! - 1) * height]);
+    growth.forEach(([x, y]) => expect(x).toBeCloseTo(y!, 6));
+    const arrival = growth.slice(6, 11);
+    expect(Math.max(...arrival.map(([x]) => x!))).toBeGreaterThan(11);
+    expect(Math.max(...growth.map(([x]) => x!))).toBeLessThanOrEqual(12);
+    expect(growth.at(-1)).toEqual([0, 0]);
+  });
+
+  it.each([
+    [196 / 812, 1, 812, 48], [812 / 196, 1, 196, 48],
+    [1, 1.5, 400, 120], [1, 2, 136, 48],
+  ])("keeps landing growth equal after resizing from %j x %j", (scaleX, scaleY, width, height) => {
+    const arrival = transforms(300, 80, scaleX, scaleY, width, height).slice(6, 11);
+    arrival.forEach(([, , sx, sy]) => {
+      expect((sx! - 1) * width).toBeCloseTo((sy! - 1) * height, 6);
+      expect((sx! - 1) * width).toBeGreaterThan(9);
+    });
   });
 
   it("keeps vertical/grid settling bounded and full-width resizing positive", () => {
@@ -67,7 +101,7 @@ describe("choice spring settling", () => {
   });
 
   it("preserves interrupted blur and sharpens at 200 ms before settling ends", () => {
-    const frames = choiceSpringFrames({ dx: 40, dy: 0, scaleX: 1, scaleY: 1, filter: "blur(2px)" });
+    const frames = choiceSpringFrames({ dx: 40, dy: 0, scaleX: 1, scaleY: 1, width: 240, height: 48, filter: "blur(2px)" });
     expect(frames[0]?.filter).toBe("blur(2px)");
     expect(frames.find((frame) => frame.offset === 200 / choiceSpringDuration)?.filter).toBe("none");
     expect(frames.at(-1)?.filter).toBe("none");
