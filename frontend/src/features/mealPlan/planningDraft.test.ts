@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { initialMealPlanForm } from "./demoData.js";
-import { createPlanningDraft, getAvailablePlanningStep, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
+import { createPlanningDraft, getAvailablePlanningStep, getNavigablePlanningStep, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
 
 describe("planning draft progress", () => {
-  it("keeps future steps locked even when the default fields are valid", () => {
+  it("opens only the next step while valid defaults keep reached progress unchanged", () => {
     const draft = createPlanningDraft();
     expect(getAvailablePlanningStep(draft)).toBe(1);
+    expect(getNavigablePlanningStep(draft)).toBe(2);
+    expect(draft.reachedStep).toBe(1);
     expect(draft.form).toEqual(initialMealPlanForm);
+  });
+
+  it.each([[1, 2], [2, 3], [3, 4], [4, 4]] as const)("opens the nearest frontier after reached step %i", (reached, frontier) => {
+    const draft = reachPlanningStep(createPlanningDraft(), reached);
+    expect(getNavigablePlanningStep(draft)).toBe(frontier);
+    expect(getAvailablePlanningStep(draft)).toBe(reached);
   });
 
   it.each([
@@ -25,6 +33,7 @@ describe("planning draft progress", () => {
     const previousForm = draft.form;
     const returned = reachPlanningStep(draft, current);
     expect(getAvailablePlanningStep(returned)).toBe(reached);
+    expect(getNavigablePlanningStep(returned)).toBe(Math.min(reached + 1, 4));
     expect(returned.form).toBe(previousForm);
     expect(returned.form).toMatchObject({ budget: 475, servings: 4, goal: "Набір маси", exclusions: "Гриби, оливки", wish: "Менше гострого" });
   });
@@ -41,6 +50,7 @@ describe("planning draft progress", () => {
     const reviewed = reachPlanningStep(createPlanningDraft(), 4);
     const invalid = updatePlanningDraft(reviewed, "budget", budget);
     expect(getAvailablePlanningStep(invalid)).toBe(2);
+    expect(getNavigablePlanningStep(invalid)).toBe(2);
     expect(invalid.reachedStep).toBe(4);
     expect(getAvailablePlanningStep(reachPlanningStep(invalid, 4))).toBe(2);
   });
@@ -50,8 +60,10 @@ describe("planning draft progress", () => {
     const invalid = updatePlanningDraft(filled, "appliances", []);
     const repaired = updatePlanningDraft(invalid, "appliances", ["Духовка"]);
     expect(getAvailablePlanningStep(invalid)).toBe(2);
+    expect(getNavigablePlanningStep(invalid)).toBe(2);
     expect(invalid.reachedStep).toBe(4);
     expect(getAvailablePlanningStep(repaired)).toBe(4);
+    expect(getNavigablePlanningStep(repaired)).toBe(4);
     expect(getAvailablePlanningStep(reachPlanningStep(repaired, 2))).toBe(4);
     expect(repaired.form.wish).toBe("Без смаження");
   });
@@ -67,9 +79,24 @@ describe("planning draft progress", () => {
     const previous = updatePlanningDraft(reachPlanningStep(createPlanningDraft(), 4), "goal", "Схуднення");
     const fresh = createPlanningDraft();
     expect(getAvailablePlanningStep(fresh)).toBe(1);
+    expect(getNavigablePlanningStep(fresh)).toBe(2);
     expect(fresh.form).toEqual(initialMealPlanForm);
     expect(fresh.form.appliances).not.toBe(initialMealPlanForm.appliances);
     expect(previous.form.goal).toBe("Схуднення");
     expect(previous.reachedStep).toBe(4);
+  });
+
+  it("keeps conditions accessible but blocks further steps in a new invalid draft", () => {
+    const draft = updatePlanningDraft(createPlanningDraft(), "appliances", []);
+    expect(getNavigablePlanningStep(draft)).toBe(2);
+    expect(draft.reachedStep).toBe(1);
+  });
+
+  it("requires a known selected store before opening the next step", () => {
+    const draft = reachPlanningStep(createPlanningDraft(), 4);
+    const invalid = { ...draft, form: { ...draft.form, storeId: "missing" as typeof draft.form.storeId } };
+    expect(getNavigablePlanningStep(invalid)).toBe(1);
+    expect(invalid.reachedStep).toBe(4);
+    expect(invalid.form.budget).toBe(draft.form.budget);
   });
 });

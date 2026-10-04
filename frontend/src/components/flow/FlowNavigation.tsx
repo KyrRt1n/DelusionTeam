@@ -5,18 +5,20 @@ import { Link, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes.js";
 import { progressLabels } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
-import { getAvailablePlanningStep, reachPlanningStep, type PlanningStep } from "../../features/mealPlan/planningDraft.js";
+import { getAvailablePlanningStep, getNavigablePlanningStep, reachPlanningStep, type PlanningStep } from "../../features/mealPlan/planningDraft.js";
 import { Button } from "../ui/Button.js";
 
 const stepRoutes = { 1: routes.store, 2: routes.conditions, 3: routes.restrictions, 4: routes.review } as const;
 
-export function getStepDestination(step: PlanningStep, currentStep: PlanningStep, availableStep: PlanningStep) {
-  return step !== currentStep && step <= availableStep ? stepRoutes[step] : null;
+export function getStepDestination(step: PlanningStep, currentStep: PlanningStep, navigableStep: PlanningStep) {
+  return step !== currentStep && step <= navigableStep ? stepRoutes[step] : null;
 }
 
 export function Progress({ step }: { step: PlanningStep }) {
   const { form, reachedStep, markPlanningStepReached } = useMealPlan();
-  const availableStep = getAvailablePlanningStep(reachPlanningStep({ form, reachedStep }, step));
+  const draft = reachPlanningStep({ form, reachedStep }, step);
+  const availableStep = getAvailablePlanningStep(draft);
+  const navigableStep = getNavigablePlanningStep(draft);
 
   useEffect(() => { markPlanningStepReached(step); }, [step, markPlanningStepReached]);
 
@@ -26,8 +28,8 @@ export function Progress({ step }: { step: PlanningStep }) {
       {progressLabels.map((label, index) => {
         const number = (index + 1) as PlanningStep;
         const isActive = number === step;
-        const destination = getStepDestination(number, step, availableStep);
-        const isDone = !isActive && destination !== null;
+        const destination = getStepDestination(number, step, navigableStep);
+        const isDone = !isActive && number <= availableStep && destination !== null;
         const content = <><span aria-hidden="true">{isDone ? <AppIcon name="check" size={16} /> : number}</span><small>{label}</small></>;
 
         return (

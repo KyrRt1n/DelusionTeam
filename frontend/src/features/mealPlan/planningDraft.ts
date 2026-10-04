@@ -1,4 +1,4 @@
-import { initialMealPlanForm } from "./demoData.js";
+import { initialMealPlanForm, stores } from "./demoData.js";
 import type { MealPlanForm } from "./types.js";
 import { validateMealPlanConditions } from "./validation.js";
 
@@ -13,6 +13,12 @@ export function getAvailablePlanningStep(draft: PlanningDraft): PlanningStep {
   return Object.keys(validateMealPlanConditions(draft.form)).length > 0
     ? Math.min(draft.reachedStep, 2) as PlanningStep
     : draft.reachedStep;
+}
+
+export function getNavigablePlanningStep(draft: PlanningDraft): PlanningStep {
+  if (!Object.prototype.hasOwnProperty.call(stores, draft.form.storeId)) return 1;
+  const frontier = Math.min(draft.reachedStep + 1, 4) as PlanningStep;
+  return getAvailablePlanningStep({ ...draft, reachedStep: frontier });
 }
 
 export function reachPlanningStep(draft: PlanningDraft, step: PlanningStep): PlanningDraft {
