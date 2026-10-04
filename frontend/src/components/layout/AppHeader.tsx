@@ -27,9 +27,9 @@ export default function AppHeader() {
   const [logoutError, setLogoutError] = useState("");
   const activeRef = useRef(true);
   const drawer = useAnimatedPresence<HTMLElement>(menuOpen, "drawer");
-  const profileMenu = useAnimatedPresence<HTMLDivElement>(profileOpen, "popover");
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLButtonElement>(null);
+  const profileMenu = useAnimatedPresence<HTMLDivElement>(profileOpen, "popover", profileTriggerRef);
   const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), drawer.present, drawer.panelRef);
 
   useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);

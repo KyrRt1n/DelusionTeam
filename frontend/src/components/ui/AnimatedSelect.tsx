@@ -12,7 +12,7 @@ export default function AnimatedSelect({ label, value, options, onChange }: Anim
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const presence = useAnimatedPresence<HTMLDivElement>(open, "popover");
+  const presence = useAnimatedPresence<HTMLDivElement>(open, "popover", triggerRef);
   const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
 
   useEffect(() => {
