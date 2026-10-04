@@ -37,16 +37,16 @@ export function velocityGlassShape(width: number, height: number, radius: number
   if (!Number.isFinite(speed) || speed < 0.04 || !Number.isFinite(width + height + radius) || width <= 0 || height <= 0) return null;
   const nx = velocity.x / speed;
   const ny = velocity.y / speed;
-  const pressure = 1 - Math.exp(-speed / 0.85);
+  const pressure = 1 - Math.exp(-speed / 0.65);
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
     const facing = (x! * nx + y! * ny) / Math.SQRT2;
-    const bend = facing > 0 ? 9 * facing : 7 * facing;
+    const bend = facing > 0 ? 14 * facing : 11 * facing;
     return Math.round(Math.max(0, Math.min(Math.min(width, height) / 2, radius + bend * pressure)) * 2) / 2;
   }) as [number, number, number, number];
   return {
     corners,
     borderRadius: corners.map((value) => `${value}px`).join(" "),
-    scaleX: 1 + (5 * Math.abs(nx) - 2 * Math.abs(ny)) * pressure / Math.max(width, 36),
-    scaleY: 1 + (5 * Math.abs(ny) - 2 * Math.abs(nx)) * pressure / Math.max(height, 36),
+    scaleX: 1 + (9 * Math.abs(nx) - 3.5 * Math.abs(ny)) * pressure / Math.max(width, 36),
+    scaleY: 1 + (9 * Math.abs(ny) - 3.5 * Math.abs(nx)) * pressure / Math.max(height, 36),
   };
 }

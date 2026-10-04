@@ -49,10 +49,21 @@ describe("glass velocity", () => {
 
   it.each([[812, 48], [36, 24], [132, 132]])("bounds deformation in pixels for a %i by %i lens", (width, height) => {
     const shape = velocityGlassShape(width, height, 18, { x: 100, y: 0 })!;
-    expect((shape.scaleX - 1) * width).toBeLessThanOrEqual(5.001);
-    expect((1 - shape.scaleY) * height).toBeLessThanOrEqual(2.001);
+    expect((shape.scaleX - 1) * width).toBeLessThanOrEqual(9.001);
+    expect((1 - shape.scaleY) * height).toBeLessThanOrEqual(3.501);
     expect(shape.corners.every((radius) => radius >= 0 && radius <= Math.min(width, height) / 2)).toBe(true);
     expect(velocityGlassShape(width, height, 18, { x: 0.02, y: 0 })).toBeNull();
+  });
+
+  it("has visible deformation at an ordinary drag speed without growing with tile width", () => {
+    const ordinary = velocityGlassShape(240, 60, 18, { x: 0.6, y: 0 })!;
+    const wide = velocityGlassShape(812, 60, 18, { x: 0.6, y: 0 })!;
+    const stretch = (ordinary.scaleX - 1) * 240;
+    expect(stretch).toBeGreaterThan(5);
+    expect(stretch).toBeLessThan(6);
+    expect((1 - ordinary.scaleY) * 60).toBeGreaterThan(2);
+    expect(ordinary.corners[1] - ordinary.corners[0]).toBeGreaterThan(10);
+    expect((wide.scaleX - 1) * 812).toBeCloseTo(stretch);
   });
 
   it("rejects non-finite and empty geometry", () => {
