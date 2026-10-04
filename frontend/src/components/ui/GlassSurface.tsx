@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type HTMLAttributes } from "react";
 
 import { choiceRefractionMap } from "./choiceGlass.js";
+import ChromaticRefraction from "./ChromaticRefraction.js";
 
 type GlassSurfaceProps = HTMLAttributes<HTMLDivElement> & { blur?: number };
 
@@ -51,7 +52,7 @@ export default function GlassSurface({ children, className = "", blur = 0.7, ...
         <defs><filter ref={filterRef} id={filterId} x="0" y="0" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="rim" />
           <feGaussianBlur in="SourceGraphic" stdDeviation={blur} result="backdrop" />
-          <feDisplacementMap in="backdrop" in2="rim" scale="16" xChannelSelector="R" yChannelSelector="G" />
+          <ChromaticRefraction input="backdrop" />
         </filter></defs>
       </svg>
       <span ref={lensRef} className="glass-lens" aria-hidden="true" />

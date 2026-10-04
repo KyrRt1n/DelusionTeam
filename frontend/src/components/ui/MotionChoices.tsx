@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, type HTMLAttributes } from "reac
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
 import { attachChoiceDrag, choiceAxis } from "./choiceDrag.js";
+import ChromaticRefraction from "./ChromaticRefraction.js";
 import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
 
 type MotionChoicesProps = HTMLAttributes<HTMLElement> & { as?: "div" | "nav"; value: string; underline?: boolean };
@@ -125,7 +126,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         <defs>
           <filter ref={lensRef} id={filterId} x="0" y="0" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
             <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="rim" />
-            <feDisplacementMap in="SourceGraphic" in2="rim" scale="16" xChannelSelector="R" yChannelSelector="G" />
+            <ChromaticRefraction />
           </filter>
         </defs>
       </svg>}
