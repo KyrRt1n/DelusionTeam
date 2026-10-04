@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { attachChoiceDrag, choiceAxis, closestChoice } from "./choiceDrag.js";
+import { attachChoiceDrag, choiceAxis, choiceLayoutAxis, closestChoice } from "./choiceDrag.js";
 
 type Box = { left: number; top: number; width: number; height: number };
 class TestElement extends EventTarget {
+  visualScale = 1;
   parentElement: TestElement | null = null;
   children: TestElement[] = [];
   style: Record<string, string> = {};
@@ -11,7 +12,14 @@ class TestElement extends EventTarget {
   classes = new Set<string>();
   classList = { contains: (name: string) => this.classes.has(name) };
   constructor(private box: Box) { super(); }
-  getBoundingClientRect() { return { ...this.box, ...Object.fromEntries(Object.entries(this.style).filter(([key]) => ["left", "top", "width", "height"].includes(key)).map(([key, value]) => [key, parseFloat(value)])) }; }
+  get offsetLeft(): number { return this.box.left - (this.parentElement?.box.left ?? 0); }
+  get offsetTop(): number { return this.box.top - (this.parentElement?.box.top ?? 0); }
+  get offsetWidth(): number { return this.box.width; }
+  get offsetHeight(): number { return this.box.height; }
+  getBoundingClientRect() {
+    const box = { ...this.box, ...Object.fromEntries(Object.entries(this.style).filter(([key]) => ["left", "top", "width", "height"].includes(key)).map(([key, value]) => [key, parseFloat(value)])) };
+    return { left: box.left + box.width * (1 - this.visualScale) / 2, top: box.top + box.height * (1 - this.visualScale) / 2, width: box.width * this.visualScale, height: box.height * this.visualScale };
+  }
   closest(): TestButton | null { return this instanceof TestButton ? this : this.parentElement?.closest() ?? null; }
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   getAttribute(name: string) { return this.attributes.get(name) ?? null; }
@@ -81,6 +89,27 @@ describe("single-choice dragging", () => {
     expect(choiceAxis([a, { ...a, left: 110 }])).toBe("horizontal");
     expect(choiceAxis([a, { ...a, top: 60 }])).toBe("vertical");
     expect(choiceAxis([a, { ...a, left: 110 }, { ...a, top: 60, width: 210 }])).toBe("grid");
+  });
+
+  it.each(["vertical", "horizontal"])("keeps %s layout constrained while the selected card's CSS scale shifts its visual edges", (axis) => {
+    const vertical = axis === "vertical";
+    const boxes = [0, 1, 2].map((index) => ({ left: 330 + (vertical ? 0 : index * 107), top: 385 + (vertical ? index * 107 : 0), width: vertical ? 850 : 96, height: vertical ? 96 : 850 })) as [Box, Box, Box];
+    const f = fixture(vertical, boxes, { left: 330, top: 385, width: vertical ? 850 : 310, height: vertical ? 310 : 850 });
+    f.buttons[0].visualScale = 0.995;
+    // A 2.125px animation shift used to turn either aligned layout into a grid.
+    expect(choiceAxis(f.buttons.map((button) => button.getBoundingClientRect()))).toBe("grid");
+    expect(choiceLayoutAxis(f.buttons as unknown as HTMLElement[])).toBe(axis);
+    const x = vertical ? 755 : 378;
+    const y = vertical ? 433 : 810;
+    f.send("pointerdown", x, y);
+    const anchored = vertical ? f.highlight.style.left : f.highlight.style.top;
+    f.send("pointermove", vertical ? x + 500 : x, vertical ? y : y - 500);
+    expect(vertical ? f.highlight.style.left : f.highlight.style.top).toBe(anchored);
+    expect(f.highlight.style.transform).not.toBe("scale(1, 1)");
+    expect(f.group.hasAttribute("data-dragging")).toBe(true);
+    f.send("pointercancel", x, y);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).toHaveBeenCalledOnce();
   });
 
   it("hits wide grid options and clamps selection to the nearest edge", () => {
@@ -168,7 +197,9 @@ describe("single-choice dragging", () => {
     expect(halfway.width).toBeCloseTo((visible.width + 48) / 2, 8);
     expect(halfway.height).toBeCloseTo((visible.height + 92) / 2, 8);
     expect(halfway.left + 6 + (halfway.width - 12) / 4).toBeCloseTo(709, 8);
-    expect(halfway.top + 6 + (halfway.height - 12) / 2).toBeCloseTo(45, 8);
+    // The pointer anchor follows the permitted X track; blocked Y stretches the shell.
+    expect(halfway.top).toBe(-1);
+    expect(f.highlight.style.transform).not.toBe("scale(1, 1)");
     expect(f.optics).toHaveBeenLastCalledWith(halfway.width, halfway.height, 18);
     f.advance(130);
     expect(f.highlight.style).toMatchObject({ left: "694px", top: "-1px", width: "48px", height: "92px" });
@@ -285,6 +316,60 @@ describe("single-choice dragging", () => {
     f.send("pointerup", 50, 110, { pointerType: "touch" });
     expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
     expect(f.highlight.style.top).toBe("79px");
+  });
+
+  it.each(["mouse", "pen"])("stretches a blocked vertical %s pull while keeping the horizontal track anchored", (pointerType) => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30, { pointerType });
+    f.send("pointermove", 50, -250, { pointerType });
+    expect(f.group.hasAttribute("data-dragging")).toBe(true);
+    expect(f.highlight.style.top).toBe("-1px");
+    expect(f.highlight.style.left).toBe("4px");
+    expect(f.highlight.style.transformOrigin).toBe("50% 100%");
+    const sy = Number(f.highlight.style.transform?.match(/scale\([^,]+, ([^)]+)\)/)?.[1]);
+    expect(sy).toBeGreaterThan(1.08);
+    expect(sy).toBeLessThan(1.14);
+    expect(f.optics).toHaveBeenLastCalledWith(112, 62, 18);
+    f.send("pointerup", 50, -250, { pointerType });
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).toHaveBeenCalledOnce();
+  });
+
+  it("stretches both axes at a blocked corner without accumulating size into hover morphs", () => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30);
+    f.send("pointermove", -800, -800);
+    expect(f.highlight.style).toMatchObject({ left: "-6px", top: "-1px", width: "112px", height: "62px", transformOrigin: "100% 100%" });
+    expect(f.highlight.style.transform).not.toBe("scale(1, 1)");
+    f.send("pointermove", 160, 30);
+    f.advance(260);
+    expect(f.highlight.style).toMatchObject({ width: "112px", height: "62px", transform: "scale(1, 1)", top: "-1px" });
+  });
+
+  it("keeps a vertical track anchored under a blocked horizontal pull", () => {
+    const f = fixture(true);
+    f.send("pointerdown", 50, 30);
+    f.send("pointermove", 800, 30);
+    expect(f.highlight.style.left).toBe("4px");
+    expect(f.highlight.style.top).toBe("-1px");
+    expect(f.highlight.style.transformOrigin).toBe("0% 50%");
+    expect(f.highlight.style.transform).not.toBe("scale(1, 1)");
+    f.send("pointercancel", 800, 30);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).toHaveBeenCalledOnce();
+  });
+
+  it("skips decorative stretch under reduced motion and preserves native scroll with diagonal touch input", () => {
+    const f = fixture();
+    f.setReducedMotion(true);
+    f.send("pointerdown", 50, 30);
+    f.send("pointermove", -500, -500);
+    expect(f.highlight.style.transform).toBe("scale(1, 1)");
+    f.send("pointercancel", -500, -500);
+    f.send("pointerdown", 50, 30, { pointerType: "touch" });
+    f.send("pointermove", 60, 150, { pointerType: "touch" });
+    expect(f.group.hasAttribute("data-dragging")).toBe(false);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
   });
 
   it("does not turn vertical touch scrolling across a horizontal row into a drag", () => {

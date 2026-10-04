@@ -1,3 +1,5 @@
+import { elasticGlassGeometry } from "./elasticGlassGeometry.js";
+
 type ChoiceBox = { left: number; top: number; width: number; height: number };
 type ChoiceAxis = "horizontal" | "vertical" | "grid";
 type ChoiceSize = { width: number; height: number; radius: number };
@@ -7,6 +9,10 @@ export function choiceAxis(boxes: ChoiceBox[]): ChoiceAxis {
   if (!first || boxes.length < 2 || boxes.every((box) => Math.abs(box.top - first.top) < 2)) return "horizontal";
   if (boxes.every((box) => Math.abs(box.left - first.left) < 2)) return "vertical";
   return "grid";
+}
+
+export function choiceLayoutAxis(buttons: readonly HTMLElement[]): ChoiceAxis {
+  return choiceAxis(buttons.map((button) => ({ left: button.offsetLeft, top: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight })));
 }
 
 export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number {
@@ -22,10 +28,11 @@ export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number 
 }
 
 export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number) => void) {
-  let gesture: { pointerId: number; startX: number; startY: number; clientX: number; clientY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
+  let gesture: { pointerId: number; pointerType: string; startX: number; startY: number; clientX: number; clientY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
   let preview: HTMLButtonElement | null = null;
   let suppressClick = false;
   let targetSize: ChoiceSize | null = null;
+  let displayedSize: ChoiceSize | null = null;
   let morph: { from: ChoiceSize; to: ChoiceSize; start: number } | null = null;
   let morphFrame: number | null = null;
   const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -39,9 +46,14 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!gesture) return;
     const parent = group.getBoundingClientRect();
     // Keep the same point within the tile under the pointer as the lens changes size.
-    const left = Math.max(-6, Math.min(parent.width - width + 6, gesture.clientX - parent.left - gesture.grabX * (width - 12) - 6));
-    const top = Math.max(-6, Math.min(parent.height - height + 6, gesture.clientY - parent.top - gesture.grabY * (height - 12) - 6));
-    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px` });
+    const track = (preview ?? gesture.button).getBoundingClientRect();
+    const rawLeft = gesture.clientX - parent.left - gesture.grabX * (width - 12) - 6;
+    const rawTop = gesture.clientY - parent.top - gesture.grabY * (height - 12) - 6;
+    const left = gesture.axis === "vertical" ? track.left - parent.left - 6 : Math.max(-6, Math.min(parent.width - width + 6, rawLeft));
+    const top = gesture.axis === "horizontal" ? track.top - parent.top - 6 : Math.max(-6, Math.min(parent.height - height + 6, rawTop));
+    const stretch = elasticGlassGeometry({ dx: media.matches ? 0 : rawLeft - left, dy: media.matches ? 0 : rawTop - top, width, height });
+    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px`, transform: stretch.transform, transformOrigin: stretch.transformOrigin });
+    displayedSize = { width, height, radius };
     optics?.(width, height, radius);
   };
   const tick = (time: number) => {
@@ -74,6 +86,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     gesture = null;
     stopMorph();
     targetSize = null;
+    displayedSize = null;
     removeGestureListeners();
     preview?.removeAttribute("data-motion-preview");
     preview = null;
@@ -92,7 +105,9 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!gesture || event.pointerId !== gesture.pointerId) return;
     const dx = event.clientX - gesture.startX;
     const dy = event.clientY - gesture.startY;
-    const distance = gesture.axis === "horizontal" ? Math.abs(dx) : gesture.axis === "vertical" ? Math.abs(dy) : Math.hypot(dx, dy);
+    const touch = gesture.pointerType === "touch";
+    const distance = touch ? gesture.axis === "horizontal" ? Math.abs(dx) : gesture.axis === "vertical" ? Math.abs(dy) : Math.hypot(dx, dy) : Math.hypot(dx, dy);
+    if (touch && !gesture.dragged && Math.hypot(dx, dy) >= 6 && (gesture.axis === "horizontal" && Math.abs(dy) > Math.abs(dx) * 1.2 || gesture.axis === "vertical" && Math.abs(dx) > Math.abs(dy) * 1.2)) { finish(false); return; }
     if (!gesture.dragged && distance < 6) return;
     if (!gesture.dragged) {
       gesture.dragged = true;
@@ -113,7 +128,8 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
       // Sample before retargeting; changing hover must never restart from stale dimensions.
       const visible = highlight.getBoundingClientRect();
       const visibleRadius = parseFloat(getComputedStyle(highlight).borderRadius);
-      const from = { width: visible.width, height: visible.height, radius: Number.isFinite(visibleRadius) ? visibleRadius : radius };
+      // Elastic transform is decorative; it must not accumulate into the size morph.
+      const from = displayedSize ?? { width: visible.width, height: visible.height, radius: Number.isFinite(visibleRadius) ? visibleRadius : radius };
       paintSize(from);
       if (!targetSize || targetSize.width !== width || targetSize.height !== height || targetSize.radius !== radius) {
         stopMorph();
@@ -148,11 +164,12 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     const available = buttons();
     const rect = button.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, clientX: event.clientX, clientY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    gesture = { pointerId: event.pointerId, pointerType: event.pointerType, startX: event.clientX, startY: event.clientY, clientX: event.clientX, clientY: event.clientY, button, dragged: false, axis: choiceLayoutAxis(available), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
     const parent = group.getBoundingClientRect();
     const borderRadius = parseFloat(getComputedStyle(button).borderRadius);
     const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;
     targetSize = { width: rect.width + 12, height: rect.height + 12, radius };
+    displayedSize = targetSize;
     highlight.getAnimations().forEach((animation) => animation.cancel());
     Object.assign(highlight.style, { left: `${rect.left - parent.left - 6}px`, top: `${rect.top - parent.top - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px`, borderRadius: `${radius}px`, transform: "none", filter: "none" });
     optics?.(rect.width + 12, rect.height + 12, radius);

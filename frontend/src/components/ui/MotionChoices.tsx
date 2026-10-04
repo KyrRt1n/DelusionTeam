@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, type HTMLAttributes } from "react";
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
-import { attachChoiceDrag, choiceAxis } from "./choiceDrag.js";
+import { attachChoiceDrag, choiceLayoutAxis } from "./choiceDrag.js";
 import ChromaticRefraction from "./ChromaticRefraction.js";
 import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
 
@@ -48,7 +48,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
 
     const position = (animate = false) => {
       if (group.hasAttribute("data-glass-held")) return;
-      if (!underline) group.dataset.motionAxis = choiceAxis(Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")).map((button) => button.getBoundingClientRect()));
+      if (!underline) group.dataset.motionAxis = choiceLayoutAxis(Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")));
       const active = group.querySelector<HTMLElement>(".is-selected, [aria-current='page']");
       if (!active || !group.offsetWidth) {
         highlight.style.visibility = "hidden";
@@ -72,7 +72,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       updateOptics(width, height, Number.isFinite(radius) ? radius : 12);
       const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
-      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible" });
+      Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible", transformOrigin: "center" });
 
       if (animate && initializedRef.current && !prefersReducedMotion()) {
         // Centre-based scaling preserves the sampled rectangle when sizes differ.
