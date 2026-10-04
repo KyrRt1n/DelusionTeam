@@ -6,7 +6,9 @@ export function glassPullPrism(dx: number, dy: number, width: number, height: nu
   const geometry = elasticGlassGeometry({ dx, dy, width, height });
   const pressure = (delta: number, scale: number, size: number) => {
     if (![delta, scale, size].every(Number.isFinite) || size <= 0) return 0;
-    return Math.sign(delta) * Math.min(1, Math.max(0, (scale - 1) * size / Math.min(12, size * 0.14)));
+    const strain = Math.min(1, Math.max(0, (scale - 1) * size / Math.min(12, size * 0.14)));
+    // Small pulls barely bend light; pronounced optics need substantial stretch.
+    return Math.sign(delta) * strain ** 2;
   };
   const x = pressure(dx, geometry.scaleX, width);
   const y = pressure(dy, geometry.scaleY, height);
@@ -79,7 +81,7 @@ export function installGlassPullPrism(target: HTMLElement, foreground?: HTMLElem
       });
       key = next;
     }
-    channels.forEach((channel, i) => channel.setAttribute("scale", String(([40, 28, 17][i] ?? 0) * state.amount)));
+    channels.forEach((channel, i) => channel.setAttribute("scale", String(([34, 24, 14][i] ?? 0) * state.amount)));
     properties.forEach((name) => target.style.setProperty(name, `${base === "none" ? "" : `${base} `}url("#${id}")`));
     target.setAttribute("data-glass-prism", state.amount.toFixed(2));
     if (foreground) {

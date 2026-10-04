@@ -60,6 +60,21 @@ describe("stretch-dependent prism optics", () => {
     expect(glassPullPrism(NaN, Infinity, 0, -1)).toEqual({ x: 0, y: 0, amount: 0 });
   });
 
+  it("keeps small pulls subtle and reveals noticeable refraction only at strong extension", () => {
+    const small = glassPullPrism(15, 0, 240, 60).amount;
+    const medium = glassPullPrism(40, 0, 240, 60).amount;
+    const strong = glassPullPrism(150, 0, 240, 60).amount;
+    const nearLimit = glassPullPrism(300, 0, 240, 60).amount;
+    expect(small).toBeGreaterThan(0);
+    expect(small).toBeLessThan(0.05);
+    expect(medium).toBeGreaterThan(small);
+    expect(medium).toBeLessThan(0.2);
+    expect(strong).toBeGreaterThan(0.65);
+    expect(nearLimit).toBeGreaterThan(0.9);
+    expect(nearLimit).toBeLessThanOrEqual(1);
+    expect(glassPullPrism(-150, 0, 240, 60).x).toBeCloseTo(-strong);
+  });
+
   it("warps real body samples in the pulled direction and leaves neutral rest unchanged", () => {
     const base = choiceRefractionMap(240, 60, 18);
     const right = choiceRefractionMap(240, 60, 18, undefined, { x: 1, y: 0 });
@@ -105,8 +120,8 @@ describe("stretch-dependent prism optics", () => {
     expect(filter.getAttribute("width")).toBe("368");
     expect(filter.querySelector("feImage")?.getAttribute("x")).toBe("-64");
     const scales = filter.querySelectorAll("feDisplacementMap").map((node) => Number(node.getAttribute("scale")));
-    expect(scales[0]).toBeGreaterThan(32);
-    expect(scales[0]).toBeLessThan(48);
+    expect(scales[0]).toBeGreaterThan(25);
+    expect(scales[0]).toBeLessThan(34);
     f.prism.settle(); f.advance(80);
     expect(Number(f.foreground?.getAttribute("data-glass-prism-content"))).toBeLessThan(1);
     f.advance(420);
@@ -124,8 +139,8 @@ describe("stretch-dependent prism optics", () => {
     expect(Math.abs(strained.pixels[at + 1]! - 128)).toBeGreaterThan(50);
     const opposite = (60 * 240 + 48) * 4;
     const sidePull = choiceRefractionMap(240, 120, 18, undefined, { x: 1, y: 0 });
-    expect(128 - sidePull.pixels[opposite]!).toBeGreaterThan(4);
-    expect(128 - sidePull.pixels[opposite]!).toBeLessThan(10);
+    expect(128 - sidePull.pixels[opposite]!).toBeGreaterThan(2);
+    expect(128 - sidePull.pixels[opposite]!).toBeLessThan(5);
     expect(choiceRefractionMap(240, 120, 18, undefined, { x: 0, y: 0 }).pixels).toEqual(base.pixels);
   });
 
