@@ -1,18 +1,18 @@
-type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; width: number; height: number; filter: string };
+type ChoiceOrigin = { dx: number; dy: number; scaleX: number; scaleY: number; width: number; height: number; filter: string; landFromExpanded?: boolean };
 
 export const choiceSpringDuration = 720;
 
-export function choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter }: ChoiceOrigin): Keyframe[] {
+export function choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter, landFromExpanded = false }: ChoiceOrigin): Keyframe[] {
   const distance = Math.hypot(dx, dy);
   const frames: Keyframe[] = Array.from({ length: 25 }, (_, index) => {
     const t = index / 24;
     // Damped spring, with bounded overshoot even across a large card/grid.
     const response = index === 24 ? 0 : Math.exp(-7.5 * t) * (Math.cos(10 * t) + 0.75 * Math.sin(10 * t));
     const position = response < 0 ? response * Math.min(1, 40 / (distance || 1)) : response;
-    // Finish the size morph at arrival; the pixel pulse supplies its own bounce.
+    // Finish the size morph at arrival, then use a small inward recoil to settle.
     const size = Math.max(response, 0);
-    // Equal 6 px edge expansion on arrival, even on very wide or thin choices.
-    const landing = t < 0.64 ? 12 * Math.sin(Math.PI * t / 0.64) ** 2 : 0;
+    // Clicks expand equally on each edge; release already starts with the held margin.
+    const landing = !landFromExpanded && t < 0.64 ? 12 * Math.sin(Math.PI * t / 0.64) ** 2 : 0;
     const recoil = t > 0.64 && index !== 24 ? -0.8 * Math.sin(Math.PI * (t - 0.64) / 0.36) * Math.exp(-3 * (t - 0.64)) : 0;
     const sx = 1 + (scaleX - 1) * size + (landing + recoil) / Math.max(width, 1);
     const sy = 1 + (scaleY - 1) * size + (landing + recoil) / Math.max(height, 1);

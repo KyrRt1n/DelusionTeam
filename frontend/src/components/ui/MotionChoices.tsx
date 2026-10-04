@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type HTMLAttributes } from "react";
+import { useCallback, useEffect, useId, useRef, type HTMLAttributes } from "react";
 
 import { motionEase, playMotion, prefersReducedMotion } from "./motion.js";
 import { attachChoiceDrag, choiceAxis } from "./choiceDrag.js";
@@ -13,9 +13,32 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
   const lensRef = useRef<SVGFilterElement>(null);
   const mapRef = useRef<SVGFEImageElement>(null);
   const opticsRef = useRef("");
+  const heldRef = useRef(false);
   const initializedRef = useRef(false);
   const geometryRef = useRef("");
   const positionRef = useRef<((animate?: boolean) => void) | null>(null);
+
+  const updateOptics = useCallback((width: number, height: number, radius: number) => {
+    const highlight = highlightRef.current;
+    const optics = `${width},${height},${radius}`;
+    if (underline || opticsRef.current === optics || !highlight || !lensRef.current || !mapRef.current) return;
+    const map = choiceRefractionMap(width, height, radius);
+    const canvas = document.createElement("canvas");
+    canvas.width = map.width;
+    canvas.height = map.height;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const image = context.createImageData(map.width, map.height);
+    image.data.set(map.pixels);
+    context.putImageData(image, 0, 0);
+    mapRef.current.setAttribute("href", canvas.toDataURL());
+    [lensRef.current, mapRef.current].forEach((element) => {
+      element.setAttribute("width", String(width));
+      element.setAttribute("height", String(height));
+    });
+    highlight.style.setProperty("--choice-refraction", `url("#${filterId}")`);
+    opticsRef.current = optics;
+  }, [filterId, underline]);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -23,12 +46,13 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     if (!group || !highlight) return;
 
     const position = (animate = false) => {
-      if (group.hasAttribute("data-dragging")) return;
+      if (group.hasAttribute("data-glass-held")) return;
       if (!underline) group.dataset.motionAxis = choiceAxis(Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")).map((button) => button.getBoundingClientRect()));
       const active = group.querySelector<HTMLElement>(".is-selected, [aria-current='page']");
       if (!active || !group.offsetWidth) {
         highlight.style.visibility = "hidden";
         initializedRef.current = false;
+        heldRef.current = false;
         return;
       }
 
@@ -40,29 +64,11 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
       const width = active.offsetWidth;
       const height = underline ? 2 : active.offsetHeight;
       const geometry = `${x},${y},${width},${height}`;
-      if (geometryRef.current === geometry && initializedRef.current) return;
+      if (geometryRef.current === geometry && initializedRef.current && !heldRef.current) return;
       geometryRef.current = geometry;
       const activeRadius = getComputedStyle(active).borderRadius;
-      const optics = `${width},${height},${activeRadius}`;
-      if (!underline && opticsRef.current !== optics && lensRef.current && mapRef.current) {
-        const map = choiceRefractionMap(width, height, parseFloat(activeRadius) || 12);
-        const canvas = document.createElement("canvas");
-        canvas.width = map.width;
-        canvas.height = map.height;
-        const context = canvas.getContext("2d");
-        if (context) {
-          const image = context.createImageData(map.width, map.height);
-          image.data.set(map.pixels);
-          context.putImageData(image, 0, 0);
-          mapRef.current.setAttribute("href", canvas.toDataURL());
-          [lensRef.current, mapRef.current].forEach((element) => {
-            element.setAttribute("width", String(width));
-            element.setAttribute("height", String(height));
-          });
-          highlight.style.setProperty("--choice-refraction", `url("#${filterId}")`);
-          opticsRef.current = optics;
-        }
-      }
+      const radius = parseFloat(activeRadius);
+      updateOptics(width, height, Number.isFinite(radius) ? radius : 12);
       const previousFilter = getComputedStyle(highlight).filter;
       highlight.getAnimations().forEach((animation) => animation.cancel());
       Object.assign(highlight.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, borderRadius: underline ? "999px" : activeRadius, visibility: "visible" });
@@ -76,10 +82,11 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
         const settle = { transform: `translate(${-dx * 0.015}px, ${-dy * 0.015}px) scale(1.008, 1)` };
         const finish = { transform: "translate(0, 0) scale(1, 1)", filter: "none" };
         const keyframes = underline ? [start, { ...settle, offset: 0.72 }, finish] : choiceSpringFrames({
-          dx, dy, width, height, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
+          dx, dy, width, height, landFromExpanded: heldRef.current, scaleX: previous.width / width, scaleY: previous.height / height, filter: previousFilter,
         });
         playMotion(highlight, keyframes, { duration: underline ? 420 : choiceSpringDuration, easing: underline ? motionEase : "linear" });
       }
+      heldRef.current = false;
       initializedRef.current = true;
     };
 
@@ -92,7 +99,7 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     const stop = () => { highlight.getAnimations().forEach((animation) => animation.cancel()); position(); };
     media.addEventListener("change", stop);
     return () => { resize.disconnect(); media.removeEventListener("change", stop); };
-  }, [value, underline, children, filterId]);
+  }, [value, underline, children, filterId, updateOptics]);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -102,9 +109,10 @@ export default function MotionChoices({ as: Tag = "div", value, underline = fals
     const detach = attachChoiceDrag(group, highlight,
       (button) => { geometryRef.current = ""; button.click(); },
       () => { geometryRef.current = ""; positionRef.current?.(true); },
+      (width, height, radius) => { heldRef.current = true; updateOptics(width, height, radius); },
     );
     return () => { positionRef.current = null; detach(); };
-  }, [underline, Tag]);
+  }, [underline, Tag, updateOptics]);
 
   useEffect(() => {
     const highlight = highlightRef.current;

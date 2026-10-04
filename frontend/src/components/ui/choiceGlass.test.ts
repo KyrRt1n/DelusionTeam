@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
 
-function transforms(dx: number, dy: number, scaleX = 1, scaleY = 1, width = 240, height = 48) {
-  return choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter: "none" })
+function transforms(dx: number, dy: number, scaleX = 1, scaleY = 1, width = 240, height = 48, landFromExpanded = false) {
+  return choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter: "none", landFromExpanded })
     .filter((frame) => frame.transform)
     .map((frame) => String(frame.transform).match(/-?[\d.]+(?:e[+-]?\d+)?/g)!.map(Number));
 }
@@ -98,6 +98,21 @@ describe("choice spring settling", () => {
     expect(grid.every(([, , sx, sy]) => sx! > 0 && sy! > 0)).toBe(true);
     expect(Math.max(...grid.map(([x, y]) => x! > 0 || y! > 0 ? Math.hypot(x!, y!) : 0))).toBeLessThan(6);
     expect(Math.min(...grid.map(([, , sx]) => sx!))).toBeGreaterThan(0.96);
+  });
+
+  it.each([[812, 48], [196, 132], [36, 24], [132, 132]])("lands a held %i by %i lens without another enlargement pulse", (width, height) => {
+    const samples = transforms(80, -40, (width + 12) / width, (height + 12) / height, width, height, true);
+    const growth = samples.map(([, , sx, sy]) => [(sx! - 1) * width, (sy! - 1) * height]);
+    expect(growth[0]?.[0]).toBeCloseTo(12, 8);
+    expect(growth[0]?.[1]).toBeCloseTo(12, 8);
+    growth.forEach(([x, y]) => expect(x).toBeCloseTo(y!, 8));
+    expect(Math.max(...growth.map(([x]) => x!))).toBeLessThanOrEqual(12.00000001);
+    // During arrival the held lens shrinks to fit; it does not replay the click pulse.
+    expect(growth.slice(6, 11).every(([x]) => x! < 1)).toBe(true);
+    expect(growth.some(([x]) => x! < 0)).toBe(true);
+    expect(Math.min(...growth.map(([x]) => x!))).toBeGreaterThan(-0.8);
+    expect(samples.some(([x, y]) => x! < 0 && y! > 0)).toBe(true);
+    expect(samples.at(-1)).toEqual([0, 0, 1, 1]);
   });
 
   it("preserves interrupted blur and sharpens at 200 ms before settling ends", () => {

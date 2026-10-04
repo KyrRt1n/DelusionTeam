@@ -17,7 +17,7 @@ class TestElement extends EventTarget {
   getAttribute(name: string) { return this.attributes.get(name) ?? null; }
   removeAttribute(name: string) { this.attributes.delete(name); }
   hasAttribute(name: string) { return this.attributes.has(name); }
-  getAnimations() { return []; }
+  getAnimations = vi.fn((): Pick<Animation, "cancel">[] => []);
 }
 class TestButton extends TestElement {
   disabled = false;
@@ -35,16 +35,16 @@ function event(type: string, properties: Record<string, unknown> = {}) {
 let cleanup = () => {};
 afterEach(() => { cleanup(); cleanup = () => {}; vi.unstubAllGlobals(); });
 
-function fixture(vertical = false) {
+function fixture(vertical = false, boxes?: [Box, Box, Box], parent?: Box) {
   const documentTarget = new EventTarget();
   const windowTarget = new EventTarget();
   vi.stubGlobal("document", documentTarget);
   vi.stubGlobal("window", windowTarget);
   vi.stubGlobal("Element", TestElement);
   vi.stubGlobal("HTMLButtonElement", TestButton);
-  vi.stubGlobal("getComputedStyle", () => ({ visibility: "visible" }));
-  const group = new TestElement({ left: 0, top: 0, width: vertical ? 120 : 340, height: vertical ? 240 : 60 });
-  const buttonAt = (index: number) => new TestButton({ left: vertical ? 10 : 10 + index * 110, top: vertical ? 5 + index * 80 : 5, width: 100, height: 50 });
+  vi.stubGlobal("getComputedStyle", (element: TestElement) => ({ visibility: "visible", borderRadius: element.style.borderRadius ?? "12px" }));
+  const group = new TestElement(parent ?? { left: 0, top: 0, width: vertical ? 120 : 340, height: vertical ? 240 : 60 });
+  const buttonAt = (index: number) => new TestButton(boxes?.[index] ?? { left: vertical ? 10 : 10 + index * 110, top: vertical ? 5 + index * 80 : 5, width: 100, height: 50 });
   const buttons: [TestButton, TestButton, TestButton] = [buttonAt(0), buttonAt(1), buttonAt(2)];
   buttons[0].classes.add("is-selected");
   buttons.forEach((button) => { button.parentElement = group; });
@@ -52,12 +52,13 @@ function fixture(vertical = false) {
   const highlight = new TestElement(buttons[0].getBoundingClientRect());
   const commit = vi.fn();
   const restore = vi.fn();
-  cleanup = attachChoiceDrag(group as unknown as HTMLElement, highlight as unknown as HTMLElement, commit, restore);
+  const optics = vi.fn();
+  cleanup = attachChoiceDrag(group as unknown as HTMLElement, highlight as unknown as HTMLElement, commit, restore, optics);
   const send = (type: string, x: number, y: number, properties: Record<string, unknown> = {}) => {
     const target = type === "pointerdown" ? group : documentTarget;
     target.dispatchEvent(event(type, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, pointerType: "mouse", target: buttons[0], ...properties }));
   };
-  return { group, buttons, highlight, commit, restore, send, documentTarget, windowTarget };
+  return { group, buttons, highlight, commit, restore, optics, send, documentTarget, windowTarget };
 }
 
 describe("single-choice dragging", () => {
@@ -76,6 +77,68 @@ describe("single-choice dragging", () => {
     expect(closestChoice([], 0, 0)).toBe(-1);
   });
 
+  it.each(["mouse", "touch", "pen"])("expands every edge immediately on a primary %s press", (pointerType) => {
+    const f = fixture();
+    const cancel = vi.fn();
+    f.highlight.getAnimations.mockReturnValue([{ cancel }]);
+    f.send("pointerdown", 50, 30, { pointerType });
+    expect(f.highlight.style).toMatchObject({ left: "4px", top: "-1px", width: "112px", height: "62px", borderRadius: "18px", transform: "none", filter: "none" });
+    expect(f.optics).toHaveBeenLastCalledWith(112, 62, 18);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(f.group.hasAttribute("data-glass-held")).toBe(true);
+    expect(f.group.hasAttribute("data-dragging")).toBe(false);
+    expect(f.buttons[0].hasAttribute("data-motion-preview")).toBe(true);
+    expect(f.buttons[0].capture.size).toBe(0);
+    expect(f.commit).not.toHaveBeenCalled();
+  });
+
+  it.each([[812, 48, 196, 132], [196, 132, 812, 48], [400, 120, 36, 24]])("resizes to an unequal hovered tile before release (%i × %i to %i × %i)", (sourceWidth, sourceHeight, targetWidth, targetHeight) => {
+    const source = { left: 110, top: 105, width: sourceWidth, height: sourceHeight };
+    const target = { left: 130 + sourceWidth, top: 105, width: targetWidth, height: targetHeight };
+    const f = fixture(false, [source, target, { left: 110, top: 285, width: 24, height: 24 }], { left: 100, top: 90, width: sourceWidth + targetWidth + 50, height: 240 });
+    f.send("pointerdown", source.left + source.width / 4, source.top + source.height / 2);
+    f.send("pointermove", target.left + target.width / 4, target.top + target.height / 2);
+    expect(f.highlight.style).toMatchObject({ left: `${target.left - 106}px`, top: "9px", width: `${targetWidth + 12}px`, height: `${targetHeight + 12}px` });
+    expect(f.optics).toHaveBeenLastCalledWith(targetWidth + 12, targetHeight + 12, 18);
+    expect(f.buttons[1].hasAttribute("data-motion-preview")).toBe(true);
+    expect(f.buttons[0].hasAttribute("data-motion-preview")).toBe(false);
+    expect(f.buttons[0].classList.contains("is-selected")).toBe(true);
+    expect(f.buttons[1].classList.contains("is-selected")).toBe(false);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).not.toHaveBeenCalled();
+    // Re-entering the original tile restores its own expanded dimensions while held.
+    f.send("pointermove", source.left + source.width / 4, source.top + source.height / 2);
+    expect(f.highlight.style).toMatchObject({ left: "4px", top: "9px", width: `${sourceWidth + 12}px`, height: `${sourceHeight + 12}px` });
+    f.send("pointermove", target.left + target.width / 4, target.top + target.height / 2);
+    f.send("pointerup", target.left + target.width / 4, target.top + target.height / 2);
+    expect(f.commit).toHaveBeenCalledOnce();
+    expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+  });
+
+  it("preserves square corners when adding the held lens margin", () => {
+    const f = fixture();
+    f.buttons[0].style.borderRadius = "0px";
+    f.buttons[1].style.borderRadius = "20px";
+    f.send("pointerdown", 50, 30);
+    expect(f.highlight.style.borderRadius).toBe("6px");
+    f.send("pointermove", 160, 30);
+    expect(f.highlight.style.borderRadius).toBe("26px");
+    expect(f.optics).toHaveBeenLastCalledWith(112, 62, 26);
+  });
+
+  it.each([{ isPrimary: false }, { button: 1 }, { button: 2 }])("ignores non-primary presses %j", (properties) => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30, properties);
+    f.send("pointermove", 270, 30, properties);
+    f.send("pointerup", 270, 30, properties);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+    expect(f.highlight.style.width).toBeUndefined();
+    expect(f.optics).not.toHaveBeenCalled();
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).not.toHaveBeenCalled();
+  });
+
   it("leaves normal clicks and small pointer movements alone", () => {
     const f = fixture();
     const clicked = vi.fn();
@@ -86,17 +149,18 @@ describe("single-choice dragging", () => {
     expect(f.group.dispatchEvent(event("click", { detail: 1 }))).toBe(true);
     expect(clicked).toHaveBeenCalledOnce();
     expect(f.commit).not.toHaveBeenCalled();
-    expect(f.restore).not.toHaveBeenCalled();
+    expect(f.restore).toHaveBeenCalledOnce();
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
   });
 
-  it("previews and commits a mouse drag, suppressing its stale click but allowing keyboard activation", () => {
+  it.each(["mouse", "touch", "pen"])("previews and commits a %s drag, suppressing its stale click but allowing keyboard activation", (pointerType) => {
     const f = fixture();
-    f.send("pointerdown", 50, 30);
-    f.send("pointermove", 1000, 30);
+    f.send("pointerdown", 50, 30, { pointerType });
+    f.send("pointermove", 1000, 30, { pointerType });
     expect(f.group.hasAttribute("data-dragging")).toBe(true);
     expect(f.buttons[2].hasAttribute("data-motion-preview")).toBe(true);
-    expect(f.highlight.style.left).toBe("240px");
-    f.send("pointerup", 1000, 30);
+    expect(f.highlight.style.left).toBe("234px");
+    f.send("pointerup", 1000, 30, { pointerType });
     expect(f.commit).toHaveBeenCalledWith(f.buttons[2]);
     expect(f.buttons[2].focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
@@ -111,7 +175,7 @@ describe("single-choice dragging", () => {
     f.send("pointermove", 50, 110, { pointerType: "touch" });
     f.send("pointerup", 50, 110, { pointerType: "touch" });
     expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
-    expect(f.highlight.style.top).toBe("85px");
+    expect(f.highlight.style.top).toBe("79px");
   });
 
   it("does not turn vertical touch scrolling across a horizontal row into a drag", () => {
@@ -121,16 +185,32 @@ describe("single-choice dragging", () => {
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
     f.send("pointercancel", 53, 150, { pointerType: "touch" });
     expect(f.commit).not.toHaveBeenCalled();
-    expect(f.restore).not.toHaveBeenCalled();
+    expect(f.restore).toHaveBeenCalledOnce();
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
   });
 
   it("snaps back without activating the already selected option", () => {
     const f = fixture();
     f.send("pointerdown", 50, 30);
     f.send("pointermove", 20, 30);
+    expect(f.highlight.style.left).toBe("-6px");
     f.send("pointerup", 20, 30);
     expect(f.restore).toHaveBeenCalledOnce();
     expect(f.commit).not.toHaveBeenCalled();
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+  });
+
+  it.each(["pointercancel", "escape", "blur", "resize"])("restores a held press before the drag threshold on %s", (reason) => {
+    const f = fixture();
+    f.send("pointerdown", 50, 30);
+    if (reason === "pointercancel") f.send(reason, 50, 30);
+    else if (reason === "escape") f.documentTarget.dispatchEvent(event("keydown", { key: "Escape" }));
+    else f.windowTarget.dispatchEvent(event(reason));
+    f.send("pointerup", 50, 30);
+    expect(f.restore).toHaveBeenCalledOnce();
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+    expect(f.buttons[0].hasAttribute("data-motion-preview")).toBe(false);
   });
 
   it("removes active gesture listeners when the control is detached", () => {
@@ -142,6 +222,8 @@ describe("single-choice dragging", () => {
     expect(f.restore).toHaveBeenCalledOnce();
     expect(f.commit).not.toHaveBeenCalled();
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+    expect(f.buttons[0].capture.size).toBe(0);
   });
 
   it.each(["mouse", "touch", "pen"])("keeps unselected options clickable and scrollable after a %s drag", (pointerType) => {

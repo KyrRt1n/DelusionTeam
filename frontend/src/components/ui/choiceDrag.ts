@@ -20,8 +20,8 @@ export function closestChoice(boxes: ChoiceBox[], x: number, y: number): number 
   return closest;
 }
 
-export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void) {
-  let gesture: { pointerId: number; startX: number; startY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; rect: ChoiceBox } | null = null;
+export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, commit: (button: HTMLButtonElement) => void, restore: () => void, optics?: (width: number, height: number, radius: number) => void) {
+  let gesture: { pointerId: number; startX: number; startY: number; button: HTMLButtonElement; dragged: boolean; axis: ChoiceAxis; grabX: number; grabY: number } | null = null;
   let preview: HTMLButtonElement | null = null;
   let suppressClick = false;
   const buttons = () => Array.from(group.children).filter((child): child is HTMLButtonElement => child instanceof HTMLButtonElement && !child.disabled && child.getAttribute("aria-disabled") !== "true" && child.getBoundingClientRect().width > 0);
@@ -43,8 +43,9 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     preview?.removeAttribute("data-motion-preview");
     preview = null;
     group.removeAttribute("data-dragging");
+    group.removeAttribute("data-glass-held");
     if (current.button.hasPointerCapture(current.pointerId)) current.button.releasePointerCapture(current.pointerId);
-    if (!current.dragged) return;
+    if (!current.dragged) { restore(); return; }
     suppressClick = true;
     if (accept && chosen && chosen.parentElement === group && !chosen.disabled && chosen.getAttribute("aria-disabled") !== "true" && !chosen.classList.contains("is-selected")) {
       chosen.focus({ preventScroll: true });
@@ -60,21 +61,24 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!gesture.dragged && distance < 6) return;
     const parent = group.getBoundingClientRect();
     if (!gesture.dragged) {
-      const rect = highlight.getBoundingClientRect();
-      gesture.rect = { left: rect.left - parent.left, top: rect.top - parent.top, width: rect.width, height: rect.height };
-      highlight.getAnimations().forEach((animation) => animation.cancel());
-      Object.assign(highlight.style, { width: `${rect.width}px`, height: `${rect.height}px`, transform: "none", filter: "none" });
       gesture.dragged = true;
       group.setAttribute("data-dragging", "");
       gesture.button.setPointerCapture(event.pointerId);
     }
     event.preventDefault();
-    const { rect, axis } = gesture;
-    const left = Math.max(0, Math.min(parent.width - rect.width, rect.left + (axis === "vertical" ? 0 : dx)));
-    const top = Math.max(0, Math.min(parent.height - rect.height, rect.top + (axis === "horizontal" ? 0 : dy)));
-    Object.assign(highlight.style, { left: `${left}px`, top: `${top}px` });
     const available = buttons();
     const next = available[closestChoice(available.map((button) => button.getBoundingClientRect()), event.clientX, event.clientY)] ?? null;
+    if (next) {
+      const target = next.getBoundingClientRect();
+      const width = target.width + 12;
+      const height = target.height + 12;
+      const borderRadius = parseFloat(getComputedStyle(next).borderRadius);
+      const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;
+      const left = Math.max(-6, Math.min(parent.width - width + 6, event.clientX - parent.left - gesture.grabX * target.width - 6));
+      const top = Math.max(-6, Math.min(parent.height - height + 6, event.clientY - parent.top - gesture.grabY * target.height - 6));
+      Object.assign(highlight.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: `${radius}px` });
+      optics?.(width, height, radius);
+    }
     if (next !== preview) {
       preview?.removeAttribute("data-motion-preview");
       preview = next;
@@ -86,7 +90,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (event && "pointerId" in event && event.pointerId !== gesture?.pointerId) return;
     finish(false);
   };
-  const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && gesture?.dragged) { event.preventDefault(); finish(false); } };
+  const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && gesture) { event.preventDefault(); finish(false); } };
   const down = (event: PointerEvent) => {
     if (gesture || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
     suppressClick = false;
@@ -96,7 +100,18 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!button.classList.contains("is-selected")) return;
     if (getComputedStyle(highlight).visibility === "hidden") return;
     const available = buttons();
-    gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), rect: { left: 0, top: 0, width: 0, height: 0 } };
+    const rect = button.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, button, dragged: false, axis: choiceAxis(available.map((item) => item.getBoundingClientRect())), grabX: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), grabY: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    const parent = group.getBoundingClientRect();
+    const borderRadius = parseFloat(getComputedStyle(button).borderRadius);
+    const radius = (Number.isFinite(borderRadius) ? borderRadius : 12) + 6;
+    highlight.getAnimations().forEach((animation) => animation.cancel());
+    Object.assign(highlight.style, { left: `${rect.left - parent.left - 6}px`, top: `${rect.top - parent.top - 6}px`, width: `${rect.width + 12}px`, height: `${rect.height + 12}px`, borderRadius: `${radius}px`, transform: "none", filter: "none" });
+    optics?.(rect.width + 12, rect.height + 12, radius);
+    group.setAttribute("data-glass-held", "");
+    preview = button;
+    preview.setAttribute("data-motion-preview", "");
     document.addEventListener("pointermove", move, { passive: false });
     document.addEventListener("pointerup", up);
     document.addEventListener("pointercancel", cancel);

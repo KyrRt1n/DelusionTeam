@@ -102,6 +102,7 @@
 .motion-choices[data-motion-axis="grid"] > button.is-selected { touch-action: none; }
 .motion-choices > button:disabled,
 .motion-choices > button[aria-disabled="true"] { cursor: not-allowed; }
+.motion-choices[data-glass-held] > button.is-selected,
 .motion-choices[data-dragging] > button { cursor: grabbing; }
 .motion-choices[data-dragging] > button.is-selected:not([data-motion-preview]) {
   border-color: #ced8d0;
