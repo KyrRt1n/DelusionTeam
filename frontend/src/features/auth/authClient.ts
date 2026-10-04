@@ -1,6 +1,11 @@
+import { isAvatarId, type AvatarId } from "../avatar/avatars.js";
+
+export const currentUserKey = ["current-user"] as const;
+
 export interface AuthUser {
   id: string;
   displayName: string;
+  avatarId?: AvatarId;
 }
 
 type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -8,7 +13,8 @@ type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
 function isAuthUser(value: unknown): value is AuthUser {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  return typeof candidate["id"] === "string" && typeof candidate["displayName"] === "string";
+  return typeof candidate["id"] === "string" && typeof candidate["displayName"] === "string"
+    && (candidate["avatarId"] === undefined || isAvatarId(candidate["avatarId"]));
 }
 
 export async function getCurrentUser(request: Request = fetch): Promise<AuthUser | null> {

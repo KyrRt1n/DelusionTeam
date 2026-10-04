@@ -619,8 +619,9 @@ Notes on the example:
 | PUT | `/api/preferences` | `UserProfileSchema.partial({ userId: true, updatedAt: true })` | `UserProfile` |
 | GET | `/api/auth/github` | — | `302` to GitHub authorization URL |
 | GET | `/api/auth/github/callback` | `code`, `state` query | `302` to frontend; sets HttpOnly session cookie |
-| GET | `/api/auth/me` | session cookie | `{ id: string, displayName: string }` |
+| GET | `/api/auth/me` | session cookie | `{ id: string, displayName: string, avatarId: AvatarId }` |
 | POST | `/api/auth/logout` | session cookie | `204`; clears session cookie |
+| PUT | `/api/account/avatar` | `{ avatarId: AvatarId }` (strict; session cookie) | `{ avatarId: AvatarId }` |
 | POST | `/api/meal-plans` | `{ branchId: string }` | `MealPlanResult` (status may be an intermediate one) |
 | GET | `/api/meal-plans/:id` | — | `MealPlanResult` \| `ApiErrorSchema` |
 | POST | `/api/meal-plans/:id/recalculate` | `{ ingredientId: string, action: "replace" }` | `MealPlanResult` |
@@ -632,3 +633,23 @@ Any route that returns an error responds with a body matching
 `404` — PRODUCT_NOT_FOUND/PROFILE_NOT_FOUND, `409` — OVER_BUDGET_UNRESOLVABLE/CartConflict,
 `424` — PROVIDER_UNAVAILABLE, `429` — RATE_LIMITED, `401`/`403` —
 AUTH_EXPIRED, `500` — INTERNAL_ERROR).
+
+### Account avatar
+
+`AvatarId` is one of `avocado`, `tomato`, `lemon`, `broccoli`, `mushroom`,
+`carrot`, `pear`, `egg`, `pepper`, `strawberry`, `pumpkin`, `toast`.
+The server randomly assigns one when creating a GitHub-linked account. Existing
+accounts with no avatar receive a persistent assignment on their first `/api/auth/me`
+request after the migration; concurrent reads cannot replace an explicit choice.
+Repeated sign-ins preserve both the account's UUID and its chosen avatar.
+
+`PUT /api/account/avatar` updates only the account identified by the signed session.
+The body cannot supply a user ID or other fields. It needs no nutrition/preferences
+profile, returns `400` for an unsupported ID or extra fields, and `401` for an
+anonymous session or a missing account. Sending the same avatar again is idempotent.
+Avatar choices are independent of the full `PUT /api/preferences` update.
+
+The generated `account_avatar` migration adds nullable `User.avatarId` without
+resetting existing users. Apply existing migrations to a shared database with
+`npm run db:migrate --workspace=backend`, then regenerate the client with
+`npm run db:generate --workspace=backend` before running the updated application.
