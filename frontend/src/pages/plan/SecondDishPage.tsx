@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import omeletteImage from "../../assets/images/tuna-omelette.webp";
 import { routes } from "../../app/routes.js";
+import DishPhoto from "../../components/mealPlan/DishPhoto.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { demoServings, formatMoney, omeletteProducts, omeletteRecipeSteps, omeletteTotal } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
@@ -19,10 +20,10 @@ export default function SecondDishPage() {
       <div className="second-dish-layout">
         <div className="second-dish-main">
           <section className="secondary-card second-dish-hero">
-            <div className="detail-badges"><span>Економний варіант</span><span>20 хв</span><span>Плита</span><span>{demoServings} порції</span></div>
+            <div className="detail-badges"><span>Економний варіант</span></div>
             <h1>Омлет з тунцем та зеленню</h1>
             <p>Швидка демонстраційна вечеря з яйцями, тунцем, свіжою зеленню та томатами.</p>
-            <img src={omeletteImage} alt="Омлет з тунцем, зеленню та свіжими овочами" />
+            <DishPhoto className="second-dish-photo" src={omeletteImage} alt="Омлет з тунцем, зеленню та свіжими овочами" badges={["20 хв", "Плита", `${demoServings} порції`]} />
             <div className="why-card" role={isOverBudget ? "status" : undefined}><strong>{isOverBudget ? "Демо-приклад не вкладається у вибраний бюджет" : "Чому ця страва підходить"}</strong><span>{isOverBudget ? `Для цього фіксованого demo-набору не вистачає ${formatMoney(budgetDifference)}.` : "Готується приблизно за 20 хвилин на плиті та вкладається у вибраний demo-бюджет."}</span></div>
           </section>
 

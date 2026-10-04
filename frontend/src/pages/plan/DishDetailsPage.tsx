@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
+import DishPhoto from "../../components/mealPlan/DishPhoto.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
 import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
@@ -21,8 +22,8 @@ export default function DishDetailsPage() {
 
         <div className="details-layout">
           <div className="details-main">
-            <img className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" />
-            <div className="detail-badges"><span>Рекомендований demo-варіант</span><span>25 хв</span><span>Плита</span></div>
+            <DishPhoto className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
+            <div className="detail-badges"><span>Рекомендований demo-варіант</span></div>
             <h1 id="dish-title">Куряче філе з гречкою та овочами</h1>
             <p className="completion-lead">Збалансований демонстраційний варіант на дві порції. Дані про товари та поживність ще має надати backend.</p>
 

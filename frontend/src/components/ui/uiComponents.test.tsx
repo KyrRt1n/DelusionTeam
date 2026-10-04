@@ -9,6 +9,7 @@ import ConfirmationModal from "./ConfirmationModal.js";
 import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
 import AnimatedSelect from "./AnimatedSelect.js";
 import MotionChoices from "./MotionChoices.js";
+import DishPhoto from "../mealPlan/DishPhoto.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -59,6 +60,16 @@ describe("shared UI components", () => {
     expect(html).toContain("Тестова страва");
     expect(html).toContain('href="/dish"');
     expect(html).toContain("50 грн залишиться");
+  });
+
+  it("keeps photo metadata readable and decorative optics out of the accessible content", () => {
+    const html = render(<DishPhoto src="/dish.webp" alt="Страва" className="dish-hero-image" badges={["25 хв", "Плита", "2 порції"]} />);
+    expect(html).toContain('alt="Страва"');
+    expect(html).toContain("25 хв");
+    expect(html).toContain("2 порції");
+    expect(html.match(/class="glass-lens" aria-hidden="true"/g)).toHaveLength(3);
+    const filters = Array.from(html.matchAll(/<filter[^>]*id="([^"]+)"/g), (match) => match[1]);
+    expect(new Set(filters).size).toBe(3);
   });
 
   it("renders one confirmation dialog contract", () => {

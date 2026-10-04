@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import heroImage from "../assets/images/chicken-buckwheat.webp";
 import { routes } from "../app/routes.js";
+import DishPhoto from "../components/mealPlan/DishPhoto.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { recipeSteps } from "../features/mealPlan/demoData.js";
@@ -25,7 +26,7 @@ export default function SavedPlanDetailsPage() {
 
       <div className="saved-detail-layout">
         <div className="saved-detail-main">
-          <img className="saved-detail-hero" src={heroImage} alt="Куряче філе з гречкою та овочами" />
+          <DishPhoto className="saved-detail-hero" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
           <div className="saved-stats"><span><small>Порції</small><strong>2 порції</strong></span><span><small>Час</small><strong>25 хв</strong></span><span><small>Техніка</small><strong>Плита</strong></span><span><small>Вартість</small><strong>201,90 грн</strong></span></div>
 
           <section className="secondary-card">
