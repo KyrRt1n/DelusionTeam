@@ -23,17 +23,18 @@ function material(surface: HTMLElement) {
       position: "absolute", inset: `-${style.borderTopWidth} -${style.borderRightWidth} -${style.borderBottomWidth} -${style.borderLeftWidth}`,
       pointerEvents: "none", zIndex: "-1", boxSizing: "border-box", borderRadius: style.borderRadius,
       background: style.background, borderTop: style.borderTop, borderRight: style.borderRight, borderBottom: style.borderBottom, borderLeft: style.borderLeft,
-      boxShadow: style.boxShadow, backdropFilter: style.backdropFilter,
+      boxShadow: style.boxShadow, backdropFilter: "none",
     });
-    shell.style.setProperty("-webkit-backdrop-filter", style.getPropertyValue("-webkit-backdrop-filter"));
+    shell.style.setProperty("-webkit-backdrop-filter", "none");
+    // A popover's opacity/filter animation is a backdrop root. Its child shell
+    // cannot sample the page behind it; retain the original surface's blur.
+    // The tinted shell stretches over that same blurred backdrop throughout.
     surface.append(shell);
     change("isolation", "isolate");
     if (style.position === "static") change("position", "relative");
     change("background", "transparent");
     change("border-color", "transparent");
     change("box-shadow", "none");
-    change("backdrop-filter", "none");
-    change("-webkit-backdrop-filter", "none");
     change("overflow", "visible");
   } else change("overflow", "visible");
   change("cursor", "grabbing");

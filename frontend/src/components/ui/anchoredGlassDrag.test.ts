@@ -59,7 +59,7 @@ function fixture(kind = "glass-surface", elastic = true) {
   vi.stubGlobal("getComputedStyle", (element: TestElement) => ({
     position: "relative", borderTopWidth: "1px", borderRightWidth: "1px", borderBottomWidth: "1px", borderLeftWidth: "1px", borderRadius: "20px",
     borderTop: "1px solid white", borderRight: "1px solid white", borderBottom: "1px solid white", borderLeft: "1px solid white",
-    background: "rgba(235, 246, 237, .78)", boxShadow: "0 2px 10px #1234", backdropFilter: "blur(22px)", getPropertyValue: (name: string) => element.style.getPropertyValue(name),
+    background: "rgba(235, 246, 237, .78)", boxShadow: "0 2px 10px #1234", backdropFilter: element.style.getPropertyValue("backdrop-filter") || "blur(22px)", getPropertyValue: (name: string) => element.style.getPropertyValue(name),
   }));
   const selected = ["choice-grid", "settings-choice-grid", "allergen-chips"].includes(kind);
   const surface = new TestElement(selected ? ["is-selected"] : [kind, "is-selected"], selected ? "BUTTON" : "DIV");
@@ -84,6 +84,29 @@ function fixture(kind = "glass-surface", elastic = true) {
 }
 
 describe("anchored glass pulling", () => {
+  it.each(["auth-menu-popover", "select-popover"])("keeps %s backdrop constant through pulling, spring return and cancellation", async (kind) => {
+    const f = fixture(kind);
+    f.surface.style.setProperty("backdrop-filter", "blur(22px) saturate(1.35)");
+    f.surface.style.setProperty("-webkit-backdrop-filter", "blur(22px) saturate(1.35)");
+    const backdrop = () => [f.surface.style.getPropertyValue("backdrop-filter"), f.surface.style.getPropertyValue("-webkit-backdrop-filter")];
+    const before = backdrop();
+    f.send("pointerdown");
+    f.send("pointermove", 500, -500);
+    expect(backdrop()).toEqual(before);
+    const shell = f.surface.children.find((child) => child.attributes.has("data-elastic-glass-shell"))!;
+    expect(shell.style.background).toBe("rgba(235, 246, 237, .78)");
+    f.send("pointerup", 500, -500);
+    expect(backdrop()).toEqual(before);
+    shell.resolveAnimation();
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(backdrop()).toEqual(before);
+    expect(f.surface.children).not.toContain(shell);
+    f.send("pointerdown"); f.send("pointermove", 500, -500);
+    f.send("pointercancel");
+    expect(backdrop()).toEqual(before);
+    expect(f.surface.attributes.has("data-glass-pulling")).toBe(false);
+  });
+
   it("stretches the mobile surface's real RGB lens while keeping labels and CTA geometry anchored", async () => {
     const f = fixture();
     const before = f.surface.getBoundingClientRect();
@@ -112,7 +135,8 @@ describe("anchored glass pulling", () => {
     f.send("pointermove", -500, 500);
     const shell = f.surface.children.find((child) => child.attributes.has("data-elastic-glass-shell"));
     expect(shell?.getAttribute("aria-hidden")).toBe("true");
-    expect(shell?.style.backdropFilter).toBe("blur(22px)");
+    expect(shell?.style.backdropFilter).toBe("none");
+    expect(getComputedStyle(f.surface as unknown as HTMLElement).backdropFilter).toBe("blur(22px)");
     expect(shell?.style.zIndex).toBe("-1");
     expect(f.surface.style.getPropertyValue("background")).toBe("transparent");
     expect(f.surface.style.getPropertyValue("overflow")).toBe("visible");
