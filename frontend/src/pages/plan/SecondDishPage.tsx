@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import DishLink from "../../components/ui/DishLink.js";
 
 import omeletteImage from "../../assets/images/tuna-omelette.webp";
 import { routes } from "../../app/routes.js";
@@ -16,14 +16,14 @@ export default function SecondDishPage() {
 
   return (
     <main className="secondary-page second-dish-page" id="top">
-      <div className="saved-detail-topline"><Link to={routes.results}>← До варіантів вечері</Link><span>Економний demo-варіант · 20 хв</span></div>
+      <div className="saved-detail-topline"><DishLink variant="text" to={routes.results}>← До варіантів вечері</DishLink><span>Економний demo-варіант · 20 хв</span></div>
       <div className="second-dish-layout">
         <div className="second-dish-main">
           <section className="secondary-card second-dish-hero">
             <div className="detail-badges"><span>Економний варіант</span></div>
             <h1>Омлет з тунцем та зеленню</h1>
             <p>Швидка демонстраційна вечеря з яйцями, тунцем, свіжою зеленню та томатами.</p>
-            <DishPhoto className="second-dish-photo" src={omeletteImage} alt="Омлет з тунцем, зеленню та свіжими овочами" badges={["20 хв", "Плита", `${demoServings} порції`]} />
+            <DishPhoto dish="omelette" className="second-dish-photo" src={omeletteImage} alt="Омлет з тунцем, зеленню та свіжими овочами" badges={["20 хв", "Плита", `${demoServings} порції`]} />
             <div className="why-card" role={isOverBudget ? "status" : undefined}><strong>{isOverBudget ? "Демо-приклад не вкладається у вибраний бюджет" : "Чому ця страва підходить"}</strong><span>{isOverBudget ? `Для цього фіксованого demo-набору не вистачає ${formatMoney(budgetDifference)}.` : "Готується приблизно за 20 хвилин на плиті та вкладається у вибраний demo-бюджет."}</span></div>
           </section>
 

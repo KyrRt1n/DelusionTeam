@@ -5,6 +5,7 @@ import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
 import DishPhoto from "../../components/mealPlan/DishPhoto.js";
 import { ButtonLink } from "../../components/ui/Button.js";
+import DishLink from "../../components/ui/DishLink.js";
 import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
 import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
@@ -18,11 +19,11 @@ export default function DishDetailsPage() {
   return (
     <main className="completion-flow-root" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
-        <ButtonLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</ButtonLink>
+        <DishLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</DishLink>
 
         <div className="details-layout">
           <div className="details-main">
-            <DishPhoto className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
+            <DishPhoto dish="chicken" className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
             <div className="detail-badges"><span>Рекомендований demo-варіант</span></div>
             <h1 id="dish-title">Куряче філе з гречкою та овочами</h1>
             <p className="completion-lead">Збалансований демонстраційний варіант на дві порції. Дані про товари та поживність ще має надати backend.</p>

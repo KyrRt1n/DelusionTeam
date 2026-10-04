@@ -7,6 +7,7 @@ import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import MotionChoices from "../components/ui/MotionChoices.js";
 import AnimatedSelect from "../components/ui/AnimatedSelect.js";
+import DishLink from "../components/ui/DishLink.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 
@@ -71,7 +72,7 @@ export default function SavedPlansPage() {
           {visiblePlans.map((plan) => (
             <article className="saved-plan-card" key={plan.id}>
               <div className="saved-plan-image">
-                <img src={plan.id === "chicken-buckwheat" ? chickenImage : omeletteImage} alt={plan.title} />
+                <img data-dish-photo={plan.id === "chicken-buckwheat" ? "chicken" : "omelette"} src={plan.id === "chicken-buckwheat" ? chickenImage : omeletteImage} alt={plan.title} />
                 <span>Demo-каталог</span><em>Збережено</em>
               </div>
               <div className="saved-plan-copy">
@@ -79,7 +80,7 @@ export default function SavedPlansPage() {
                 <h2>{plan.title}</h2>
                 <div className="plan-meta"><span>♧ {plan.servings} порції</span><span>◷ {plan.minutes} хв</span><span>Плита</span></div>
                 <p>{plan.description}</p>
-                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><ButtonLink to={plan.route}>Відкрити план →</ButtonLink></div>
+                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><DishLink to={plan.route}>Відкрити план →</DishLink></div>
               </div>
             </article>
           ))}

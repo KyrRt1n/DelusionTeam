@@ -63,7 +63,7 @@ describe("shared UI components", () => {
   });
 
   it("keeps photo metadata readable and decorative optics out of the accessible content", () => {
-    const html = render(<DishPhoto src="/dish.webp" alt="Страва" className="dish-hero-image" badges={["25 хв", "Плита", "2 порції"]} />);
+    const html = render(<DishPhoto dish="chicken" src="/dish.webp" alt="Страва" className="dish-hero-image" badges={["25 хв", "Плита", "2 порції"]} />);
     expect(html).toContain('alt="Страва"');
     expect(html).toContain("25 хв");
     expect(html).toContain("2 порції");

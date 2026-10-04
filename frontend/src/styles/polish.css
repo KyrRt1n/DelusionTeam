@@ -20,3 +20,27 @@
   .dish-photo-badges { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .photo-glass-badge .glass-content { padding: 8px 11px; }
 }
+
+[data-dish-photo="chicken"] { view-transition-name: dish-chicken; }
+[data-dish-photo="omelette"] { view-transition-name: dish-omelette; }
+.photo-navigation { scroll-behavior: auto; }
+.photo-navigation main, .photo-navigation main * { animation: none !important; }
+.app-shell > main.photo-arrived > :not(.modal-backdrop), .photo-arrived .saved-plan-card { animation: none !important; }
+.photo-navigation::view-transition-group(dish-chicken),
+.photo-navigation::view-transition-group(dish-omelette) {
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+  overflow: clip;
+  border-radius: 24px;
+}
+.photo-navigation::view-transition-old(dish-chicken),
+.photo-navigation::view-transition-new(dish-chicken),
+.photo-navigation::view-transition-old(dish-omelette),
+.photo-navigation::view-transition-new(dish-omelette) { height: 100%; object-fit: cover; mix-blend-mode: normal; }
+.photo-navigation::view-transition-old(root) { animation: photo-page-out 180ms ease both; }
+.photo-navigation::view-transition-new(root) { animation: photo-page-in 380ms ease 120ms both; }
+@keyframes photo-page-out { to { opacity: 0; } }
+@keyframes photo-page-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

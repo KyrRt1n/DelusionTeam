@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import heroImage from "../assets/images/chicken-buckwheat.webp";
 import { routes } from "../app/routes.js";
+import DishLink from "../components/ui/DishLink.js";
 import DishPhoto from "../components/mealPlan/DishPhoto.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import ConfirmationModal from "../components/ui/ConfirmationModal.js";
@@ -21,12 +22,12 @@ export default function SavedPlanDetailsPage() {
 
   return (
     <main className="secondary-page saved-detail-page" id="top">
-      <div className="saved-detail-topline"><Link to={routes.plans}>← До моїх планів</Link><span>Збережено · 22 вересня 2026</span></div>
+      <div className="saved-detail-topline"><DishLink variant="text" to={routes.plans}>← До моїх планів</DishLink><span>Збережено · 22 вересня 2026</span></div>
       <div className="saved-detail-title"><div><p className="eyebrow">Збалансований обід</p><h1>Куряче філе з гречкою та овочами</h1></div><div><Button variant="danger" onClick={() => setDeleteOpen(true)}>Видалити зі збережених</Button><ButtonLink variant="secondary" to={routes.store}>Створити схожий план</ButtonLink><ButtonLink to={routes.dish}>Приготувати знову</ButtonLink></div></div>
 
       <div className="saved-detail-layout">
         <div className="saved-detail-main">
-          <DishPhoto className="saved-detail-hero" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
+          <DishPhoto dish="chicken" className="saved-detail-hero" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
           <div className="saved-stats"><span><small>Порції</small><strong>2 порції</strong></span><span><small>Час</small><strong>25 хв</strong></span><span><small>Техніка</small><strong>Плита</strong></span><span><small>Вартість</small><strong>201,90 грн</strong></span></div>
 
           <section className="secondary-card">
