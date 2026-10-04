@@ -38,7 +38,10 @@ function material(surface: HTMLElement, prismFactory: GlassPullPrismFactory) {
     change("box-shadow", "none");
     change("overflow", "visible");
   } else change("overflow", "visible");
-  const prism = prismFactory(existing ? shell : surface);
+  // A shared lens stays outside the filtered foreground's backdrop root. For
+  // generated materials, filter the entire already-blurred surface and its text.
+  const foreground = existing ? surface.querySelector<HTMLElement>(":scope > .glass-content") ?? undefined : surface;
+  const prism = prismFactory(existing ? shell : surface, foreground);
   change("cursor", "grabbing");
   change("user-select", "none");
   surface.setAttribute("data-glass-pulling", "");

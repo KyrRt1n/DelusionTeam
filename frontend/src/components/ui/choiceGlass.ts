@@ -33,7 +33,8 @@ export function choiceRefractionMap(width: number, height: number, radius: numbe
   const w = Math.max(1, Math.ceil(width * ratio));
   const h = Math.max(1, Math.ceil(height * ratio));
   const radii = (corners ?? [radius, radius, radius, radius]).map((value) => Math.max(1, Math.min(value * ratio, w / 2, h / 2)));
-  const band = Math.max(1, Math.min(14 * ratio, h * 0.24));
+  const strained = pull && (pull.x !== 0 || pull.y !== 0);
+  const band = Math.max(1, Math.min((strained ? 36 : 14) * ratio, h * (strained ? 0.45 : 0.24)));
   const pixels = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
@@ -54,8 +55,8 @@ export function choiceRefractionMap(width: number, height: number, radius: numbe
       // Strain bends the body towards the stretched side, not just the bevel.
       const u = (x + 0.5) / w;
       const v = (y + 0.5) / h;
-      const bodyX = depth > 0 && pull ? pull.x * 56 * (pull.x > 0 ? u : 1 - u) ** 2 * Math.sin(Math.PI * v) : 0;
-      const bodyY = depth > 0 && pull ? pull.y * 56 * (pull.y > 0 ? v : 1 - v) ** 2 * Math.sin(Math.PI * u) : 0;
+      const bodyX = depth > 0 && pull ? pull.x * 88 * (pull.x > 0 ? u : 1 - u) ** 1.2 * Math.sin(Math.PI * v) : 0;
+      const bodyY = depth > 0 && pull ? pull.y * 88 * (pull.y > 0 ? v : 1 - v) ** 1.2 * Math.sin(Math.PI * u) : 0;
       pixels[index] = 128 - nx * bend * 110 - bodyX;
       pixels[index + 1] = 128 - ny * bend * 110 - bodyY;
       pixels[index + 2] = 128;

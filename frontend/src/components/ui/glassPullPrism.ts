@@ -14,8 +14,8 @@ export function glassPullPrism(dx: number, dy: number, width: number, height: nu
 }
 
 let instance = 0;
-/** Add actual RGB backdrop sampling without moving foreground or replacing base blur. */
-export function installGlassPullPrism(target: HTMLElement) {
+/** Refract the backdrop and optional foreground pixels, keeping native layout and actions. */
+export function installGlassPullPrism(target: HTMLElement, foreground?: HTMLElement) {
   const template = document.querySelector<SVGFilterElement>("[data-pull-prism-template]");
   if (!template) return null;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -33,6 +33,9 @@ export function installGlassPullPrism(target: HTMLElement) {
   const original = properties.map((name) => target.style.getPropertyValue(name));
   const computed = getComputedStyle(target);
   const base = computed.backdropFilter || computed.getPropertyValue("-webkit-backdrop-filter") || "none";
+  const originalForeground = foreground?.style.getPropertyValue("filter") ?? "";
+  const foregroundPriority = foreground?.style.getPropertyPriority("filter") ?? "";
+  const baseForeground = foreground ? getComputedStyle(foreground).filter || "none" : "none";
   let current = { x: 0, y: 0, amount: 0 };
   let key = "";
   let frame: number | null = null;
@@ -40,6 +43,11 @@ export function installGlassPullPrism(target: HTMLElement) {
   const reset = () => {
     properties.forEach((name, i) => original[i] ? target.style.setProperty(name, original[i]!) : target.style.removeProperty(name));
     target.removeAttribute("data-glass-prism");
+    if (foreground) {
+      if (originalForeground) foreground.style.setProperty("filter", originalForeground, foregroundPriority);
+      else foreground.style.removeProperty("filter");
+      foreground.removeAttribute("data-glass-prism-content");
+    }
   };
   const paint = (state: typeof current) => {
     if (disposed) return;
@@ -55,17 +63,31 @@ export function installGlassPullPrism(target: HTMLElement) {
     const next = `${width},${height},${corners.join(",")},${x},${y}`;
     if (next !== key) {
       const map = choiceRefractionMap(width, height, radius, corners, { x, y });
-      const canvas = document.createElement("canvas"); canvas.width = map.width; canvas.height = map.height;
+      // A neutral guard band keeps distorted text, shadows and the expanded shell
+      // visible beyond the original border, without pulling transparent map pixels.
+      const guard = foreground ? 64 : 0;
+      const padding = Math.ceil(guard * map.width / width);
+      const canvas = document.createElement("canvas"); canvas.width = map.width + padding * 2; canvas.height = map.height + padding * 2;
       const context = canvas.getContext("2d");
       if (!context) return;
+      context.fillStyle = "rgb(128, 128, 128)"; context.fillRect(0, 0, canvas.width, canvas.height);
       const pixels = context.createImageData(map.width, map.height); pixels.data.set(map.pixels);
-      context.putImageData(pixels, 0, 0); image.setAttribute("href", canvas.toDataURL());
-      [filter, image].forEach((node) => { node.setAttribute("width", String(width)); node.setAttribute("height", String(height)); });
+      context.putImageData(pixels, padding, padding); image.setAttribute("href", canvas.toDataURL());
+      [filter, image].forEach((node) => {
+        node.setAttribute("x", String(-guard)); node.setAttribute("y", String(-guard));
+        node.setAttribute("width", String(width + guard * 2)); node.setAttribute("height", String(height + guard * 2));
+      });
       key = next;
     }
-    channels.forEach((channel, i) => channel.setAttribute("scale", String(([32, 22, 12][i] ?? 0) * state.amount)));
+    channels.forEach((channel, i) => channel.setAttribute("scale", String(([48, 34, 22][i] ?? 0) * state.amount)));
     properties.forEach((name) => target.style.setProperty(name, `${base === "none" ? "" : `${base} `}url("#${id}")`));
     target.setAttribute("data-glass-prism", state.amount.toFixed(2));
+    if (foreground) {
+      // Opening popovers retain a WAAPI filter:none frame. Let interactive optics
+      // take precedence until release, then restore the original cascade priority.
+      foreground.style.setProperty("filter", `${baseForeground === "none" ? "" : `${baseForeground} `}url("#${id}")`, "important");
+      foreground.setAttribute("data-glass-prism-content", state.amount.toFixed(2));
+    }
   };
   const stop = () => { if (frame !== null) cancelAnimationFrame(frame); frame = null; };
   return {

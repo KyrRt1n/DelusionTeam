@@ -33,7 +33,7 @@ class TestElement extends EventTarget {
   append(child: TestElement) { child.parentElement = this; this.children.push(child); }
   remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((child) => child !== this); this.parentElement = null; }
   contains(child: TestElement): boolean { return child === this || this.children.some((item) => item.contains(child)); }
-  querySelector() { return this.children.find((child) => child.classes.includes("glass-lens")) ?? null; }
+  querySelector(selector: string) { return this.children.find((child) => child.classes.includes(selector.includes("glass-content") ? "glass-content" : "glass-lens")) ?? null; }
   closest(selector: string): TestElement | null {
     const has = (name: string) => this.classes.includes(name) && selector.includes(`.${name}`);
     const excluded = selector.includes("contenteditable") && (["INPUT", "TEXTAREA", "SELECT"].includes(this.tagName) || this.getAttribute("data-glass-elastic") === "false" || has("photo-glass-badge") || this.attributes.has("disabled") || this.attributes.has("data-closing"));
@@ -86,12 +86,14 @@ function fixture(kind = "glass-surface", elastic = true, prismFactory?: GlassPul
 }
 
 describe("anchored glass pulling", () => {
-  it.each(["auth-menu-popover", "glass-surface"])("adds proportional optics on the correct backdrop for %s", (kind) => {
+  it.each(["auth-menu-popover", "select-popover", "choice-grid", "settings-choice-grid", "allergen-chips", "allergen-card", "confirmation-modal", "mobile-drawer", "budget-card", "glass-surface"])("refracts the backdrop and whole foreground of %s without moving native actions", (kind) => {
     const prism = { update: vi.fn(), settle: vi.fn(), dispose: vi.fn() };
     const factory = vi.fn(() => prism);
     const f = fixture(kind, true, factory);
     f.send("pointerdown"); f.send("pointermove", 150, 70);
-    expect(factory).toHaveBeenCalledWith(kind === "glass-surface" ? f.lens : f.surface);
+    expect(factory).toHaveBeenCalledWith(kind === "glass-surface" ? f.lens : f.surface, kind === "glass-surface" ? f.content : f.surface);
+    expect(f.surface.style.transform).toBe("");
+    expect(f.button.style.transform).toBe("");
     expect(prism.update).toHaveBeenLastCalledWith(100, 20, 300, 80);
     f.send("pointerup", 150, 70);
     expect(prism.settle).toHaveBeenCalledWith(420);
