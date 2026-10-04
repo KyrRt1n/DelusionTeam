@@ -81,7 +81,7 @@ export function installGlassPullPrism(target: HTMLElement, foreground?: HTMLElem
       });
       key = next;
     }
-    channels.forEach((channel, i) => channel.setAttribute("scale", String(([32, 22, 13][i] ?? 0) * state.amount)));
+    channels.forEach((channel, i) => channel.setAttribute("scale", String(([22.4, 15.4, 9.1][i] ?? 0) * state.amount)));
     properties.forEach((name) => target.style.setProperty(name, `${base === "none" ? "" : `${base} `}url("#${id}")`));
     target.setAttribute("data-glass-prism", state.amount.toFixed(2));
     if (foreground) {
