@@ -10,6 +10,7 @@ import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNum
 import AnimatedSelect from "./AnimatedSelect.js";
 import MotionChoices from "./MotionChoices.js";
 import DishPhoto from "../mealPlan/DishPhoto.js";
+import MobileDishActions from "../mealPlan/MobileDishActions.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -70,6 +71,14 @@ describe("shared UI components", () => {
     expect(html.match(/class="glass-lens" aria-hidden="true"/g)).toHaveLength(3);
     const filters = Array.from(html.matchAll(/<filter[^>]*id="([^"]+)"/g), (match) => match[1]);
     expect(new Set(filters).size).toBe(3);
+  });
+
+  it("uses the actual dish total and cart destination in mobile actions", () => {
+    const html = render(<MobileDishActions total={198.7} servings={2} to="/plan/cart?dish=omelette" />);
+    expect(html).toContain('aria-label="Дії зі стравою"');
+    expect(html).toContain("198,70 грн");
+    expect(html).toContain('href="/plan/cart?dish=omelette"');
+    expect(html).toContain("До кошика");
   });
 
   it("renders one confirmation dialog contract", () => {

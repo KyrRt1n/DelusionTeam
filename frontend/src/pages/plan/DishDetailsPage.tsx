@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
 import DishPhoto from "../../components/mealPlan/DishPhoto.js";
+import MobileDishActions from "../../components/mealPlan/MobileDishActions.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import DishLink from "../../components/ui/DishLink.js";
 import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
@@ -17,7 +18,7 @@ export default function DishDetailsPage() {
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
   return (
-    <main className="completion-flow-root" id="top">
+    <main className="completion-flow-root dish-with-mobile-actions" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
         <DishLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</DishLink>
 
@@ -81,10 +82,11 @@ export default function DishDetailsPage() {
             </div>
             <div className="leftover-callout">Залишки упаковок показані окремо, щоб майбутній backend міг врахувати їх у наступних планах.</div>
             <BudgetSummary budget={form.budget} total={total} />
-            <ButtonLink fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
+            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
           </aside>
         </div>
       </section>
+      <MobileDishActions total={total} servings={2} to={routes.cart} />
     </main>
   );
 }

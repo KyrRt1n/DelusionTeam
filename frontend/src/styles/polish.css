@@ -44,3 +44,25 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+.dish-mobile-actions { display: none; }
+@media (max-width: 700px) {
+  .dish-with-mobile-actions { padding-bottom: 110px; }
+  .dish-desktop-cart-action { display: none; }
+  .dish-mobile-actions {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .dish-actions-glass { --glass-tint: rgba(255, 253, 247, .68); border-radius: 24px; }
+  .dish-actions-glass .glass-content { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; }
+  .dish-actions-total { display: flex; flex-direction: column; gap: 3px; padding-left: 4px; }
+  .dish-actions-total small { font-size: 11px; color: #4e6759; }
+  .dish-actions-total strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dish-actions-glass .primary-button { min-height: 48px; padding: 12px 18px; gap: 8px; white-space: nowrap; }
+}
