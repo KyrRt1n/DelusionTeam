@@ -7,7 +7,8 @@ type ReplacementState = {
 
 type ReplacementAction =
   | { type: "select"; id: Alternative["id"] }
-  | { type: "apply" };
+  | { type: "apply" }
+  | { type: "reset" };
 
 export const initialReplacementState: ReplacementState = {
   selectedId: "turkey",
@@ -16,6 +17,8 @@ export const initialReplacementState: ReplacementState = {
 
 export function replacementReducer(state: ReplacementState, action: ReplacementAction): ReplacementState {
   switch (action.type) {
+    case "reset":
+      return initialReplacementState;
     case "select":
       return { ...state, selectedId: action.id };
     case "apply":

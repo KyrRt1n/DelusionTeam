@@ -10,7 +10,7 @@ export default function SuccessPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [notice, setNotice] = useState("");
-  const { confirmedCartId, products, setShowPartial, showPartial, total } = useMealPlan();
+  const { confirmedCartId, products, setShowPartial, showPartial, startNewPlan, total } = useMealPlan();
   const isOmelette = searchParams.get("dish") === "omelette";
   const cartId: DemoCartId = isOmelette ? "omelette" : "chicken";
   const cartPath = `${routes.cart}${isOmelette ? "?dish=omelette" : ""}`;
@@ -59,7 +59,7 @@ export default function SuccessPage() {
             <div className="external-action-note"><strong>Це лише frontend-візуалізація</strong><span>Реальний статус, ідентифікатор кошика та повідомлення валідації мають прийти з backend.</span></div>
             <ButtonLink fullWidth to={cartPath}>Переглянути demo-кошик</ButtonLink>
             <ButtonLink variant="secondary" fullWidth to={routes.plans}>Перейти до моїх планів</ButtonLink>
-            <ButtonLink variant="text" to={routes.store}>Створити новий план</ButtonLink>
+            <ButtonLink variant="text" to={routes.store} onClick={startNewPlan}>Створити новий план</ButtonLink>
             <button className="state-preview-button" type="button" onClick={() => { setShowPartial(!showPartial); setNotice(""); }}>{showPartial ? "Показати повний успіх" : "Показати частковий успіх"}</button>
             <p className="action-notice" aria-live="polite">{notice}</p>
           </aside>

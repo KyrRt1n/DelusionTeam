@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "../components/ui/Button.js";
 import MotionChoices from "../components/ui/MotionChoices.js";
 import AnimatedSelect from "../components/ui/AnimatedSelect.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
+import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 
 type Filter = "all" | "quick" | "protein";
 
@@ -27,6 +28,7 @@ export function getSavedPlansEmptyState(availableCount: number, hasActiveFilters
 
 export default function SavedPlansPage() {
   const location = useLocation();
+  const { startNewPlan } = useMealPlan();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<"newest" | "price">("newest");
@@ -49,7 +51,7 @@ export default function SavedPlansPage() {
           <h1>Мої плани</h1>
           <p>Переглядайте збережені варіанти та повертайтеся до улюблених страв.</p>
         </div>
-        <ButtonLink to={routes.store}>＋ Створити новий план</ButtonLink>
+        <ButtonLink to={routes.store} onClick={startNewPlan}>＋ Створити новий план</ButtonLink>
       </div>
 
       {deletedId && <div className="success-banner" role="status">Збережений план видалено у frontend-demo.</div>}

@@ -1,17 +1,24 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import type { Goal, Priority } from "../../features/mealPlan/types.js";
-import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion } from "../../features/mealPlan/validation.js";
+import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 
 export default function RestrictionsPage() {
+  const navigate = useNavigate();
   const { form, updateForm } = useMealPlan();
   const [exclusionCandidate, setExclusionCandidate] = useState("");
   const [exclusionError, setExclusionError] = useState("");
   const exclusions = parseMealPlanExclusions(form.exclusions);
+
+  const continueToReview = () => {
+    const invalidConditions = Object.keys(validateMealPlanConditions(form)).length > 0;
+    navigate(invalidConditions ? routes.conditions : routes.review, { state: invalidConditions ? { validateConditions: true } : null });
+  };
 
   const addExclusion = () => {
     const result = addMealPlanExclusion(form.exclusions, exclusionCandidate);
@@ -69,7 +76,7 @@ export default function RestrictionsPage() {
           </label>
         </div>
 
-        <FlowActions backTo={routes.conditions} nextTo={routes.review} nextLabel="Перевірити" />
+        <FlowActions backTo={routes.conditions} nextTo={routes.review} nextLabel="Перевірити" onNext={continueToReview} />
       </section>
     </main>
   );

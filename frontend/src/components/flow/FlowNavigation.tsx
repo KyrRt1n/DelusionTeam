@@ -1,26 +1,32 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { progressLabels } from "../../features/mealPlan/demoData.js";
+import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
+import { getAvailablePlanningStep, reachPlanningStep, type PlanningStep } from "../../features/mealPlan/planningDraft.js";
 import { Button } from "../ui/Button.js";
 
-type PlanningStep = 1 | 2 | 3 | 4;
 const stepRoutes = { 1: routes.store, 2: routes.conditions, 3: routes.restrictions, 4: routes.review } as const;
 
-export function getStepDestination(step: PlanningStep, currentStep: PlanningStep) {
-  return step < currentStep ? stepRoutes[step] : null;
+export function getStepDestination(step: PlanningStep, currentStep: PlanningStep, availableStep: PlanningStep) {
+  return step !== currentStep && step <= availableStep ? stepRoutes[step] : null;
 }
 
 export function Progress({ step }: { step: PlanningStep }) {
+  const { form, reachedStep, markPlanningStepReached } = useMealPlan();
+  const availableStep = getAvailablePlanningStep(reachPlanningStep({ form, reachedStep }, step));
+
+  useEffect(() => { markPlanningStepReached(step); }, [step, markPlanningStepReached]);
+
   return (
     <nav aria-label="Кроки створення плану">
     <ol className="flow-progress">
       {progressLabels.map((label, index) => {
         const number = (index + 1) as PlanningStep;
-        const isDone = number < step;
         const isActive = number === step;
-        const destination = getStepDestination(number, step);
+        const destination = getStepDestination(number, step, availableStep);
+        const isDone = !isActive && destination !== null;
         const content = <><span aria-hidden="true">{isDone ? "✓" : number}</span><small>{label}</small></>;
 
         return (

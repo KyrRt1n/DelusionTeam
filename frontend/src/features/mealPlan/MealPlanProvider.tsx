@@ -1,11 +1,15 @@
-import { createContext, useContext, useReducer, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useReducer, useState, type ReactNode } from "react";
 
-import { alternatives, initialMealPlanForm, stores, turkeyAlternative } from "./demoData.js";
+import { alternatives, stores, turkeyAlternative } from "./demoData.js";
 import type { Alternative, DemoProduct, MealPlanForm } from "./types.js";
 import { initialReplacementState, replacementReducer } from "./replacementState.js";
+import { createPlanningDraft, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
 
 type MealPlanContextValue = {
   form: MealPlanForm;
+  reachedStep: PlanningStep;
+  markPlanningStepReached: (step: PlanningStep) => void;
+  startNewPlan: () => void;
   updateForm: <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => void;
   toggleAppliance: (appliance: string) => void;
   selectedStore: (typeof stores)[MealPlanForm["storeId"]];
@@ -28,15 +32,27 @@ export type DemoCartId = "chicken" | "omelette";
 const MealPlanContext = createContext<MealPlanContextValue | null>(null);
 
 export function MealPlanProvider({ children }: { children: ReactNode }) {
-  const [form, setForm] = useState<MealPlanForm>(initialMealPlanForm);
+  const [draft, setDraft] = useState(createPlanningDraft);
+  const { form, reachedStep } = draft;
   const [replacement, dispatchReplacement] = useReducer(replacementReducer, initialReplacementState);
   const selectedAlternativeId = replacement.selectedId;
   const replacementApplied = replacement.appliedId !== null;
   const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
 
+  const markPlanningStepReached = useCallback((step: PlanningStep) => {
+    setDraft((current) => reachPlanningStep(current, step));
+  }, []);
+
+  const startNewPlan = useCallback(() => {
+    setDraft(createPlanningDraft());
+    dispatchReplacement({ type: "reset" });
+    setConfirmedCartId(null);
+    setShowPartial(false);
+  }, []);
+
   const updateForm = <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    setDraft((current) => updatePlanningDraft(current, key, value));
     setConfirmedCartId(null);
   };
 
@@ -81,6 +97,9 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     <MealPlanContext.Provider
       value={{
         form,
+        reachedStep,
+        markPlanningStepReached,
+        startNewPlan,
         updateForm,
         toggleAppliance,
         selectedStore: stores[form.storeId],
