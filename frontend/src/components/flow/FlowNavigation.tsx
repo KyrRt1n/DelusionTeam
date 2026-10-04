@@ -1,3 +1,4 @@
+import { AppIcon } from "../ui/AppIcon.js";
 import { useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -27,7 +28,7 @@ export function Progress({ step }: { step: PlanningStep }) {
         const isActive = number === step;
         const destination = getStepDestination(number, step, availableStep);
         const isDone = !isActive && destination !== null;
-        const content = <><span aria-hidden="true">{isDone ? "✓" : number}</span><small>{label}</small></>;
+        const content = <><span aria-hidden="true">{isDone ? <AppIcon name="check" size={16} /> : number}</span><small>{label}</small></>;
 
         return (
           <li className={isDone ? "is-done" : isActive ? "is-active" : ""} key={label}>
@@ -57,8 +58,8 @@ export function FlowActions({ backTo, nextTo, nextLabel = "Далі", onNext }: 
 
   return (
     <div className="flow-actions">
-      <Button variant="secondary" onClick={() => navigate(backTo)}>← Назад</Button>
-      <Button onClick={() => onNext ? onNext() : navigate(nextTo)}>{nextLabel} <span aria-hidden="true">→</span></Button>
+      <Button variant="secondary" onClick={() => navigate(backTo)}><AppIcon name="arrow-left" /> Назад</Button>
+      <Button onClick={() => onNext ? onNext() : navigate(nextTo)}>{nextLabel} <AppIcon name="arrow-right" /></Button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -20,7 +21,7 @@ export default function DishDetailsPage() {
   return (
     <main className="completion-flow-root dish-with-mobile-actions" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
-        <DishLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</DishLink>
+        <DishLink variant="text" className="completion-back" to={routes.results}><AppIcon name="arrow-left" /> До варіантів вечері</DishLink>
 
         <div className="details-layout">
           <div className="details-main">
@@ -74,7 +75,7 @@ export default function DishDetailsPage() {
             <div className="product-list">
               {products.map((product, index) => (
                 <article className="product-row" key={product.name}>
-                  <span className="product-icon" aria-hidden="true">{product.icon}</span>
+                  <span className="product-icon" aria-hidden="true"><AppIcon name={product.icon} /></span>
                   <span><strong>{product.name}</strong><small>{product.meta}</small>{index === 0 && replacementApplied && <em>Заміна застосована</em>}</span>
                   <span className="product-price"><strong>{formatMoney(product.price)}</strong>{index === 0 && <button type="button" onClick={() => navigate(routes.replacement)}>Замінити</button>}</span>
                 </article>
@@ -82,7 +83,7 @@ export default function DishDetailsPage() {
             </div>
             <div className="leftover-callout">Залишки упаковок показані окремо, щоб майбутній backend міг врахувати їх у наступних планах.</div>
             <BudgetSummary budget={form.budget} total={total} />
-            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
+            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}><AppIcon name="cart" /> Переглянути demo-кошик</ButtonLink>
           </aside>
         </div>
       </section>

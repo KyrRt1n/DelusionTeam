@@ -1,3 +1,4 @@
+import { AppIcon } from "../ui/AppIcon.js";
 import { type ButtonVariant } from "../ui/Button.js";
 import DishLink from "../ui/DishLink.js";
 
@@ -47,7 +48,7 @@ export default function DishCard({
           <span><strong>{price}</strong><small>за демонстраційні покупки</small></span>
           <em>{overBudget ? remaining : `${remaining} залишиться`}</em>
         </div>
-        <DishLink variant={actionVariant} to={to}>Переглянути страву</DishLink>
+        <DishLink variant={actionVariant} to={to}>Переглянути страву <AppIcon name="arrow-right" size={17} /></DishLink>
       </div>
     </article>
   );

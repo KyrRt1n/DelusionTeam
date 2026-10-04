@@ -1,0 +1,27 @@
+/* One quiet, rounded stroke vocabulary across navigation, actions and content. */
+.app-icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; pointer-events: none; }
+.nav-link, .back-link, .profile-settings-link { display: inline-flex; align-items: center; gap: 8px; }
+.nav-link .app-icon { width: 18px; height: 18px; }
+.auth-menu-popover > a, .auth-menu-popover > button, .drawer-auth-actions > a, .drawer-auth-actions > button { display: flex; align-items: center; gap: 9px; }
+.drawer-links .app-icon { width: 24px; height: 24px; }
+.mobile-menu-button, .drawer-profile > button, .replacement-close, .success-toast-close { align-items: center; justify-content: center; }
+.mobile-menu-button .app-icon { width: 26px; height: 26px; }
+.drawer-profile > button, .replacement-close, .success-toast-close { display: inline-flex; }
+.plan-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.plan-meta .app-icon { width: 15px; height: 15px; }
+.plans-search > .app-icon { color: var(--color-muted); }
+.plans-empty > .app-icon { width: 48px; height: 48px; color: var(--color-primary); }
+.planning-orbit > .app-icon { width: 46px; height: 46px; }
+.success-icon .app-icon { width: 36px; height: 36px; }
+.modal-danger-icon .app-icon { width: 28px; height: 28px; }
+.product-icon .app-icon { width: 24px; height: 24px; }
+.alternative-visual .app-icon { width: 50px; height: 50px; }
+.allergen-card > .app-icon { width: 28px; height: 28px; color: #8d653b; }
+.stepper button, .settings-stepper button { display: grid; place-items: center; }
+.exclusion-tags button .app-icon, .exclusion-input button .app-icon { width: 14px; height: 14px; }
+.choice-grid .choice-button { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.choice-grid .appliance-icon-frame { width: 28px; height: 28px; flex: 0 0 auto; }
+.choice-grid .appliance-icon { width: 24px; height: 24px; }
+.saved-products article { align-items: center; }
+.saved-products article > .product-icon { flex: 0 0 38px; display: grid; place-items: center; }
+.saved-products article > .saved-product-copy { flex: 1; min-width: 0; }

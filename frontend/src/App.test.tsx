@@ -52,7 +52,7 @@ describe("App routes", () => {
   });
 
   it("links both welcome-screen actions to real pages", () => {
-    const html = renderRoute(routes.home);
+    const html = renderRoute(routes.home).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "").replace(/>\s+/g, ">");
 
     expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.store}"[^>]*>Підібрати страви`));
     expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.plans}"[^>]*>Переглянути останні плани</a>`));
@@ -111,7 +111,7 @@ describe("App routes", () => {
   });
 
   it("keeps external cart confirmation disabled by default", () => {
-    const html = renderRoute(routes.cart);
+    const html = renderRoute(routes.cart).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "").replace(/>\s+/g, ">");
 
     expect(html).toContain("Я перевірив товари, кількість і обмеження");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Показати demo-підтвердження<\/button>/);
@@ -200,10 +200,12 @@ describe("App routes", () => {
     const html = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
 
     expect((html.match(/appliance-icon-frame appliance-icon-frame--/g) ?? []).length).toBe(8);
-    expect((html.match(/class="appliance-icon"/g) ?? []).length).toBe(5);
+    expect((html.match(/class="appliance-icon"/g) ?? []).length).toBe(8);
     expect(html).toContain("appliance-icon-frame--kettle");
     expect(html).toContain("appliance-icon-frame--blender");
     expect(html).not.toContain("♜");
+    expect(html).not.toContain("appliance-glyph");
+    expect(html).toContain("appliance-icon-frame--microwave");
   });
 
   it("shows first-profile creation on a preferences 404", () => {

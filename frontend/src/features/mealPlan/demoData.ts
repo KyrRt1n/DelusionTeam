@@ -88,12 +88,12 @@ export const omeletteRecipeSteps = [
 ] as const;
 
 export const omeletteProducts = [
-  { icon: "◉", name: "Яйця курячі", meta: "10 шт · використано 4 шт · залишок 6 шт", price: 58.5 },
-  { icon: "▤", name: "Тунець у власному соку", meta: "160 г · використано 140 г · залишок 20 г", price: 74.9 },
-  { icon: "❧", name: "Мікс свіжої зелені", meta: "100 г · використано 60 г · залишок 40 г", price: 36.4 },
-  { icon: "◯", name: "Томати чері", meta: "250 г · використано 150 г · залишок 100 г", price: 28.9 },
-  { icon: "▥", name: "Олія", meta: "15 мл із домашніх запасів", price: 0 },
-  { icon: "⠿", name: "Сіль і спеції", meta: "Із домашніх запасів", price: 0 },
+  { icon: "egg", name: "Яйця курячі", meta: "10 шт · використано 4 шт · залишок 6 шт", price: 58.5 },
+  { icon: "fish", name: "Тунець у власному соку", meta: "160 г · використано 140 г · залишок 20 г", price: 74.9 },
+  { icon: "greens", name: "Мікс свіжої зелені", meta: "100 г · використано 60 г · залишок 40 г", price: 36.4 },
+  { icon: "tomato", name: "Томати чері", meta: "250 г · використано 150 г · залишок 100 г", price: 28.9 },
+  { icon: "oil", name: "Олія", meta: "15 мл із домашніх запасів", price: 0 },
+  { icon: "spices", name: "Сіль і спеції", meta: "Із домашніх запасів", price: 0 },
 ] satisfies import("./types.js").DemoProduct[];
 
 export const formatMoney = (value: number) => `${value.toFixed(2).replace(".", ",")} грн`;

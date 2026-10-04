@@ -83,14 +83,14 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
   const remaining = form.budget - total;
   const products: DemoProduct[] = [
     {
-      icon: "▤",
+      icon: "poultry",
       name: proteinName,
       meta: appliedAlternative?.pack ?? "500 г · потрібно 400 г · залишок 100 г",
       price: proteinPrice,
     },
-    { icon: "⠿", name: "Крупа гречана", meta: "800 г · потрібно 160 г · залишок 640 г", price: 42 },
-    { icon: "◯", name: "Суміш овочева заморожена", meta: "400 г · потрібно 300 г · залишок 100 г", price: 54.9 },
-    { icon: "▥", name: "Олія оливкова", meta: "25 мл із домашніх запасів", price: 0 },
+    { icon: "grain", name: "Крупа гречана", meta: "800 г · потрібно 160 г · залишок 640 г", price: 42 },
+    { icon: "vegetables", name: "Суміш овочева заморожена", meta: "400 г · потрібно 300 г · залишок 100 г", price: 54.9 },
+    { icon: "oil", name: "Олія оливкова", meta: "25 мл із домашніх запасів", price: 0 },
   ];
 
   return (

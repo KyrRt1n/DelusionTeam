@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { routes } from "../../app/routes.js";
 import DishCard from "../../components/mealPlan/DishCard.js";
 import { ButtonLink } from "../../components/ui/Button.js";
@@ -25,7 +26,7 @@ export default function ResultsPage() {
           <DishCard dish="omelette" badge="Економний варіант" badgeTone="neutral" photoClassName="meal-photo-omelette" title="Омлет з тунцем та зеленню" meta={`20 хв · Плита · ${demoServings} порції`} calories="≈ 510" protein="35 г" price={formatMoney(omeletteTotal)} remaining={formatDemoBudgetStatus(form.budget, omeletteTotal)} overBudget={form.budget < omeletteTotal} to={routes.secondDish} actionVariant="secondary" />
         </div>
         <p className="result-note">* Орієнтовне значення для демонстрації на {demoServings} порції. Обрані {form.servings} порції backend перерахує після інтеграції. Не є медичною або дієтологічною рекомендацією.</p>
-        <ButtonLink variant="text" to={routes.home}>← Повернутися на головну</ButtonLink>
+        <ButtonLink variant="text" to={routes.home}><AppIcon name="arrow-left" /> Повернутися на головну</ButtonLink>
       </section>
     </main>
   );

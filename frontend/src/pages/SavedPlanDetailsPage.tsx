@@ -1,3 +1,4 @@
+import { AppIcon } from "../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -11,10 +12,10 @@ import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { recipeSteps } from "../features/mealPlan/demoData.js";
 
 const savedProducts = [
-  ["Філе індички охолоджене", "450 г · використано 400 г · залишок 50 г", "105,00 грн"],
-  ["Крупа гречана", "800 г · використано 160 г · залишок 640 г", "42,00 грн"],
-  ["Суміш овочева заморожена", "400 г · використано 300 г · залишок 100 г", "54,90 грн"],
-  ["Оливкова олія", "15 мл із домашніх запасів", "0,00 грн"],
+  ["Філе індички охолоджене", "450 г · використано 400 г · залишок 50 г", "105,00 грн", "poultry"],
+  ["Крупа гречана", "800 г · використано 160 г · залишок 640 г", "42,00 грн", "grain"],
+  ["Суміш овочева заморожена", "400 г · використано 300 г · залишок 100 г", "54,90 грн", "vegetables"],
+  ["Оливкова олія", "15 мл із домашніх запасів", "0,00 грн", "oil"],
 ] as const;
 
 export default function SavedPlanDetailsPage() {
@@ -23,8 +24,8 @@ export default function SavedPlanDetailsPage() {
 
   return (
     <main className="secondary-page saved-detail-page" id="top">
-      <div className="saved-detail-topline"><DishLink variant="text" to={routes.plans}>← До моїх планів</DishLink><span>Збережено · 22 вересня 2026</span></div>
-      <div className="saved-detail-title"><div><p className="eyebrow">Збалансований обід</p><h1>Куряче філе з гречкою та овочами</h1></div><div><Button variant="danger" onClick={() => setDeleteOpen(true)}>Видалити зі збережених</Button><ButtonLink variant="secondary" to={routes.store}>Створити схожий план</ButtonLink><ButtonLink to={routes.dish}>Приготувати знову</ButtonLink></div></div>
+      <div className="saved-detail-topline"><DishLink variant="text" to={routes.plans}><AppIcon name="arrow-left" /> До моїх планів</DishLink><span>Збережено · 22 вересня 2026</span></div>
+      <div className="saved-detail-title"><div><p className="eyebrow">Збалансований обід</p><h1>Куряче філе з гречкою та овочами</h1></div><div><Button variant="danger" onClick={() => setDeleteOpen(true)}><AppIcon name="trash" /> Видалити зі збережених</Button><ButtonLink variant="secondary" to={routes.store}>Створити схожий план</ButtonLink><ButtonLink to={routes.dish}>Приготувати знову</ButtonLink></div></div>
 
       <div className="saved-detail-layout">
         <div className="saved-detail-main">
@@ -43,12 +44,12 @@ export default function SavedPlanDetailsPage() {
 
         <aside className="saved-detail-aside">
           <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>У межах бюджету</span></div><BudgetMeter budget={250} total={201.9} /><dl><div><dt>Бюджет плану</dt><dd>250,00 грн</dd></div><div><dt>Фактична вартість</dt><dd>201,90 грн</dd></div><div><dt>Залишок</dt><dd>48,10 грн</dd></div></dl><small>Збережений demo-знімок. Актуальні ціни має надати backend.</small></section>
-          <section className="secondary-card"><h2>Товари зі збереженого плану</h2><div className="saved-products">{savedProducts.map(([name, meta, price]) => <article key={name}><span><strong>{name}</strong><small>{meta}</small></span><b>{price}</b></article>)}</div></section>
+          <section className="secondary-card"><h2>Товари зі збереженого плану</h2><div className="saved-products">{savedProducts.map(([name, meta, price, icon]) => <article key={name}><span className="product-icon" aria-hidden="true"><AppIcon name={icon} /></span><span className="saved-product-copy"><strong>{name}</strong><small>{meta}</small></span><b>{price}</b></article>)}</div></section>
           <section className="safe-note"><strong>Безпечно для demo-профілю</strong><span>Без арахісу та грибів. Перед покупкою склад товарів потрібно перевірити повторно.</span></section>
         </aside>
       </div>
 
-      <ConfirmationModal open={deleteOpen} titleId="delete-title" icon="⌫" title="Видалити збережений план?" description="Frontend-demo прибере цей план зі списку до наступного оновлення сторінки." confirmLabel="Видалити план" confirmVariant="danger" confirmClassName="solid" onCancel={() => setDeleteOpen(false)} onConfirm={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })} />
+      <ConfirmationModal open={deleteOpen} titleId="delete-title" icon={<AppIcon name="trash" />} title="Видалити збережений план?" description="Frontend-demo прибере цей план зі списку до наступного оновлення сторінки." confirmLabel="Видалити план" confirmVariant="danger" confirmClassName="solid" onCancel={() => setDeleteOpen(false)} onConfirm={() => navigate(routes.plans, { state: { deletedId: "chicken-buckwheat" } })} />
     </main>
   );
 }

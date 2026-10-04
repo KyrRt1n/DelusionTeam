@@ -1,3 +1,4 @@
+import { AppIcon } from "./AppIcon.js";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
@@ -51,7 +52,7 @@ export default function AnimatedSelect({ label, value, options, onChange }: Anim
         <span>{options[selectedIndex]?.label}</span><ChevronDownIcon />
       </button>
       {presence.present && <div ref={presence.panelRef} className="select-popover" role="listbox" id={id} aria-label={label} aria-hidden={!open} data-closing={presence.closing || undefined}>
-        {options.map((option, index) => <button type="button" role="option" id={`${id}-${index}`} aria-selected={value === option.value} tabIndex={-1} className={index === activeIndex ? "is-highlighted" : ""} onMouseDown={(event) => event.preventDefault()} onMouseMove={() => setActiveIndex(index)} onClick={() => choose(index)} key={option.value}>{option.label}<span aria-hidden="true">{value === option.value ? "✓" : ""}</span></button>)}
+        {options.map((option, index) => <button type="button" role="option" id={`${id}-${index}`} aria-selected={value === option.value} tabIndex={-1} className={index === activeIndex ? "is-highlighted" : ""} onMouseDown={(event) => event.preventDefault()} onMouseMove={() => setActiveIndex(index)} onClick={() => choose(index)} key={option.value}>{option.label}<span aria-hidden="true">{value === option.value ? <AppIcon name="check" size={16} /> : null}</span></button>)}
       </div>}
     </div>
   );

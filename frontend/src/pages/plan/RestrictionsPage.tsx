@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -56,17 +57,17 @@ export default function RestrictionsPage() {
 
         <label className={`allergen-card${form.peanutExcluded ? " is-selected" : ""}`}>
           <input type="checkbox" checked={form.peanutExcluded} onChange={(event) => updateForm("peanutExcluded", event.target.checked)} />
-          <span aria-hidden="true">🥜</span>
+          <AppIcon name="peanut" />
           <span><strong>Арахіс</strong><small>Виключити страви та непідтверджені товари</small></span>
         </label>
 
         <div className="form-grid">
           <fieldset className="form-section exclusion-builder">
             <legend>Не хочу їсти</legend>
-            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<span aria-hidden="true">×</span></button>)}</div>}
+            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<AppIcon name="close" /></button>)}</div>}
             <div className="exclusion-add-row">
               <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
-              <button className="exclusion-add-button" type="button" onClick={addExclusion}>Додати</button>
+              <button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button>
             </div>
             {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}
           </fieldset>

@@ -1,3 +1,4 @@
+import { AppIcon } from "../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -52,13 +53,13 @@ export default function SavedPlansPage() {
           <h1>Мої плани</h1>
           <p>Переглядайте збережені варіанти та повертайтеся до улюблених страв.</p>
         </div>
-        <ButtonLink to={routes.store} onClick={startNewPlan}>＋ Створити новий план</ButtonLink>
+        <ButtonLink to={routes.store} onClick={startNewPlan}><AppIcon name="plus" /> Створити новий план</ButtonLink>
       </div>
 
       {deletedId && <div className="success-banner" role="status">Збережений план видалено у frontend-demo.</div>}
 
       <section className="plans-toolbar" aria-label="Пошук і фільтри планів">
-        <label className="plans-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Знайти план або страву…" /></label>
+        <label className="plans-search"><AppIcon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Знайти план або страву…" /></label>
         <MotionChoices className="plans-filters" value={filter}>
           <button className={filter === "all" ? "is-selected" : ""} type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Усі плани</button>
           <button className={filter === "quick" ? "is-selected" : ""} type="button" aria-pressed={filter === "quick"} onClick={() => setFilter("quick")}>Швидкі</button>
@@ -78,16 +79,16 @@ export default function SavedPlansPage() {
               <div className="saved-plan-copy">
                 <small>{plan.date}</small>
                 <h2>{plan.title}</h2>
-                <div className="plan-meta"><span>♧ {plan.servings} порції</span><span>◷ {plan.minutes} хв</span><span>Плита</span></div>
+                <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="clock" /> {plan.minutes} хв</span><span>Плита</span></div>
                 <p>{plan.description}</p>
-                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><DishLink to={plan.route}>Відкрити план →</DishLink></div>
+                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><DishLink to={plan.route}>Відкрити план <AppIcon name="arrow-right" size={17} /></DishLink></div>
               </div>
             </article>
           ))}
         </section>
       ) : (
         <section className="plans-empty" aria-labelledby="empty-plans-title">
-          <span aria-hidden="true">🍽</span>
+          <AppIcon name={hasActiveFilters ? "search" : "plans"} />
           <h2 id="empty-plans-title">{emptyState.title}</h2>
           <p>{emptyState.description}</p>
           {hasActiveFilters

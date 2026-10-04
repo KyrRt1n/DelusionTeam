@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useMemo, useState } from "react";
 
 import { FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
@@ -36,7 +37,7 @@ export default function StoreSelectionPage() {
         <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Демонстраційні магазини">
           {visibleStores.map(([id, store]) => (
             <button className={`store-card${form.storeId === id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={form.storeId === id} onClick={() => updateForm("storeId", id)} key={id}>
-              <span className="store-pin" aria-hidden="true">⌖</span>
+              <span className="store-pin" aria-hidden="true"><AppIcon name="pin" size={24} /></span>
               <span><strong>{store.name}</strong><small>{store.meta}</small><em>Демо-дані</em></span>
               <span className="radio-mark" aria-hidden="true" />
             </button>

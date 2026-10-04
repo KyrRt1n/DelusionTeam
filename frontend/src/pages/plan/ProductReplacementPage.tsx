@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
@@ -17,13 +18,13 @@ export default function ProductReplacementPage() {
     <main className="completion-flow-root" id="top">
       <section className="replacement-screen" aria-labelledby="replacement-title">
         <div className="replacement-panel">
-          <button className="replacement-close" type="button" aria-label="Закрити вибір заміни" onClick={() => navigate(routes.dish)}>×</button>
+          <button className="replacement-close" type="button" aria-label="Закрити вибір заміни" onClick={() => navigate(routes.dish)}><AppIcon name="close" /></button>
           <p className="eyebrow">Порівняння demo-товарів</p>
           <h1 id="replacement-title">Оберіть заміну</h1>
           <p className="completion-lead">Порівняйте альтернативи за ціною, розміром упаковки та доступними даними.</p>
 
           <article className="current-product">
-            <span className="product-icon" aria-hidden="true">▤</span>
+            <span className="product-icon" aria-hidden="true"><AppIcon name={currentProduct?.icon ?? "poultry"} /></span>
             <span><small>Поточний товар</small><strong>{currentProduct?.name}</strong><p>{currentProduct?.meta} · {formatMoney(currentProduct?.price ?? 0)}</p></span>
             <em>Доступність не підтверджена у demo</em>
           </article>
@@ -35,7 +36,7 @@ export default function ProductReplacementPage() {
               return (
                 <button className={`alternative-card${selected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={selected} onClick={() => setSelectedAlternativeId(alternative.id)} key={alternative.id}>
                   <span className="alternative-status">{alternative.note}</span>
-                  <span className="alternative-visual" aria-hidden="true">{alternative.id === "turkey" ? "🍗" : alternative.id === "thigh" ? "🥩" : "🌿"}</span>
+                  <span className="alternative-visual" aria-hidden="true"><AppIcon name="poultry" /></span>
                   <strong>{alternative.name}</strong>
                   <small>{alternative.pack}</small>
                   <span className="alternative-meta"><em>{alternative.protein}</em><b>{formatMoney(alternative.price)}</b></span>
@@ -46,7 +47,7 @@ export default function ProductReplacementPage() {
 
           <div className="replacement-actions">
             <Button variant="text" onClick={() => navigate(routes.dish)}>Повернутися без змін</Button>
-            <Button onClick={() => { applyReplacement(); notifySuccess(`Demo-заміна застосована: ${selectedAlternative.name}.`); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
+            <Button onClick={() => { applyReplacement(); notifySuccess(`Demo-заміна застосована: ${selectedAlternative.name}.`); navigate(routes.dish); }}><AppIcon name="refresh" /> Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
           </div>
         </div>
       </section>

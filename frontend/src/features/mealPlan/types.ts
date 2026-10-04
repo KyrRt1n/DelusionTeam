@@ -26,8 +26,10 @@ export type Alternative = {
   note: string;
 };
 
+export type DemoProductIcon = "poultry" | "grain" | "vegetables" | "oil" | "egg" | "fish" | "greens" | "tomato" | "spices";
+
 export type DemoProduct = {
-  icon: string;
+  icon: DemoProductIcon;
   name: string;
   meta: string;
   price: number;

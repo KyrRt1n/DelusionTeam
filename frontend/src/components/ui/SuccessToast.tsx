@@ -1,3 +1,4 @@
+import { AppIcon } from "./AppIcon.js";
 import { useEffect, useRef } from "react";
 
 import GlassSurface from "./GlassSurface.js";
@@ -24,7 +25,7 @@ export default function SuccessToast({ open, message, onDismiss }: SuccessToastP
       <GlassSurface className="success-toast-glass" blur={10}>
         <svg className="success-toast-check" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" /><path d="m9 16 5 5 9-10" pathLength="1" /></svg>
         <strong>{message}</strong>
-        <button type="button" className="success-toast-close" aria-label="Закрити сповіщення" onClick={onDismiss}>×</button>
+        <button type="button" className="success-toast-close" aria-label="Закрити сповіщення" onClick={onDismiss}><AppIcon name="close" size={18} /></button>
       </GlassSurface>
     </div>
   );

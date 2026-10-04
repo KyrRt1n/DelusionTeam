@@ -1,3 +1,4 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
@@ -19,7 +20,7 @@ export default function CartReviewPage() {
   return (
     <main className="completion-flow-root" id="top">
       <section className="completion-screen cart-screen" aria-labelledby="cart-title">
-        <ButtonLink variant="text" className="completion-back" to={isOmelette ? routes.secondDish : routes.dish}>← Повернутися до страви</ButtonLink>
+        <ButtonLink variant="text" className="completion-back" to={isOmelette ? routes.secondDish : routes.dish}><AppIcon name="arrow-left" /> Повернутися до страви</ButtonLink>
         <div className="completion-heading">
           <p className="eyebrow">Фінальна frontend-перевірка</p>
           <h1 id="cart-title">Перевірте кошик</h1>
@@ -28,7 +29,7 @@ export default function CartReviewPage() {
 
         <div className="cart-layout">
           <div className="cart-main">
-            <div className="store-summary"><span className="product-icon" aria-hidden="true">⌖</span><span><strong>{selectedStore.name}</strong><small>{selectedStore.meta}</small></span><em>Демо-каталог</em></div>
+            <div className="store-summary"><span className="product-icon" aria-hidden="true"><AppIcon name="pin" /></span><span><strong>{selectedStore.name}</strong><small>{selectedStore.meta}</small></span><em>Демо-каталог</em></div>
             <div className="allergen-warning"><strong>Перевірте етикетки перед покупкою</strong><span>Backend має повторно перевірити склад. Непідтверджений товар не можна вважати безпечним за замовчуванням.</span></div>
 
             <h2 className="section-title">Товари для demo-рецепта на {demoServings} порції</h2>
@@ -36,7 +37,7 @@ export default function CartReviewPage() {
             <div className="cart-products">
               {displayProducts.map((product, index) => (
                 <article className="cart-product" key={product.name}>
-                  <span className="product-icon" aria-hidden="true">{product.icon}</span>
+                  <span className="product-icon" aria-hidden="true"><AppIcon name={product.icon} /></span>
                   <span><strong>{product.name}</strong><small>{product.meta}</small>{!isOmelette && index === 0 && replacementApplied && <em>Заміна збережена</em>}</span>
                   <b>{formatMoney(product.price)}</b>
                 </article>
@@ -49,7 +50,7 @@ export default function CartReviewPage() {
             <BudgetSummary budget={form.budget} total={displayTotal} />
             <div className="external-action-note"><strong>Майбутня зовнішня дія</strong><span>У робочій версії після підтвердження backend передасть перевірені позиції до зовнішнього кошика.</span></div>
             <label className="confirmation-checkbox"><input type="checkbox" checked={confirmed} onChange={(event) => setCartConfirmed(cartId, event.target.checked)} /><span>Я перевірив товари, кількість і обмеження</span></label>
-            <Button fullWidth disabled={!confirmed} onClick={() => navigate(`${routes.success}${isOmelette ? "?dish=omelette" : ""}`)}>Показати demo-підтвердження</Button>
+            <Button fullWidth disabled={!confirmed} onClick={() => navigate(`${routes.success}${isOmelette ? "?dish=omelette" : ""}`)}><AppIcon name="check" /> Показати demo-підтвердження</Button>
             <p className="button-help">Кнопка лише відкриє наступний екран інтерфейсу.</p>
           </aside>
         </div>

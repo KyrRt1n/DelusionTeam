@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
+import { AppIcon } from "./AppIcon.js";
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
 import ConfirmationModal from "./ConfirmationModal.js";
 import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
@@ -16,6 +17,17 @@ import SuccessToast from "./SuccessToast.js";
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
 describe("shared UI components", () => {
+  it("keeps semantic action icons decorative and outside keyboard navigation", () => {
+    const html = render(<Button aria-label="Відкрити кошик"><AppIcon name="cart" /> Кошик</Button>);
+    const svg = html.match(/<svg\b[^>]*>/)?.[0];
+    expect(svg).toContain('aria-hidden="true"');
+    expect(svg).toContain('focusable="false"');
+    expect(svg).toContain('stroke="currentColor"');
+    expect(svg).not.toContain('tabindex=');
+    expect(html).toContain('aria-label="Відкрити кошик"');
+    expect(html).toContain('> Кошик</button>');
+  });
+
   it("applies the same action variants to buttons and links", () => {
     const html = render(<><Button variant="secondary" fullWidth>Назад</Button><ButtonLink variant="danger" to="/delete">Видалити</ButtonLink></>);
 
