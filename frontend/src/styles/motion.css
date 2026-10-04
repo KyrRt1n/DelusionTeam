@@ -380,6 +380,13 @@
 .settings-choice-grid:not(.motion-choices) > button.is-selected small,
 .allergen-card.is-selected small { color: #355741; }
 
+/* Only material stretches; content, layout and touch scrolling stay anchored. */
+:is(.glass-surface[data-glass-elastic="true"], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .confirmation-modal, .mobile-drawer, .budget-card) {
+  cursor: grab;
+  touch-action: pan-y;
+}
+[data-glass-pulling]::before, [data-glass-pulling]::after { visibility: hidden; }
+
 :is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button):focus-visible,
 .allergen-card:focus-within {
   outline: 3px solid #72b788;

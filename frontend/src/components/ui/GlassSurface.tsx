@@ -3,9 +3,9 @@ import { useEffect, useId, useRef, type HTMLAttributes } from "react";
 import { choiceRefractionMap } from "./choiceGlass.js";
 import ChromaticRefraction from "./ChromaticRefraction.js";
 
-type GlassSurfaceProps = HTMLAttributes<HTMLDivElement> & { blur?: number };
+type GlassSurfaceProps = HTMLAttributes<HTMLDivElement> & { blur?: number; elastic?: boolean };
 
-export default function GlassSurface({ children, className = "", blur = 0.7, ...props }: GlassSurfaceProps) {
+export default function GlassSurface({ children, className = "", blur = 0.7, elastic = true, ...props }: GlassSurfaceProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLSpanElement>(null);
   const filterRef = useRef<SVGFilterElement>(null);
@@ -47,7 +47,7 @@ export default function GlassSurface({ children, className = "", blur = 0.7, ...
   }, [filterId]);
 
   return (
-    <div ref={surfaceRef} className={`glass-surface ${className}`} {...props}>
+    <div ref={surfaceRef} className={`glass-surface ${className}`} data-glass-elastic={elastic} {...props}>
       <svg className="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs><filter ref={filterRef} id={filterId} x="0" y="0" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="rim" />
