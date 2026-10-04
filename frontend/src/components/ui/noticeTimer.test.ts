@@ -31,6 +31,21 @@ describe("success notice lifetime", () => {
     vi.advanceTimersByTime(1);
     expect(dismiss).toHaveBeenCalledOnce();
   });
+  it.each([["hover", "focus"], ["focus", "hover"]])("waits for both %s and %s to end", (first, second) => {
+    vi.useFakeTimers();
+    const dismiss = vi.fn();
+    const timer = noticeTimer(dismiss);
+    vi.advanceTimersByTime(1000);
+    timer.pause(first);
+    timer.pause(second);
+    timer.resume(first);
+    vi.advanceTimersByTime(10000);
+    expect(dismiss).not.toHaveBeenCalled();
+    timer.resume(second);
+    vi.advanceTimersByTime(4500);
+    expect(dismiss).toHaveBeenCalledOnce();
+  });
+
   it("cancels timers on close or replacement and cannot restart a disposed notice", () => {
     vi.useFakeTimers();
     const dismiss = vi.fn();

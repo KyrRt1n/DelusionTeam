@@ -52,7 +52,7 @@
   .dish-mobile-actions {
     display: block;
     position: fixed;
-    z-index: 30;
+    z-index: 20;
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(12px + env(safe-area-inset-bottom));
@@ -67,11 +67,11 @@
   .dish-actions-glass .primary-button { min-height: 48px; padding: 12px 18px; gap: 8px; white-space: nowrap; }
 }
 
-.budget-meter { --budget-fill: #4a9f70; margin: 20px 0 18px; }
-.budget-meter-near { --budget-fill: #c28a30; }
-.budget-meter-over { --budget-fill: #bc5c52; }
+.budget-meter { --budget-fill: #4a9f70; --budget-ink: #256441; margin: 20px 0 18px; }
+.budget-meter-near { --budget-fill: #c28a30; --budget-ink: #795016; }
+.budget-meter-over { --budget-fill: #bc5c52; --budget-ink: #933c36; }
 .budget-meter-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #53685b; font-size: 12px; }
-.budget-meter-heading strong { color: var(--budget-fill); font-variant-numeric: tabular-nums; }
+.budget-meter-heading strong { color: var(--budget-ink); font-variant-numeric: tabular-nums; }
 .budget-meter-track { height: 9px; border-radius: 999px; overflow: hidden; background: #e8eee7; box-shadow: inset 0 1px 2px rgba(34, 63, 45, .08); }
 .budget-meter-track > span { display: block; height: 100%; width: 100%; transform-origin: left center; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--budget-fill) 65%, white), var(--budget-fill)); }
 .price-summary [data-motion-counter], .dish-actions-total [data-motion-counter] { display: inline-block; font-variant-numeric: tabular-nums; }

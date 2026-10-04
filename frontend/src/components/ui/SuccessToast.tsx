@@ -18,8 +18,8 @@ export default function SuccessToast({ open, message, onDismiss }: SuccessToastP
   if (!presence.present) return null;
   return (
     <div ref={presence.panelRef} className="success-toast" role="status" aria-live="polite" aria-atomic="true" aria-hidden={!open} data-closing={presence.closing || undefined}
-      onMouseEnter={() => timerRef.current?.pause()} onMouseLeave={() => timerRef.current?.resume()}
-      onFocusCapture={() => timerRef.current?.pause()} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) timerRef.current?.resume(); }}
+      onMouseEnter={() => timerRef.current?.pause("hover")} onMouseLeave={() => timerRef.current?.resume("hover")}
+      onFocusCapture={() => timerRef.current?.pause("focus")} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) timerRef.current?.resume("focus"); }}
       onKeyDown={(event) => { if (event.key === "Escape") onDismiss(); }}>
       <GlassSurface className="success-toast-glass" blur={10}>
         <svg className="success-toast-check" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" /><path d="m9 16 5 5 9-10" pathLength="1" /></svg>
