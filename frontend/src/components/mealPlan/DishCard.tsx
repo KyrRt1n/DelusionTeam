@@ -1,9 +1,12 @@
-import { ButtonLink, type ButtonVariant } from "../ui/Button.js";
+import { AppIcon } from "../ui/AppIcon.js";
+import { type ButtonVariant } from "../ui/Button.js";
+import DishLink from "../ui/DishLink.js";
 
 type DishCardProps = {
   badge: string;
   badgeTone?: "recommended" | "neutral";
   photoClassName: string;
+  dish?: "chicken" | "omelette";
   title: string;
   meta: string;
   calories: string;
@@ -19,6 +22,7 @@ export default function DishCard({
   badge,
   badgeTone = "recommended",
   photoClassName,
+  dish,
   title,
   meta,
   calories,
@@ -32,7 +36,7 @@ export default function DishCard({
   return (
     <article className={`meal-card${badgeTone === "recommended" ? " is-recommended" : ""}`}>
       <span className={`meal-badge${badgeTone === "neutral" ? " meal-badge-neutral" : ""}`}>{badge}</span>
-      <div className={`meal-photo ${photoClassName}`} role="img" aria-label={title} />
+      <div data-dish-photo={dish} className={`meal-photo ${photoClassName}`} role="img" aria-label={title} />
       <div className="meal-content">
         <h2>{title}</h2>
         <p>{meta}</p>
@@ -44,7 +48,7 @@ export default function DishCard({
           <span><strong>{price}</strong><small>за демонстраційні покупки</small></span>
           <em>{overBudget ? remaining : `${remaining} залишиться`}</em>
         </div>
-        <ButtonLink variant={actionVariant} to={to}>Переглянути страву</ButtonLink>
+        <DishLink variant={actionVariant} to={to}>Переглянути страву <AppIcon name="arrow-right" size={17} /></DishLink>
       </div>
     </article>
   );

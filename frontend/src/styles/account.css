@@ -466,7 +466,7 @@
 .second-dish-aside { position: sticky; top: 18px; }
 .second-dish-hero h1 { margin: 18px 0 8px; font: 800 clamp(32px, 4.5vw, 50px)/1.08 "Manrope", sans-serif; }
 .second-dish-hero > p { color: var(--color-muted); line-height: 1.6; }
-.second-dish-hero > img { width: 100%; height: 440px; margin-top: 16px; object-fit: cover; border-radius: 20px; }
+.second-dish-photo { width: 100%; height: 440px; margin-top: 16px; object-fit: cover; border-radius: 20px; }
 .why-card { display: grid; gap: 6px; margin-top: 16px; padding: 18px; border-radius: 16px; background: var(--color-mint-soft); }
 .why-card span { color: var(--color-muted); line-height: 1.5; }
 .second-products { display: grid; gap: 10px; }
@@ -481,7 +481,7 @@
 }
 
 @media (max-width: 560px) {
-  .second-dish-hero > img { height: 260px; }
+  .second-dish-photo { height: 260px; }
   .second-products article { grid-template-columns: 34px 1fr auto; }
   .second-products article > button { grid-column: 2 / -1; }
 }

@@ -1,0 +1,394 @@
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.motion-choices {
+  position: relative;
+  isolation: isolate;
+}
+
+.motion-choices > :not(.motion-highlight) {
+  position: relative;
+  z-index: 1;
+}
+
+.motion-highlight {
+  position: absolute;
+  z-index: 0;
+  visibility: hidden;
+  border-radius: 10px;
+  background: var(--color-primary);
+  box-shadow: 0 3px 10px rgba(27, 83, 55, 0.1);
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.motion-choices .is-selected {
+  background: transparent;
+}
+
+.motion-choices:not(.motion-choices-underline) {
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(248, 250, 247, 0.95), rgba(239, 243, 239, 0.85));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.motion-choices > .motion-glass-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.motion-choices:not(.motion-choices-underline) .motion-highlight {
+  z-index: 2;
+  transform-origin: center center;
+  border: 1px solid rgba(54, 113, 76, 0.65);
+  background: linear-gradient(145deg, rgba(212, 250, 225, 0.24), rgba(164, 229, 187, 0.12) 55%, rgba(110, 185, 138, 0.2));
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.88), inset 0 -3px 5px rgba(38, 100, 62, 0.2), 0 4px 14px rgba(27, 83, 55, 0.2);
+  -webkit-backdrop-filter: var(--choice-refraction, saturate(1.15));
+  backdrop-filter: var(--choice-refraction, saturate(1.15));
+}
+
+/* Reflections stay separate from the real backdrop lens above the buttons. */
+.motion-choices:not(.motion-choices-underline) .motion-highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 15% 0%, rgba(255, 255, 255, 0.2), transparent 54%), radial-gradient(ellipse at 88% 100%, rgba(227, 255, 237, 0.12), transparent 48%);
+  pointer-events: none;
+}
+
+/* Opposing bright/dark bevels keep the optical edge visible over quiet surfaces. */
+.motion-choices:not(.motion-choices-underline) .motion-highlight::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-right-color: rgba(38, 97, 60, 0.22);
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.18) 4px, transparent 8px, transparent calc(100% - 7px), rgba(225, 255, 235, 0.58)), linear-gradient(90deg, rgba(255, 255, 255, 0.58), transparent 7px, transparent calc(100% - 6px), rgba(39, 105, 65, 0.16));
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.7), inset 0 -1px 3px rgba(37, 103, 61, 0.14);
+  pointer-events: none;
+}
+
+.motion-choices:not(.motion-choices-underline) > button.is-selected {
+  border-color: var(--color-primary);
+  background: rgba(169, 220, 186, 0.35);
+  color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.motion-choices:not(.motion-choices-underline) > button:not(.is-selected) {
+  border-color: #ced8d0;
+  background: rgba(255, 255, 255, 0.6);
+  color: #4c6254;
+  box-shadow: none;
+}
+
+.motion-choices:not(.motion-choices-underline) > button:not(.is-selected):hover {
+  border-color: #9bad9f;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.motion-choices:not(.motion-choices-underline) > button {
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.motion-choices > button.is-selected { cursor: grab; }
+.motion-choices[data-motion-axis="vertical"] > button.is-selected { touch-action: pan-x; }
+.motion-choices[data-motion-axis="grid"] > button.is-selected { touch-action: none; }
+.motion-choices > button:disabled,
+.motion-choices > button[aria-disabled="true"] { cursor: not-allowed; }
+.motion-choices[data-glass-held] > button.is-selected,
+.motion-choices[data-dragging] > button { cursor: grabbing; }
+.motion-choices[data-dragging] > button.is-selected:not([data-motion-preview]) {
+  border-color: #ced8d0;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: none;
+}
+.motion-choices:not(.motion-choices-underline)[data-dragging] > button[data-motion-preview] {
+  border-color: #b7cebe;
+  background: rgba(226, 241, 231, 0.55);
+  color: #4c6254;
+  box-shadow: none;
+}
+.motion-choices:not(.motion-choices-underline) > button:focus-visible {
+  outline: 3px solid #72b788;
+  outline-offset: 3px;
+}
+
+.auth-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.auth-menu[data-open] .chevron-down-icon { transform: rotate(180deg); }
+.auth-menu-popover { transform-origin: top right; }
+[data-closing] { pointer-events: none; }
+
+.animated-select { position: relative; min-width: 0; }
+.select-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-mint-soft);
+  text-align: left;
+}
+.select-trigger[aria-expanded="true"] .chevron-down-icon { transform: rotate(180deg); }
+.select-popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-cream);
+  box-shadow: var(--shadow-soft);
+  transform-origin: top right;
+}
+.select-popover > button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  white-space: nowrap;
+  text-align: left;
+}
+.select-popover .is-highlighted { background: var(--color-mint-soft); }
+.select-popover [aria-selected="true"] {
+  background: linear-gradient(145deg, #bde7cc, #91cda9);
+  color: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  font-weight: 600;
+}
+
+.auth-menu-popover,
+.select-popover,
+.confirmation-modal,
+.mobile-drawer {
+  background: linear-gradient(145deg, #fffefa, #f0f6ee);
+  box-shadow: inset 0 1px 0 white, 0 20px 55px rgba(25, 57, 39, 0.18);
+}
+
+.confirmation-modal,
+.mobile-drawer {
+  outline: 1px solid rgba(255, 255, 255, 0.65);
+  outline-offset: -1px;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .auth-menu-popover,
+  .select-popover,
+  .confirmation-modal,
+  .mobile-drawer {
+    background: linear-gradient(145deg, rgba(255, 254, 250, 0.88), rgba(235, 246, 237, 0.78));
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    backdrop-filter: blur(22px) saturate(1.35);
+  }
+
+  .modal-backdrop,
+  .mobile-drawer-backdrop {
+    --motion-backdrop-filter: blur(10px) saturate(1.1);
+    background: rgba(25, 52, 36, 0.25);
+    -webkit-backdrop-filter: var(--motion-backdrop-filter);
+    backdrop-filter: var(--motion-backdrop-filter);
+  }
+}
+
+.motion-choices-underline .motion-highlight {
+  border-radius: 99px;
+  box-shadow: none;
+}
+
+.motion-choices-underline .nav-link-active::after {
+  content: none;
+}
+
+@keyframes motion-reveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes motion-selection {
+  0% { scale: 0.975; }
+  65% { scale: 1.018; }
+  100% { scale: 1; }
+}
+
+@keyframes motion-choice-preview {
+  from { border-color: #ced8d0; background: rgba(255, 255, 255, 0.6); }
+}
+
+@keyframes motion-store-selection {
+  0% { scale: 0.995; }
+  70% { scale: 1.002; }
+  100% { scale: 1; }
+}
+
+@keyframes motion-store-marker {
+  from { scale: 0.92; }
+  to { scale: 1; }
+}
+
+@keyframes motion-icon {
+  0% { scale: 0.8; rotate: -6deg; }
+  65% { scale: 1.08; rotate: 2deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+
+@keyframes motion-tag {
+  from { opacity: 0; transform: translateY(5px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-orbit {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell > main > :not(.modal-backdrop) {
+    animation: motion-reveal 460ms var(--motion-ease) backwards;
+  }
+
+  .app-shell > main > :nth-child(2) { animation-delay: 35ms; }
+  .app-shell > main > :nth-child(3) { animation-delay: 65ms; }
+  .app-shell > main > :nth-child(n+4) { animation-delay: 90ms; }
+
+  .choice-button.is-selected,
+  .settings-choice-grid button.is-selected,
+  .activity-options button.is-selected,
+  .allergen-chips button.is-selected,
+  .allergen-card.is-selected,
+  .alternative-card.is-selected {
+    animation: motion-selection 360ms var(--motion-ease);
+  }
+
+  .motion-choices .is-selected { animation: none; }
+
+  .motion-choices:not(.motion-choices-underline)[data-dragging] > button[data-motion-preview] {
+    animation: motion-choice-preview 240ms ease-in-out;
+  }
+
+  .store-card.is-selected {
+    animation: motion-store-selection 320ms var(--motion-ease);
+  }
+
+  .store-card.is-selected .radio-mark {
+    animation: motion-store-marker 300ms var(--motion-ease);
+  }
+
+  .settings-choice-grid .is-selected .appliance-icon-frame,
+  .flow-progress .is-active .step-link > span,
+  .flow-progress .is-done .step-link > span {
+    animation: motion-icon 440ms var(--motion-ease);
+  }
+
+  .exclusion-tags button,
+  .exclusion-input > div > button:not(.exclusion-add-button) {
+    animation: motion-tag 300ms var(--motion-ease) backwards;
+  }
+
+  .success-banner,
+  .field-error,
+  .validation-message,
+  .plans-empty,
+  .saved-plan-card {
+    animation: motion-reveal 360ms var(--motion-ease) backwards;
+  }
+
+  .saved-plan-card:nth-child(2) { animation-delay: 45ms; }
+  .planning-orbit > span { animation: motion-orbit 2800ms ease-in-out infinite; }
+
+  .chevron-down-icon {
+    transition: transform 320ms var(--motion-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Multiple selections keep an independent, stationary glass surface. */
+:is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button, .allergen-card) {
+  position: relative;
+  isolation: isolate;
+  border-color: #ced8d0;
+  background: rgba(255, 255, 255, 0.6);
+  color: #4c6254;
+  box-shadow: none;
+}
+
+:is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button, .allergen-card):not(.is-selected):hover {
+  border-color: #9bad9f;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+:is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button, .allergen-card).is-selected {
+  --static-glass-edge: #1b5337;
+  --static-glass-shade: 27, 83, 55;
+  border-color: var(--static-glass-edge);
+  background: linear-gradient(145deg, rgba(212, 250, 225, 0.5), rgba(164, 229, 187, 0.4) 55%, rgba(110, 185, 138, 0.38));
+  color: var(--static-glass-edge);
+  box-shadow: inset 0 0 0 1px var(--static-glass-edge), inset 0 2px 3px rgba(255, 255, 255, 0.72), inset 0 -3px 5px rgba(var(--static-glass-shade), 0.15), 0 4px 14px rgba(var(--static-glass-shade), 0.12);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  backdrop-filter: blur(8px) saturate(1.15);
+  animation: none;
+}
+
+:is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button, .allergen-card).is-selected::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-right-color: rgba(var(--static-glass-shade), 0.22);
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.08) 3px, transparent 6px, transparent calc(100% - 6px), rgba(255, 255, 255, 0.2)), linear-gradient(90deg, rgba(255, 255, 255, 0.3), transparent 6px, transparent calc(100% - 5px), rgba(var(--static-glass-shade), 0.1));
+  pointer-events: none;
+}
+
+/* Preserve the warning meaning of excluded allergen chips. */
+.allergen-chips > button.is-selected[aria-pressed="true"] {
+  --static-glass-edge: #9b3029;
+  --static-glass-shade: 155, 48, 41;
+  background: linear-gradient(145deg, rgba(255, 238, 234, 0.74), rgba(255, 213, 206, 0.48) 55%, rgba(238, 178, 169, 0.42));
+}
+
+.settings-choice-grid:not(.motion-choices) > button.is-selected small,
+.allergen-card.is-selected small { color: #355741; }
+
+/* Only material stretches; content, layout and touch scrolling stay anchored. */
+:is(.glass-surface[data-glass-elastic="true"], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .confirmation-modal, .mobile-drawer, .budget-card) {
+  cursor: grab;
+  touch-action: pan-y;
+}
+[data-glass-pulling]::before, [data-glass-pulling]::after { visibility: hidden; }
+
+:is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button):focus-visible,
+.allergen-card:focus-within {
+  outline: 3px solid #72b788;
+  outline-offset: 3px;
+}

@@ -1,9 +1,13 @@
+import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
+import DishPhoto from "../../components/mealPlan/DishPhoto.js";
+import MobileDishActions from "../../components/mealPlan/MobileDishActions.js";
 import { ButtonLink } from "../../components/ui/Button.js";
+import DishLink from "../../components/ui/DishLink.js";
 import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
 import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
@@ -15,14 +19,14 @@ export default function DishDetailsPage() {
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
   return (
-    <main className="completion-flow-root" id="top">
+    <main className="completion-flow-root dish-with-mobile-actions" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
-        <ButtonLink variant="text" className="completion-back" to={routes.results}>← До варіантів вечері</ButtonLink>
+        <DishLink variant="text" className="completion-back" to={routes.results}><AppIcon name="arrow-left" /> До варіантів вечері</DishLink>
 
         <div className="details-layout">
           <div className="details-main">
-            <img className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" />
-            <div className="detail-badges"><span>Рекомендований demo-варіант</span><span>25 хв</span><span>Плита</span></div>
+            <DishPhoto dish="chicken" className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
+            <div className="detail-badges"><span>Рекомендований demo-варіант</span></div>
             <h1 id="dish-title">Куряче філе з гречкою та овочами</h1>
             <p className="completion-lead">Збалансований демонстраційний варіант на дві порції. Дані про товари та поживність ще має надати backend.</p>
 
@@ -71,7 +75,7 @@ export default function DishDetailsPage() {
             <div className="product-list">
               {products.map((product, index) => (
                 <article className="product-row" key={product.name}>
-                  <span className="product-icon" aria-hidden="true">{product.icon}</span>
+                  <span className="product-icon" aria-hidden="true"><AppIcon name={product.icon} /></span>
                   <span><strong>{product.name}</strong><small>{product.meta}</small>{index === 0 && replacementApplied && <em>Заміна застосована</em>}</span>
                   <span className="product-price"><strong>{formatMoney(product.price)}</strong>{index === 0 && <button type="button" onClick={() => navigate(routes.replacement)}>Замінити</button>}</span>
                 </article>
@@ -79,10 +83,11 @@ export default function DishDetailsPage() {
             </div>
             <div className="leftover-callout">Залишки упаковок показані окремо, щоб майбутній backend міг врахувати їх у наступних планах.</div>
             <BudgetSummary budget={form.budget} total={total} />
-            <ButtonLink fullWidth to={routes.cart}>Переглянути demo-кошик →</ButtonLink>
+            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}><AppIcon name="cart" /> Переглянути demo-кошик</ButtonLink>
           </aside>
         </div>
       </section>
+      <MobileDishActions total={total} servings={2} to={routes.cart} />
     </main>
   );
 }

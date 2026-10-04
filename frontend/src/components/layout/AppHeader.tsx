@@ -1,3 +1,4 @@
+import { AppIcon } from "../ui/AppIcon.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -6,6 +7,8 @@ import { routes } from "../../app/routes.js";
 import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
 import { preferencesKey } from "../../features/preferences/usePreferences.js";
 import { ChevronDownIcon } from "../ui/ChevronDownIcon.js";
+import MotionChoices from "../ui/MotionChoices.js";
+import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type AuthState =
@@ -19,13 +22,30 @@ export default function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [authState, setAuthState] = useState<AuthState>({ status: "loading" });
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const activeRef = useRef(true);
-  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), menuOpen);
+  const drawer = useAnimatedPresence<HTMLElement>(menuOpen, "drawer");
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
+  const profileMenu = useAnimatedPresence<HTMLDivElement>(profileOpen, "popover", profileTriggerRef);
+  const drawerRef = useFocusTrap<HTMLElement>(() => setMenuOpen(false), drawer.present, drawer.panelRef);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setProfileOpen(false); profileTriggerRef.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
+  }, [profileOpen]);
   const checkAuth = useCallback((isRetry = false) => {
     setAuthState({ status: "loading" });
     void getCurrentUser()
@@ -50,6 +70,7 @@ export default function AppHeader() {
       queryClient.setQueryData(preferencesKey, { status: "unauthorized" });
       setAuthState({ status: "anonymous" });
       setMenuOpen(false);
+      setProfileOpen(false);
     } catch {
       setLogoutError("Не вдалося вийти. Спробуйте ще раз.");
     } finally {
@@ -77,74 +98,74 @@ export default function AppHeader() {
           <span>Cooksi</span>
         </button>
 
-        <nav className="desktop-nav" aria-label="Основна навігація">
+        <MotionChoices as="nav" className="desktop-nav" aria-label="Основна навігація" value={pathname} underline>
           <Link className={`nav-link nav-button${isPlanRoute ? " nav-link-active" : ""}`} aria-current={isPlanRoute ? "page" : undefined} to={routes.store}>
-            Створити план
+            <AppIcon name="create-plan" /> Створити план
           </Link>
           <Link className={`nav-link nav-button${isPlansRoute ? " nav-link-active" : ""}`} aria-current={isPlansRoute ? "page" : undefined} to={routes.plans}>
-            Мої плани
+            <AppIcon name="plans" /> Мої плани
           </Link>
           <Link className={`nav-link nav-button${isSettingsRoute ? " nav-link-active" : ""}`} aria-current={isSettingsRoute ? "page" : undefined} to={routes.settings}>
-            Налаштування
+            <AppIcon name="settings" /> Налаштування
           </Link>
-        </nav>
+        </MotionChoices>
 
         <span className="catalog-badge">
-          <span className="catalog-dot" aria-hidden="true" />
+          <AppIcon name="catalog" size={16} />
           Демо-каталог
         </span>
         {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
         {authState.status === "anonymous" && (
-          <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+          <a className="auth-login-button" href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>
         )}
         {authState.status === "error" && (
-          <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}>Повторити</button></div>
+          <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
-          <details className="auth-menu">
-            <summary aria-label={`Меню користувача ${authState.user.displayName}`}>
+          <div ref={profileMenuRef} className="auth-menu" data-open={profileOpen || undefined}>
+            <button ref={profileTriggerRef} className="auth-menu-trigger" type="button" aria-label={`Меню користувача ${authState.user.displayName}`} aria-expanded={profileOpen} aria-controls="profile-menu" onClick={() => setProfileOpen((current) => !current)}>
               <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
               <span className="auth-user-name">{authState.user.displayName}</span>
               <ChevronDownIcon />
-            </summary>
-            <div className="auth-menu-popover">
-              <Link to={routes.profile}>Особисті параметри</Link>
-              <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+            </button>
+            {profileMenu.present && <div ref={profileMenu.panelRef} className="auth-menu-popover" id="profile-menu" data-closing={profileMenu.closing || undefined} aria-hidden={!profileOpen}>
+              <Link tabIndex={profileOpen ? 0 : -1} to={routes.profile}><AppIcon name="user" /> Особисті параметри</Link>
+              <button type="button" tabIndex={profileOpen ? 0 : -1} disabled={logoutPending} onClick={() => void signOut()}><AppIcon name="logout" /> {logoutPending ? "Виходимо…" : "Вийти"}</button>
               {logoutError && <small role="alert">{logoutError}</small>}
-            </div>
-          </details>
+            </div>}
+          </div>
         )}
-        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}>☰</button>
+        <button className="mobile-menu-button" type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(true)}><AppIcon name="menu" /></button>
       </header>
 
-      {menuOpen && (
-        <div className="mobile-drawer-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
+      {drawer.present && (
+        <div ref={drawer.backdropRef} className="mobile-drawer-backdrop" data-closing={drawer.closing || undefined} role="presentation" onClick={() => setMenuOpen(false)}>
           <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-profile">
-              <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : "?"}</span>
+              <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : <AppIcon name="user" />}</span>
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
                 <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
               </span>
-              <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}>×</button>
+              <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}><AppIcon name="close" /></button>
             </div>
             <div className="drawer-auth-actions">
               {authState.status === "authenticated"
-                ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}>{logoutPending ? "Виходимо…" : "Вийти"}</button>
+                ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}><AppIcon name="logout" /> {logoutPending ? "Виходимо…" : "Вийти"}</button>
                 : authState.status === "anonymous"
-                  ? <a href="/api/auth/github">Увійти через GitHub</a>
-                  : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}>Повторити перевірку входу</button>}
+                  ? <a href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>
+                  : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
-            <div className="drawer-catalog"><span className="catalog-dot" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
+            <div className="drawer-catalog"><AppIcon name="catalog" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
             <nav className="drawer-links" aria-label="Мобільне меню">
-              <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><span>＋</span>Створити план</Link>
-              <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><span>▣</span>Мої плани</Link>
-              <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><span>⚙</span>Налаштування</Link>
-              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><span>☷</span>Власні параметри</Link>
-              <Link to={routes.cart}><span>▤</span>Demo-кошик</Link>
+              <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><AppIcon name="create-plan" />Створити план</Link>
+              <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><AppIcon name="plans" />Мої плани</Link>
+              <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><AppIcon name="settings" />Налаштування</Link>
+              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />Власні параметри</Link>
+              <Link to={routes.cart}><AppIcon name="cart" />Demo-кошик</Link>
             </nav>
-            <Link className="drawer-states-link" to={routes.systemStates}>Переглянути системні стани</Link>
+            <Link className="drawer-states-link" to={routes.systemStates}><AppIcon name="info" size={16} /> Переглянути системні стани</Link>
           </aside>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { AppIcon } from "../components/ui/AppIcon.js";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -5,7 +6,11 @@ import chickenImage from "../assets/images/chicken-buckwheat.webp";
 import omeletteImage from "../assets/images/tuna-omelette.webp";
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
+import MotionChoices from "../components/ui/MotionChoices.js";
+import AnimatedSelect from "../components/ui/AnimatedSelect.js";
+import DishLink from "../components/ui/DishLink.js";
 import { savedPlans } from "../features/savedPlans/demoSavedPlans.js";
+import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 
 type Filter = "all" | "quick" | "protein";
 
@@ -25,6 +30,7 @@ export function getSavedPlansEmptyState(availableCount: number, hasActiveFilters
 
 export default function SavedPlansPage() {
   const location = useLocation();
+  const { startNewPlan } = useMealPlan();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<"newest" | "price">("newest");
@@ -47,22 +53,19 @@ export default function SavedPlansPage() {
           <h1>Мої плани</h1>
           <p>Переглядайте збережені варіанти та повертайтеся до улюблених страв.</p>
         </div>
-        <ButtonLink to={routes.store}>＋ Створити новий план</ButtonLink>
+        <ButtonLink to={routes.store} onClick={startNewPlan}><AppIcon name="plus" /> Створити новий план</ButtonLink>
       </div>
 
       {deletedId && <div className="success-banner" role="status">Збережений план видалено у frontend-demo.</div>}
 
       <section className="plans-toolbar" aria-label="Пошук і фільтри планів">
-        <label className="plans-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Знайти план або страву…" /></label>
-        <div className="plans-filters">
-          <button className={filter === "all" ? "is-selected" : ""} type="button" onClick={() => setFilter("all")}>Усі плани</button>
-          <button className={filter === "quick" ? "is-selected" : ""} type="button" onClick={() => setFilter("quick")}>Швидкі</button>
-          <button className={filter === "protein" ? "is-selected" : ""} type="button" onClick={() => setFilter("protein")}>Високий білок</button>
-        </div>
-        <select aria-label="Сортування планів" value={sort} onChange={(event) => setSort(event.target.value as "newest" | "price")}>
-          <option value="newest">Спочатку нові</option>
-          <option value="price">За ціною</option>
-        </select>
+        <label className="plans-search"><AppIcon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Знайти план або страву…" /></label>
+        <MotionChoices className="plans-filters" value={filter}>
+          <button className={filter === "all" ? "is-selected" : ""} type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Усі плани</button>
+          <button className={filter === "quick" ? "is-selected" : ""} type="button" aria-pressed={filter === "quick"} onClick={() => setFilter("quick")}>Швидкі</button>
+          <button className={filter === "protein" ? "is-selected" : ""} type="button" aria-pressed={filter === "protein"} onClick={() => setFilter("protein")}>Високий білок</button>
+        </MotionChoices>
+        <AnimatedSelect label="Сортування планів" value={sort} onChange={(value) => setSort(value as "newest" | "price")} options={[{ value: "newest", label: "Спочатку нові" }, { value: "price", label: "За ціною" }]} />
       </section>
 
       {visiblePlans.length > 0 ? (
@@ -70,22 +73,22 @@ export default function SavedPlansPage() {
           {visiblePlans.map((plan) => (
             <article className="saved-plan-card" key={plan.id}>
               <div className="saved-plan-image">
-                <img src={plan.id === "chicken-buckwheat" ? chickenImage : omeletteImage} alt={plan.title} />
+                <img data-dish-photo={plan.id === "chicken-buckwheat" ? "chicken" : "omelette"} src={plan.id === "chicken-buckwheat" ? chickenImage : omeletteImage} alt={plan.title} />
                 <span>Demo-каталог</span><em>Збережено</em>
               </div>
               <div className="saved-plan-copy">
                 <small>{plan.date}</small>
                 <h2>{plan.title}</h2>
-                <div className="plan-meta"><span>♧ {plan.servings} порції</span><span>◷ {plan.minutes} хв</span><span>Плита</span></div>
+                <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="clock" /> {plan.minutes} хв</span><span>Плита</span></div>
                 <p>{plan.description}</p>
-                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><ButtonLink to={plan.route}>Відкрити план →</ButtonLink></div>
+                <div className="saved-plan-footer"><span><small>Орієнтовна вартість</small><strong>{plan.price}</strong></span><DishLink to={plan.route}>Відкрити план <AppIcon name="arrow-right" size={17} /></DishLink></div>
               </div>
             </article>
           ))}
         </section>
       ) : (
         <section className="plans-empty" aria-labelledby="empty-plans-title">
-          <span aria-hidden="true">🍽</span>
+          <AppIcon name={hasActiveFilters ? "search" : "plans"} />
           <h2 id="empty-plans-title">{emptyState.title}</h2>
           <p>{emptyState.description}</p>
           {hasActiveFilters

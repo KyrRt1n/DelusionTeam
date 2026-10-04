@@ -1,3 +1,4 @@
+import BudgetMeter from "./BudgetMeter.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
 
 export default function BudgetSummary({ budget, total }: { budget: number; total: number }) {
@@ -6,10 +7,11 @@ export default function BudgetSummary({ budget, total }: { budget: number; total
 
   return (
     <>
+      <BudgetMeter budget={budget} total={total} />
       <dl className="price-summary">
-        <div><dt>Товари</dt><dd>{formatMoney(total)}</dd></div>
+        <div><dt>Товари</dt><dd><span data-motion-counter>{formatMoney(total)}</span></dd></div>
         <div><dt>Бюджет</dt><dd>{formatMoney(budget)}</dd></div>
-        <div className="price-summary-total"><dt>{overBudget ? "Не вистачає" : "Залишок"}</dt><dd>{formatMoney(difference)}</dd></div>
+        <div className="price-summary-total"><dt>{overBudget ? "Не вистачає" : "Залишок"}</dt><dd><span data-motion-counter>{formatMoney(difference)}</span></dd></div>
       </dl>
       {overBudget && (
         <div className="allergen-warning" role="status">

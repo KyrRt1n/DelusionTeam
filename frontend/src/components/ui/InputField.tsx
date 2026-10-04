@@ -39,19 +39,22 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
     type,
     value,
     "aria-describedby": describedBy,
+    "aria-label": accessibleLabel,
+    "aria-labelledby": labelledBy,
     ...props
   },
   ref,
 ) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
+  const labelId = `${inputId}-label`;
   const messageId = error ? (errorId ?? `${inputId}-error`) : undefined;
   const helpId = help ? `${inputId}-help` : undefined;
   const descriptionIds = [describedBy, messageId, helpId].filter(Boolean).join(" ") || undefined;
 
   return (
     <label className={containerClassName} htmlFor={inputId}>
-      <span className={labelClassName}>{label}{optionalLabel && <> <em>{optionalLabel}</em></>}</span>
+      <span id={labelId} className={labelClassName}>{label}{optionalLabel && <> <em>{optionalLabel}</em></>}</span>
       <input
         {...props}
         ref={ref}
@@ -59,6 +62,8 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         className={inputClassName}
         type={type}
         value={displayNumberInputValue(value)}
+        aria-label={accessibleLabel}
+        aria-labelledby={labelledBy ?? (accessibleLabel ? undefined : labelId)}
         aria-invalid={Boolean(error)}
         aria-describedby={descriptionIds}
         onChange={(event) => {

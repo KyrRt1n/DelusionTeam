@@ -22,6 +22,29 @@
   color: #809086;
 }
 
+.step-link {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -5px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  color: inherit;
+}
+
+a.step-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+a.step-link:hover > span {
+  box-shadow: 0 0 0 5px rgba(184, 235, 202, 0.4);
+}
+
 .flow-progress li:not(:last-child)::after {
   content: "";
   position: absolute;
@@ -32,7 +55,7 @@
   background: #dce5dd;
 }
 
-.flow-progress li > span {
+.step-link > span {
   z-index: 1;
   width: 34px;
   height: 34px;
@@ -55,17 +78,17 @@
   color: var(--color-primary);
 }
 
-.flow-progress .is-active > span,
-.flow-progress .is-done > span {
+.flow-progress .is-active .step-link > span,
+.flow-progress .is-done .step-link > span {
   border-color: var(--color-primary);
 }
 
-.flow-progress .is-active > span {
+.flow-progress .is-active .step-link > span {
   background: var(--color-primary);
   color: white;
 }
 
-.flow-progress .is-done > span {
+.flow-progress .is-done .step-link > span {
   background: var(--color-mint-soft);
 }
 
@@ -775,7 +798,7 @@ fieldset.form-section {
   }
 
   .flow-progress small {
-    display: none;
+    font-size: 10px;
   }
 
   .flow-heading h1 {

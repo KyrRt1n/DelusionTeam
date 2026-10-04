@@ -22,4 +22,10 @@ describe("replacement selection", () => {
     const preview = replacementReducer(applied, { type: "select", id: "thigh" });
     expect(replacementReducer(preview, { type: "apply" }).appliedId).toBe("thigh");
   });
+
+  it("clears both preview and applied replacement for a new plan", () => {
+    const preview = replacementReducer(initialReplacementState, { type: "select", id: "organic" });
+    const applied = replacementReducer(preview, { type: "apply" });
+    expect(replacementReducer(applied, { type: "reset" })).toEqual(initialReplacementState);
+  });
 });

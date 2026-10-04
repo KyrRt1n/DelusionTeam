@@ -1,13 +1,24 @@
 type ApplianceName = "stove" | "oven" | "microwave" | "slow_cooker" | "air_fryer" | "kettle" | "blender" | "fridge";
 
 export function ApplianceIcon({ name }: { name: ApplianceName }) {
-  if (name === "stove" || name === "oven" || name === "microwave") {
-    return <span className={`appliance-icon-frame appliance-icon-frame--${name}`} aria-hidden="true"><span className="appliance-glyph">{name === "stove" ? "♨" : name === "oven" ? "▣" : "▦"}</span></span>;
-  }
-
   return (
     <span className={`appliance-icon-frame appliance-icon-frame--${name}`} aria-hidden="true">
-      <svg className="appliance-icon" viewBox="0 0 28 28">
+      <svg className="appliance-icon" viewBox="0 0 28 28" focusable="false">
+        {name === "stove" && <>
+          <rect x="3" y="3" width="22" height="22" rx="3" />
+          <circle cx="9" cy="9" r="3" /><circle cx="19" cy="9" r="2" />
+          <circle cx="9" cy="19" r="2" /><circle cx="19" cy="19" r="3" />
+        </>}
+        {name === "oven" && <>
+          <rect x="4" y="3" width="20" height="22" rx="2" />
+          <path d="M4 9h20M8 6h.01M12 6h.01M18 6h2" />
+          <rect x="8" y="12" width="12" height="9" rx="1" /><path d="M10 15h8" />
+        </>}
+        {name === "microwave" && <>
+          <rect x="2" y="6" width="24" height="16" rx="3" />
+          <rect x="5" y="9" width="13" height="10" rx="1.5" />
+          <path d="M21 10h2M21 14h2M22 18h.01M6 22v2m16-2v2M8 14c1-2 2 2 3 0s2 2 3 0" />
+        </>}
         {name === "slow_cooker" && <>
           <path d="M5 9h18v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9Z" />
           <path d="M4 9h20M8 5h12l1 4H7l1-4ZM9 21v2m10-2v2" />
