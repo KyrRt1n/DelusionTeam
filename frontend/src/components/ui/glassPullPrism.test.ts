@@ -121,7 +121,7 @@ describe("stretch-dependent prism optics", () => {
     expect(filter.querySelector("feImage")?.getAttribute("x")).toBe("-64");
     const scales = filter.querySelectorAll("feDisplacementMap").map((node) => Number(node.getAttribute("scale")));
     expect(scales[0]).toBeGreaterThan(25);
-    expect(scales[0]).toBeLessThan(34);
+    expect(scales[0]).toBeLessThan(32);
     f.prism.settle(); f.advance(80);
     expect(Number(f.foreground?.getAttribute("data-glass-prism-content"))).toBeLessThan(1);
     f.advance(420);
