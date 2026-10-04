@@ -3,6 +3,7 @@ import DishLink from "../../components/ui/DishLink.js";
 
 import omeletteImage from "../../assets/images/tuna-omelette.webp";
 import { routes } from "../../app/routes.js";
+import BudgetMeter from "../../components/mealPlan/BudgetMeter.js";
 import DishPhoto from "../../components/mealPlan/DishPhoto.js";
 import MobileDishActions from "../../components/mealPlan/MobileDishActions.js";
 import { ButtonLink } from "../../components/ui/Button.js";
@@ -34,7 +35,7 @@ export default function SecondDishPage() {
         </div>
 
         <aside className="second-dish-aside">
-          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>Demo-каталог</span></div><dl><div><dt>Фактична вартість</dt><dd>{formatMoney(omeletteTotal)}</dd></div><div><dt>Бюджет</dt><dd>{formatMoney(form.budget)}</dd></div><div><dt>{isOverBudget ? "Не вистачає" : "Залишок"}</dt><dd>{formatMoney(budgetDifference)}</dd></div></dl><ButtonLink className="dish-desktop-cart-action" fullWidth to={`${routes.cart}?dish=omelette`}>Переглянути demo-кошик</ButtonLink><ButtonLink variant="secondary" fullWidth to={routes.plans}>Переглянути у «Моїх планах»</ButtonLink></section>
+          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>Demo-каталог</span></div><BudgetMeter budget={form.budget} total={omeletteTotal} /><dl><div><dt>Фактична вартість</dt><dd>{formatMoney(omeletteTotal)}</dd></div><div><dt>Бюджет</dt><dd>{formatMoney(form.budget)}</dd></div><div><dt>{isOverBudget ? "Не вистачає" : "Залишок"}</dt><dd><span data-motion-counter>{formatMoney(budgetDifference)}</span></dd></div></dl><ButtonLink className="dish-desktop-cart-action" fullWidth to={`${routes.cart}?dish=omelette`}>Переглянути demo-кошик</ButtonLink><ButtonLink variant="secondary" fullWidth to={routes.plans}>Переглянути у «Моїх планах»</ButtonLink></section>
           <section className="secondary-card"><div className="card-heading"><h2>Харчова цінність</h2><span>На 1 порцію*</span></div><div className="saved-nutrition"><span><strong>≈ 510</strong><small>ккал</small></span><span><strong>35 г</strong><small>білки</small></span><span><strong>24 г</strong><small>жири</small></span><span><strong>18 г</strong><small>вуглеводи</small></span></div><p className="source-note">* Орієнтовна demo-оцінка, не медична рекомендація.</p></section>
           <section className="allergen-warning"><strong>Алергени: яйця та риба</strong><span>Перед реальною покупкою склад консервованого тунця та інших продуктів потрібно перевірити повторно.</span></section>
           <ButtonLink variant="secondary" fullWidth to={routes.results}>Спробувати іншу страву</ButtonLink>

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import heroImage from "../assets/images/chicken-buckwheat.webp";
 import { routes } from "../app/routes.js";
 import DishLink from "../components/ui/DishLink.js";
+import BudgetMeter from "../components/mealPlan/BudgetMeter.js";
 import DishPhoto from "../components/mealPlan/DishPhoto.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import ConfirmationModal from "../components/ui/ConfirmationModal.js";
@@ -41,7 +42,7 @@ export default function SavedPlanDetailsPage() {
         </div>
 
         <aside className="saved-detail-aside">
-          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>У межах бюджету</span></div><dl><div><dt>Бюджет плану</dt><dd>250,00 грн</dd></div><div><dt>Фактична вартість</dt><dd>201,90 грн</dd></div><div><dt>Залишок</dt><dd>48,10 грн</dd></div></dl><small>Збережений demo-знімок. Актуальні ціни має надати backend.</small></section>
+          <section className="secondary-card cost-card"><div className="card-heading"><h2>Підсумок витрат</h2><span>У межах бюджету</span></div><BudgetMeter budget={250} total={201.9} /><dl><div><dt>Бюджет плану</dt><dd>250,00 грн</dd></div><div><dt>Фактична вартість</dt><dd>201,90 грн</dd></div><div><dt>Залишок</dt><dd>48,10 грн</dd></div></dl><small>Збережений demo-знімок. Актуальні ціни має надати backend.</small></section>
           <section className="secondary-card"><h2>Товари зі збереженого плану</h2><div className="saved-products">{savedProducts.map(([name, meta, price]) => <article key={name}><span><strong>{name}</strong><small>{meta}</small></span><b>{price}</b></article>)}</div></section>
           <section className="safe-note"><strong>Безпечно для demo-профілю</strong><span>Без арахісу та грибів. Перед покупкою склад товарів потрібно перевірити повторно.</span></section>
         </aside>
