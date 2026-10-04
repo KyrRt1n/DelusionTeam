@@ -2,12 +2,14 @@ import { useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { Button } from "../../components/ui/Button.js";
+import { useSuccessToast } from "../../components/ui/SuccessToastProvider.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
 import { alternatives, formatMoney } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 
 export default function ProductReplacementPage() {
   const navigate = useNavigate();
+  const notifySuccess = useSuccessToast();
   const { applyReplacement, products, selectedAlternative, selectedAlternativeId, setSelectedAlternativeId } = useMealPlan();
   const currentProduct = products[0];
 
@@ -44,7 +46,7 @@ export default function ProductReplacementPage() {
 
           <div className="replacement-actions">
             <Button variant="text" onClick={() => navigate(routes.dish)}>Повернутися без змін</Button>
-            <Button onClick={() => { applyReplacement(); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
+            <Button onClick={() => { applyReplacement(); notifySuccess(`Demo-заміна застосована: ${selectedAlternative.name}.`); navigate(routes.dish); }}>Застосувати заміну · {formatMoney(selectedAlternative.price)}</Button>
           </div>
         </div>
       </section>

@@ -11,6 +11,7 @@ import AnimatedSelect from "./AnimatedSelect.js";
 import MotionChoices from "./MotionChoices.js";
 import DishPhoto from "../mealPlan/DishPhoto.js";
 import MobileDishActions from "../mealPlan/MobileDishActions.js";
+import SuccessToast from "./SuccessToast.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
 
@@ -79,6 +80,15 @@ describe("shared UI components", () => {
     expect(html).toContain("198,70 грн");
     expect(html).toContain('href="/plan/cart?dish=omelette"');
     expect(html).toContain("До кошика");
+  });
+
+  it("announces success politely and provides an accessible close action", () => {
+    const html = render(<SuccessToast open message="Заміна застосована" onDismiss={vi.fn()} />);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-label="Закрити сповіщення"');
+    expect(html).toContain("Заміна застосована");
+    expect(render(<SuccessToast open={false} message="Приховано" onDismiss={vi.fn()} />)).toBe("");
   });
 
   it("renders one confirmation dialog contract", () => {

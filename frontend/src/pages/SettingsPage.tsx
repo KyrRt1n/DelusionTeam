@@ -5,6 +5,7 @@ import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { ApplianceIcon } from "../components/ui/ApplianceIcon.js";
 import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
+import { useSuccessToast } from "../components/ui/SuccessToastProvider.js";
 import MotionChoices from "../components/ui/MotionChoices.js";
 import { normalizeCookingTimeLimit, timeOptions } from "../features/mealPlan/demoData.js";
 import { allergenOptions, preferenceAppliances, preferenceGoals } from "../features/preferences/demoPreferences.js";
@@ -19,6 +20,7 @@ function settingsDraft(profile: ProfileUpdate): ProfileUpdate {
 
 export default function SettingsPage() {
   const preferences = usePreferences();
+  const notifySuccess = useSuccessToast();
   const savePreferences = useSavePreferences();
   const [draft, setDraft] = useState<ProfileUpdate>(
     settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile),
@@ -26,7 +28,6 @@ export default function SettingsPage() {
   const [newExclusion, setNewExclusion] = useState("");
   const [exclusionError, setExclusionError] = useState("");
   const [validationAttempted, setValidationAttempted] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const appliancesRef = useRef<HTMLDivElement>(null);
@@ -40,7 +41,6 @@ export default function SettingsPage() {
 
   const update = <Key extends keyof ProfileUpdate>(key: Key, value: ProfileUpdate[Key]) => {
     setDraft((current) => ({ ...current, [key]: value }));
-    setSaved(false);
     setSaveError("");
   };
 
@@ -65,7 +65,6 @@ export default function SettingsPage() {
 
   const saveSettings = async () => {
     setValidationAttempted(true);
-    setSaved(false);
     setSaveError("");
 
     if (errors.appliances) {
@@ -80,7 +79,7 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       await savePreferences(draft);
-      setSaved(true);
+      notifySuccess("Налаштування збережено у вашому профілі.");
     } catch {
       setSaveError("Не вдалося зберегти налаштування. Спробуйте ще раз.");
     } finally {
@@ -105,7 +104,6 @@ export default function SettingsPage() {
       </div>
 
       {preferences.data?.status === "missing" && <div className="info-callout" role="status"><strong>Профіль ще не створено.</strong> Перевірте початкові demo-значення та збережіть їх, щоб створити профіль.</div>}
-      {saved && <div className="success-banner" role="status">Налаштування збережено у вашому профілі.</div>}
       {saveError && <div className="field-error" role="alert">{saveError}</div>}
 
       <div className="settings-layout">
@@ -141,7 +139,7 @@ export default function SettingsPage() {
         <aside className="settings-aside">
           <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <section className="secondary-card privacy-card"><h2>Приватність та дані</h2><ul><li>Точна адреса не зберігається.</li><li>Поживність є приблизною оцінкою.</li><li>Зовнішні дії потребують підтвердження.</li></ul></section>
-          <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}>{saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaved(false); setSaveError(""); }}>Скасувати зміни</Button></section>
+          <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}>{saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaveError(""); }}>Скасувати зміни</Button></section>
         </aside>
       </div>
     </main>

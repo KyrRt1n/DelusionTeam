@@ -3,14 +3,16 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { playMotion } from "./motion.js";
 import { popoverOrigin } from "./popoverOrigin.js";
 
-type PresenceKind = "dialog" | "drawer" | "popover";
+type PresenceKind = "dialog" | "drawer" | "popover" | "toast";
 const hiddenTransforms: Record<PresenceKind, string> = {
   dialog: "translateY(16px) scale(0.96)",
+  toast: "translateY(12px) scale(0.96)",
   drawer: "translateX(100%)",
   popover: "translateY(-6px) scale(0.96)",
 };
 const hiddenFilters: Record<PresenceKind, string> = {
   dialog: "blur(5px)",
+  toast: "blur(4px)",
   drawer: "none",
   popover: "blur(4px)",
 };
