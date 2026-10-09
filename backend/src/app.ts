@@ -3,6 +3,7 @@
 
 import Fastify from "fastify";
 import { healthRoutes } from "./http/routes/health.js";
+import { accountRoutes } from "./http/routes/account.js";
 import { preferencesRoutes } from "./http/routes/preferences.js";
 import { branchesRoutes } from "./http/routes/branches.js";
 import { mealPlansRoutes } from "./http/routes/mealPlans.js";
@@ -42,6 +43,10 @@ export function buildApp() {
 
   void app.register(healthRoutes);
   void app.register(authRoutes, { auth });
+  void app.register(accountRoutes, {
+    users: new PrismaOAuthUserStore(prisma),
+    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+  });
   void app.register(preferencesRoutes, {
     service: new ProfileService(new PrismaProfileRepository(prisma)),
     resolveUserId: async (request) => resolveSessionUserId(request, auth),

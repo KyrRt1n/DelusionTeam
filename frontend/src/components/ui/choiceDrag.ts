@@ -123,14 +123,11 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     if (!gesture || event.pointerId !== gesture.pointerId) return;
     const dx = event.clientX - gesture.startX;
     const dy = event.clientY - gesture.startY;
-    const touch = gesture.pointerType === "touch";
-    const distance = touch ? gesture.axis === "horizontal" ? Math.abs(dx) : gesture.axis === "vertical" ? Math.abs(dy) : Math.hypot(dx, dy) : Math.hypot(dx, dy);
-    if (touch && !gesture.dragged && Math.hypot(dx, dy) >= 6 && (gesture.axis === "horizontal" && Math.abs(dy) > Math.abs(dx) * 1.2 || gesture.axis === "vertical" && Math.abs(dx) > Math.abs(dy) * 1.2)) { finish(false); return; }
+    const distance = Math.hypot(dx, dy);
     if (!gesture.dragged && distance < 6) return;
     if (!gesture.dragged) {
       gesture.dragged = true;
       group.setAttribute("data-dragging", "");
-      gesture.button.setPointerCapture(event.pointerId);
     }
     velocity.sample(event.clientX, event.clientY, performance.now());
     gesture.clientX = event.clientX;
@@ -174,6 +171,14 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     prism?.dispose(); prism = null;
   };
   const keyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && gesture) { event.preventDefault(); finish(false); } };
+  const lostCapture = (event: PointerEvent) => {
+    // Touch implicitly captures a nested SVG/text node. Transferring it to the
+    // selected button must not cancel the gesture when that child loses capture.
+    if (gesture && event.target === gesture.button && !gesture.button.hasPointerCapture(event.pointerId)) cancel(event);
+  };
+  const contextMenu = (event: Event) => {
+    if (gesture?.pointerType === "touch") event.preventDefault();
+  };
   const down = (event: PointerEvent) => {
     if (gesture || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
     suppressClick = false;
@@ -206,6 +211,7 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
     document.addEventListener("keydown", keyDown);
     window.addEventListener("blur", cancel);
     window.addEventListener("resize", cancel);
+    button.setPointerCapture(event.pointerId);
   };
   const click = (event: MouseEvent) => {
     // Ignore only the browser's follow-up pointer click, never keyboard/programmatic activation.
@@ -213,14 +219,16 @@ export function attachChoiceDrag(group: HTMLElement, highlight: HTMLElement, com
   };
   group.addEventListener("pointerdown", down);
   group.addEventListener("click", click, true);
-  group.addEventListener("lostpointercapture", cancel);
+  group.addEventListener("lostpointercapture", lostCapture);
+  group.addEventListener("contextmenu", contextMenu);
   media.addEventListener("change", reduceMotion);
   return () => {
     finish(false);
     prism?.dispose(); prism = null;
     group.removeEventListener("pointerdown", down);
     group.removeEventListener("click", click, true);
-    group.removeEventListener("lostpointercapture", cancel);
+    group.removeEventListener("lostpointercapture", lostCapture);
+    group.removeEventListener("contextmenu", contextMenu);
     media.removeEventListener("change", reduceMotion);
   };
 }

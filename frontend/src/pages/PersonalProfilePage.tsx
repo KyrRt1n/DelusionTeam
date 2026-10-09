@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
+import AccountAvatarSettings from "../features/avatar/AccountAvatarSettings.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { InputField, parseNumberInputValue } from "../components/ui/InputField.js";
 import { activityOptions, profileSexOptions } from "../features/preferences/demoPreferences.js";
@@ -10,6 +11,7 @@ import { editableProfile, initialProfile, type ProfileUpdate } from "../features
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import MotionChoices from "../components/ui/MotionChoices.js";
 import { validateProfile } from "../features/preferences/validation.js";
+import PageSkeleton from "../components/ui/PageSkeleton.js";
 
 export default function PersonalProfilePage() {
   const preferences = usePreferences();
@@ -56,9 +58,10 @@ export default function PersonalProfilePage() {
     }
   };
 
-  if (preferences.isPending || preferences.isError || preferences.data?.status === "unauthorized") {
+  if (preferences.isPending) return <PageSkeleton variant="profile" />;
+
+  if (preferences.isError || preferences.data?.status === "unauthorized") {
     return <main className="secondary-page profile-page" id="top"><h1>Особисті параметри</h1>
-      {preferences.isPending && <p role="status">Завантажуємо профіль…</p>}
       {preferences.isError && <div role="alert">Не вдалося завантажити профіль. <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button></div>}
       {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
     </main>;
@@ -68,6 +71,7 @@ export default function PersonalProfilePage() {
     <main className="secondary-page profile-page" id="top">
       <Link className="back-link" to={routes.settings}><AppIcon name="arrow-left" /> До налаштувань</Link>
       <div className="profile-heading"><p className="eyebrow">Профіль користувача</p><h1>Особисті параметри</h1><p>Ці дані допомагають приблизно оцінити розмір порції. Вони не замінюють консультацію лікаря або дієтолога.</p></div>
+      <AccountAvatarSettings />
       {preferences.data?.status === "missing" && <div className="info-callout" role="status">Це ваш перший профіль. Перевірте початкові demo-значення перед збереженням.</div>}
       {saved && <div className="success-banner" role="status">Параметри збережено у вашому профілі.</div>}
       {saveError && <div className="field-error" role="alert">{saveError}</div>}

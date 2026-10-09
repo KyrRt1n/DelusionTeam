@@ -13,6 +13,7 @@ import { allergenOptions, preferenceAppliances, preferenceGoals } from "../featu
 import { editableProfile, initialProfile, type ProfileUpdate } from "../features/preferences/preferencesClient.js";
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
+import PageSkeleton from "../components/ui/PageSkeleton.js";
 
 function settingsDraft(profile: ProfileUpdate): ProfileUpdate {
   const draft = editableProfile(profile);
@@ -88,9 +89,10 @@ export default function SettingsPage() {
     }
   };
 
-  if (preferences.isPending || preferences.isError || preferences.data?.status === "unauthorized") {
+  if (preferences.isPending) return <PageSkeleton variant="settings" />;
+
+  if (preferences.isError || preferences.data?.status === "unauthorized") {
     return <main className="secondary-page settings-page" id="top"><h1>Налаштування</h1>
-      {preferences.isPending && <p role="status">Завантажуємо налаштування…</p>}
       {preferences.isError && <div role="alert">Не вдалося завантажити налаштування. <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button></div>}
       {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
     </main>;

@@ -182,6 +182,17 @@ Blocker entry format:
 
 ## Recent Decisions
 
+### [DONE] account-avatar — approved account persistence
+- Date: 2026-10-05.
+- Human explicitly approved User.avatarId, a generated migration, and
+  PUT /api/account/avatar. The avatar is assigned randomly once and can be changed
+  from Personal Profile with immediate saving; UUID and preferences stay separate.
+- Generated/applied locally: 20261004225539_account_avatar. A shared database needs
+  the existing db:migrate and db:generate backend scripts after deployment.
+- Validated: 34 backend tests including owner isolation with signed test sessions;
+  real Chrome account retains choices after reload. Two live GitHub accounts were
+  not exercised. Existing missing ESLint still prevents the full verify suite.
+
 ### [PREPARED] practical2-follow-up — audience hypotheses and value map
 - Date: 2026-10-02
 - User-authorized scope: clarify the second persona, add a third hypothesis and

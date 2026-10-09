@@ -1,6 +1,93 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { choiceRefractionMap, choiceSpringDuration, choiceSpringFrames } from "./choiceGlass.js";
+import { cancelChoiceMotion, choiceRefractionMap, choiceSpringDuration, choiceSpringFrames, playChoiceMotion } from "./choiceGlass.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+function springAnimation() {
+  let finish = () => {};
+  let reject = (_error: Error) => {};
+  const finished = new Promise<void>((resolve, fail) => { finish = resolve; reject = fail; });
+  const cancel = vi.fn(() => reject(new Error("Cancelled")));
+  return { animation: { finished, cancel } as unknown as Animation, finish, cancel };
+}
+
+function movingLens(reduced = false) {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: reduced }) });
+  const attributes = new Map<string, string>();
+  const animate = vi.fn();
+  const getAnimations = vi.fn((): Animation[] => []);
+  const highlight = {
+    animate, getAnimations,
+    setAttribute: (name: string, value: string) => attributes.set(name, value),
+    removeAttribute: (name: string) => attributes.delete(name),
+  } as unknown as HTMLElement;
+  return { highlight, animate, getAnimations, moving: () => attributes.has("data-choice-moving") };
+}
+
+describe("choice motion optics lifecycle", () => {
+  const play = (highlight: HTMLElement) => playChoiceMotion(highlight, [{ transform: "none" }], { duration: choiceSpringDuration });
+
+  it("enables refraction for a spring and removes it after landing", async () => {
+    const lens = movingLens();
+    const spring = springAnimation();
+    lens.animate.mockReturnValue(spring.animation);
+    expect(lens.moving()).toBe(false);
+    play(lens.highlight);
+    expect(lens.moving()).toBe(true);
+    spring.finish();
+    await spring.animation.finished;
+    await Promise.resolve();
+    expect(lens.moving()).toBe(false);
+  });
+
+  it("clears cancelled springs without an unhandled rejection", async () => {
+    const lens = movingLens();
+    const spring = springAnimation();
+    lens.animate.mockReturnValue(spring.animation);
+    play(lens.highlight);
+    spring.cancel();
+    await spring.animation.finished.catch(() => undefined);
+    await Promise.resolve();
+    expect(lens.moving()).toBe(false);
+  });
+
+  it("keeps the new spring refractive when a rapid click cancels the previous one", async () => {
+    const lens = movingLens();
+    const first = springAnimation();
+    const second = springAnimation();
+    lens.animate.mockReturnValueOnce(first.animation).mockReturnValueOnce(second.animation);
+    play(lens.highlight);
+    lens.getAnimations.mockReturnValue([first.animation]);
+    play(lens.highlight);
+    await first.animation.finished.catch(() => undefined);
+    await Promise.resolve();
+    expect(lens.moving()).toBe(true);
+    second.finish();
+    await second.animation.finished;
+    await Promise.resolve();
+    expect(lens.moving()).toBe(false);
+  });
+
+  it("clears optics immediately when layout, reduced motion or unmount stops a spring", () => {
+    const lens = movingLens();
+    const spring = springAnimation();
+    lens.animate.mockReturnValue(spring.animation);
+    play(lens.highlight);
+    lens.getAnimations.mockReturnValue([spring.animation]);
+    cancelChoiceMotion(lens.highlight);
+    expect(lens.moving()).toBe(false);
+    expect(spring.cancel).toHaveBeenCalledOnce();
+  });
+
+  it.each(["reduced", "unsupported"])("keeps %s motion distortion-free", (mode) => {
+    const lens = movingLens(mode === "reduced");
+    if (mode === "unsupported") Object.assign(lens.highlight, { animate: undefined });
+    play(lens.highlight);
+    expect(lens.moving()).toBe(false);
+    expect(lens.animate).not.toHaveBeenCalled();
+  });
+});
 
 function transforms(dx: number, dy: number, scaleX = 1, scaleY = 1, width = 240, height = 48, landFromExpanded = false) {
   return choiceSpringFrames({ dx, dy, scaleX, scaleY, width, height, filter: "none", landFromExpanded })

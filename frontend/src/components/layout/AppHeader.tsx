@@ -1,12 +1,13 @@
 import { AppIcon } from "../ui/AppIcon.js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
-import { getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
+import { currentUserKey, getCurrentUser, logout, type AuthUser } from "../../features/auth/authClient.js";
 import { preferencesKey } from "../../features/preferences/usePreferences.js";
 import { ChevronDownIcon } from "../ui/ChevronDownIcon.js";
+import { ProfileAvatar } from "../ui/ProfileAvatar.js";
 import MotionChoices from "../ui/MotionChoices.js";
 import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
@@ -19,6 +20,7 @@ type AuthState =
 
 export default function AppHeader() {
   const queryClient = useQueryClient();
+  const currentUser = useQuery({ queryKey: currentUserKey, queryFn: () => getCurrentUser(), enabled: false });
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -50,12 +52,15 @@ export default function AppHeader() {
     setAuthState({ status: "loading" });
     void getCurrentUser()
       .then((user) => {
-        if (activeRef.current) setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+        if (activeRef.current) {
+          queryClient.setQueryData(currentUserKey, user);
+          setAuthState(user ? { status: "authenticated", user } : { status: "anonymous" });
+        }
       })
       .catch(() => {
         if (activeRef.current) setAuthState({ status: "error", retryFailed: isRetry });
       });
-  }, []);
+  }, [queryClient]);
   useEffect(() => {
     activeRef.current = true;
     checkAuth();
@@ -68,6 +73,7 @@ export default function AppHeader() {
     try {
       await logout();
       queryClient.setQueryData(preferencesKey, { status: "unauthorized" });
+      queryClient.setQueryData(currentUserKey, null);
       setAuthState({ status: "anonymous" });
       setMenuOpen(false);
       setProfileOpen(false);
@@ -81,6 +87,9 @@ export default function AppHeader() {
   const isPlanRoute = pathname.startsWith("/plan/");
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
+  const avatarId = authState.status === "authenticated"
+    ? (currentUser.data?.id === authState.user.id ? currentUser.data.avatarId : authState.user.avatarId) ?? "avocado"
+    : "avocado";
 
   return (
     <>
@@ -124,7 +133,7 @@ export default function AppHeader() {
         {authState.status === "authenticated" && (
           <div ref={profileMenuRef} className="auth-menu" data-open={profileOpen || undefined}>
             <button ref={profileTriggerRef} className="auth-menu-trigger" type="button" aria-label={`Меню користувача ${authState.user.displayName}`} aria-expanded={profileOpen} aria-controls="profile-menu" onClick={() => setProfileOpen((current) => !current)}>
-              <span className="profile-button" aria-hidden="true">{authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U"}</span>
+              <ProfileAvatar id={avatarId} />
               <span className="auth-user-name">{authState.user.displayName}</span>
               <ChevronDownIcon />
             </button>
@@ -142,7 +151,7 @@ export default function AppHeader() {
         <div ref={drawer.backdropRef} className="mobile-drawer-backdrop" data-closing={drawer.closing || undefined} role="presentation" onClick={() => setMenuOpen(false)}>
           <aside ref={drawerRef} className="mobile-drawer" id="mobile-navigation" role="dialog" aria-modal="true" aria-label="Мобільна навігація" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
             <div className="drawer-profile">
-              <span className="profile-button" aria-hidden="true">{authState.status === "authenticated" ? authState.user.displayName.trim().charAt(0).toLocaleUpperCase("uk") || "U" : <AppIcon name="user" />}</span>
+              {authState.status === "authenticated" ? <ProfileAvatar id={avatarId} /> : <span className="profile-button" aria-hidden="true"><AppIcon name="user" /></span>}
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
                 <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
