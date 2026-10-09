@@ -41,8 +41,7 @@ export default function AvatarPicker({ avatarId, displayName, userId, onSave }: 
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
       {panel.present && <div ref={panel.panelRef} id="account-avatar-options" className="account-avatar-popover" data-closing={panel.closing || undefined} aria-hidden={!open}>
-        <fieldset className="avatar-options" disabled={!open} aria-busy={saving}>
-          <legend>Оберіть свого персонажа <span>Колекція Cooksi · 12</span></legend>
+        <fieldset className="avatar-options" aria-label="Іконка профілю" disabled={!open} aria-busy={saving}>
           <MotionChoices className="avatar-grid" value={selected}>
             {avatars.map((avatar) => <button key={avatar.id} className={`avatar-option${selected === avatar.id ? " is-selected" : ""}`} type="button" aria-label={avatar.name} aria-pressed={selected === avatar.id} onClick={() => queue.choose(avatar.id)}><ProfileAvatar id={avatar.id} size={56} /><span>{avatar.name}</span></button>)}
           </MotionChoices>

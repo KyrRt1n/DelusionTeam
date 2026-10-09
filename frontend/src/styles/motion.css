@@ -106,9 +106,11 @@
   touch-action: pan-y;
   user-select: none;
 }
-.motion-choices > button.is-selected { cursor: grab; }
-.motion-choices[data-motion-axis="vertical"] > button.is-selected { touch-action: pan-x; }
-.motion-choices[data-motion-axis="grid"] > button.is-selected { touch-action: none; }
+.motion-choices:not(.motion-choices-underline) > button.is-selected {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
 .motion-choices > button:disabled,
 .motion-choices > button[aria-disabled="true"] { cursor: not-allowed; }
 .motion-choices[data-glass-held] > button.is-selected,

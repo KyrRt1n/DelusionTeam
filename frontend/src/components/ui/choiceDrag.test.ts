@@ -183,7 +183,7 @@ describe("single-choice dragging", () => {
     expect(f.group.hasAttribute("data-glass-held")).toBe(true);
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
     expect(f.buttons[0].hasAttribute("data-motion-preview")).toBe(true);
-    expect(f.buttons[0].capture.size).toBe(0);
+    expect(f.buttons[0].hasPointerCapture(1)).toBe(true);
     expect(f.commit).not.toHaveBeenCalled();
   });
 
@@ -411,7 +411,7 @@ describe("single-choice dragging", () => {
     expect(f.restore).toHaveBeenCalledOnce();
   });
 
-  it("skips decorative stretch under reduced motion and preserves native scroll with diagonal touch input", () => {
+  it("skips decorative stretch under reduced motion without dropping a diagonal touch grab", () => {
     const f = fixture();
     f.setReducedMotion(true);
     f.send("pointerdown", 50, 30);
@@ -420,19 +420,59 @@ describe("single-choice dragging", () => {
     f.send("pointercancel", -500, -500);
     f.send("pointerdown", 50, 30, { pointerType: "touch" });
     f.send("pointermove", 60, 150, { pointerType: "touch" });
+    expect(f.group.hasAttribute("data-dragging")).toBe(true);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(true);
+    expect(f.highlight.style.transform).toBe("scale(1, 1)");
+    f.send("pointerup", 160, 30, { pointerType: "touch" });
+    expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
+  });
+
+  it("keeps native touch scrolling available when starting on an unselected option", () => {
+    const f = fixture();
+    f.send("pointerdown", 160, 30, { pointerType: "touch", target: f.buttons[1] });
+    f.send("pointermove", 163, 150, { pointerType: "touch" });
     expect(f.group.hasAttribute("data-dragging")).toBe(false);
+    f.send("pointercancel", 163, 150, { pointerType: "touch" });
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.restore).not.toHaveBeenCalled();
+    expect(f.buttons[1].capture.size).toBe(0);
     expect(f.group.hasAttribute("data-glass-held")).toBe(false);
   });
 
-  it("does not turn vertical touch scrolling across a horizontal row into a drag", () => {
+  it("retains a long touch grab when implicit capture moves from a nested icon to its button", () => {
+    const f = fixture();
+    const icon = new TestElement({ left: 25, top: 10, width: 30, height: 30 });
+    icon.parentElement = f.buttons[0];
+    f.send("pointerdown", 50, 30, { pointerType: "touch", target: icon });
+    expect(f.buttons[0].hasPointerCapture(1)).toBe(true);
+    f.group.dispatchEvent(event("lostpointercapture", { pointerId: 1, target: icon }));
+    f.advance(800);
+    const menu = event("contextmenu", { target: icon });
+    f.group.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    expect(f.group.hasAttribute("data-glass-held")).toBe(true);
+    // Initial movement may be mostly across the blocked axis before the finger
+    // travels towards another choice. It must stay attached throughout.
+    f.send("pointermove", 52, 42, { pointerType: "touch" });
+    expect(f.group.hasAttribute("data-dragging")).toBe(true);
+    f.send("pointermove", 160, 30, { pointerType: "touch" });
+    f.send("pointerup", 160, 30, { pointerType: "touch" });
+    expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
+    expect(f.restore).not.toHaveBeenCalled();
+    expect(f.buttons[0].capture.size).toBe(0);
+  });
+
+  it("cancels on genuine capture loss and accepts the next touch gesture", () => {
     const f = fixture();
     f.send("pointerdown", 50, 30, { pointerType: "touch" });
-    f.send("pointermove", 53, 150, { pointerType: "touch" });
-    expect(f.group.hasAttribute("data-dragging")).toBe(false);
-    f.send("pointercancel", 53, 150, { pointerType: "touch" });
-    expect(f.commit).not.toHaveBeenCalled();
-    expect(f.restore).toHaveBeenCalledOnce();
+    f.buttons[0].capture.delete(1);
+    f.group.dispatchEvent(event("lostpointercapture", { pointerId: 1, target: f.buttons[0] }));
     expect(f.group.hasAttribute("data-glass-held")).toBe(false);
+    expect(f.restore).toHaveBeenCalledOnce();
+    f.send("pointerdown", 50, 30, { pointerType: "touch" });
+    f.send("pointermove", 160, 30, { pointerType: "touch" });
+    f.send("pointerup", 160, 30, { pointerType: "touch" });
+    expect(f.commit).toHaveBeenCalledWith(f.buttons[1]);
   });
 
   it("snaps back without activating the already selected option", () => {

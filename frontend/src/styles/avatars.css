@@ -14,8 +14,6 @@
 .account-avatar-popover { padding: 20px 24px 24px; border-top: 1px solid rgba(114, 134, 110, .12); background: rgba(255, 253, 248, .35); }
 .account-avatar-popover[data-closing] { pointer-events: none; }
 .avatar-options { margin: 0; padding: 0; border: 0; }
-.avatar-options legend { margin-bottom: 12px; }
-.avatar-options legend > span { margin-left: 12px; color: var(--color-muted); font-size: 11px; font-weight: 400; }
 .avatar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .avatar-option { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 9px; padding: 12px 4px 10px; border: 1px solid transparent; border-radius: 14px; background: transparent; font-size: 10px; transition: background 150ms ease, border-color 150ms ease; }
 .avatar-option:hover { background: var(--color-sand); }
@@ -31,8 +29,6 @@
   .account-profile-identity p { font-size: 10px; }
   .account-profile-status { display: none; }
   .account-avatar-popover { padding: 18px 16px; }
-  .avatar-options legend { font-size: 13px; }
-  .avatar-options legend > span { display: block; margin: 5px 0 0; }
   .avatar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .avatar-actions > button { flex: 1 1 180px; }
 }
