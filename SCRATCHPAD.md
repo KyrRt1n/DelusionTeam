@@ -20,12 +20,19 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Latest explicit user request: Practical 3, task 3 (scope boxing), after the team's
-completed journey and story drafts. Scope materials are prepared on `practice3`:
-README section 6, `docs/requirements.md`, and the 3.3 prompt. The human explicitly
-chose an MVP ending at the shopping list, with external-cart writes in Post-MVP.
-Concept and architecture scope notes reflect that decision. Story decomposition
-and acceptance criteria are later course steps; the technical Task Queue stays unchanged.
+Latest explicit user request: agree the Practical 3 specification. The human chose
+existing base nutrition goals and calorie/macronutrient targets instead of undefined
+protein ranking. Five other story inconsistencies now follow the approved rules.
+The human separately chose manual settings saving, automatic saving of successful
+plans with a simple history view, smaller/larger portion buttons with recalculation,
+and explicitly selected labelled demo examples after catalog errors. These inherited
+commitments are now covered by five added atomic stories (save/view plans are separate).
+README section 8 and requirements sections 3–4 contain 29 stories and 69 Gherkin
+scenarios, with all six old story inconsistencies resolved. Decisions and remaining
+implementation-specific validation questions are in requirements section 4.8.
+These are agreed specifications, not evidence of implementation or passing app tests.
+The human-approved MVP ends at the shopping list; external-cart writes remain
+Post-MVP. Coursework documentation only; the technical Task Queue stays unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
