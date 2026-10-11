@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-10-02.
+Last updated: 2026-10-10.
 
 ---
 
@@ -20,14 +20,19 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Latest explicit user request: complete the Practical 2 documentation follow-up due
-2026-10-02 at 18:00 Kyiv time, according to the supplied 2026-09-29 meeting notes.
-Updated audience/value materials are prepared on `feature/practical2-follow-up`:
-budget-constrained student; young professional who trains and controls nutrition;
-adult with supported food restrictions whose main concern is not budget. These
-are hypotheses pending team review and user validation. Detailed capability status
-and Jobs/Pains/Gains links are in README and the three updated prompts. The concept
-document uses the same audience/value description. Technical tasks stay unchanged.
+Latest explicit user request: agree the Practical 3 specification. The human chose
+existing base nutrition goals and calorie/macronutrient targets instead of undefined
+protein ranking. Five other story inconsistencies now follow the approved rules.
+The human separately chose manual settings saving, automatic saving of successful
+plans with a simple history view, smaller/larger portion buttons with recalculation,
+and explicitly selected labelled demo examples after catalog errors. These inherited
+commitments are now covered by five added atomic stories (save/view plans are separate).
+README section 8 and requirements sections 3–4 contain 29 stories and 69 Gherkin
+scenarios, with all six old story inconsistencies resolved. Decisions and remaining
+implementation-specific validation questions are in requirements section 4.8.
+These are agreed specifications, not evidence of implementation or passing app tests.
+The human-approved MVP ends at the shopping list; external-cart writes remain
+Post-MVP. Coursework documentation only; the technical Task Queue stays unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -110,13 +115,15 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ### [BLOCKER] Repository verification baseline is incomplete
 - Discovered: 2026-09-23, task prisma-schema-draft
-- Symptom: the adapter contract command has no test files. Full `npm run verify`
-  currently stops earlier at the local ESLint installation issue below.
+- Symptom: the adapter contract command has no test files; full `npm run verify`
+  stops at that command. The earlier local ESLint issue is resolved on this machine.
 - Already checked (2026-09-27): frontend tests now exist and pass; backend unit tests,
   both workspace typechecks, and frontend production build pass. The adapter
   contract command independently reports “No test files found”.
-- Proposed fallback: restore the existing lint tooling locally and add real adapter
-  contract tests as a Platform/QA task. Do not treat an empty suite as success.
+- Latest check (2026-10-10): lint, both typechecks, 336 frontend tests and 34 backend
+  tests pass after Prisma Client generation. Contract tests still report no files.
+- Proposed fallback: add real adapter contract tests as a Platform/QA task.
+  Do not treat an empty suite as success.
 - Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
 ### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
@@ -153,11 +160,13 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
 using the format below.
 
-### [BLOCKER] ESLint executable is absent from the local installation
+### [RESOLVED locally] ESLint executable is absent from the local installation
 - Discovered: 2026-09-22, task ui-design-brief
 - Symptom: `npm run verify` stops during lint with `sh: eslint: command not found` in both workspaces.
 - Already checked (2026-09-27): root `package.json` declares ESLint and `.eslintrc.cjs` exists; the installed executable is missing. This is an installation issue, not an undeclared dependency.
 - Proposed fallback: Platform/QA restores the declared development dependencies and reruns `npm run verify`; no tooling or dependencies were changed in the frontend audit.
+- Resolution verified (2026-10-10): both workspace lint commands pass on this
+  machine. The scope-documentation task did not install or upgrade dependencies.
 - Who decides: Platform/QA owner and repository owner.
 
 ### [BLOCKER] Dependency audit findings after clean install
@@ -181,6 +190,20 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [PREPARED] practical3-scope — shopping-list MVP
+- Date: 2026-10-10.
+- Human-approved boundary: MVP ends at the shopping list; external-cart writes
+  are Post-MVP. Their future Safe-Write design is retained, not implemented here.
+- Classified all 28 existing drafts: 22 In Scope, 6 Out of Scope. Mandatory
+  nutrition sources, composition warnings, automatic replacements and leftovers
+  were promoted from draft improvements to align with existing business rules.
+- Minimum story boundaries and reasons are in `docs/requirements.md`; final
+  decomposition and acceptance criteria remain the next course steps. Team review
+  of the classification is pending. No API, formula, infrastructure or queue changes.
+- Validation: all 28 draft IDs classified once, document links and whitespace
+  checked; application lint/typechecks and 370 tests pass. Full verify retains the
+  already documented missing adapter-contract-suite blocker.
 
 ### [DONE] account-avatar — approved account persistence
 - Date: 2026-10-05.
