@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-10-10.
+Last updated: 2026-10-15.
 
 ---
 
@@ -27,12 +27,19 @@ The human separately chose manual settings saving, automatic saving of successfu
 plans with a simple history view, smaller/larger portion buttons with recalculation,
 and explicitly selected labelled demo examples after catalog errors. These inherited
 commitments are now covered by five added atomic stories (save/view plans are separate).
-README section 8 and requirements sections 3–4 contain 29 stories and 69 Gherkin
+The Practical 3 overview section 8 and requirements sections 3–4 contain 27 stories and 65 Gherkin
 scenarios, with all six old story inconsistencies resolved. Decisions and remaining
-implementation-specific validation questions are in requirements section 4.8.
+implementation-specific validation questions are in requirements section 4.7.
 These are agreed specifications, not evidence of implementation or passing app tests.
 The human-approved MVP ends at the shopping list; external-cart writes remain
-Post-MVP. Coursework documentation only; the technical Task Queue stays unchanged.
+Post-MVP. On 2026-10-15 the human removed store selection and address confirmation
+from MVP, retaining the original drafts as Post-MVP. The journey now has five steps;
+28 drafts are classified as 20 In Scope and 8 Out of Scope. US-2.1/US-2.2 and their
+four scenarios are removed from the MVP specification; other story IDs are preserved.
+Practical 3 overview and specification now live in `docs/requirements-and-scenarios/`;
+the five prompts remain in root `prompts/` as explicitly requested. Root README links
+to the folder; `docs/requirements.md` remains an assignment-path entry to the specification.
+Coursework documentation only; the technical Task Queue stays unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -112,6 +119,15 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 ---
 
 ## Known Blockers
+
+### [BLOCKER] Catalog context after removing store selection from MVP
+- Discovered: 2026-10-15, human-approved Practical 3 scope update.
+- Store selection and address confirmation are Post-MVP; catalog matching still
+  uses branch context in the existing port/API design. A technical decision is
+  needed on how that context is obtained without a user selecting a store.
+- No default branch, global price/availability guarantee, API or data-model change
+  is introduced by the coursework update. Resolve before implementing live matching.
+- Who decides: Product and the Catalog/Platform owners.
 
 ### [BLOCKER] Repository verification baseline is incomplete
 - Discovered: 2026-09-23, task prisma-schema-draft
