@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-10-02.
+Last updated: 2026-10-26.
 
 ---
 
@@ -157,6 +157,7 @@ using the format below.
 - Discovered: 2026-09-22, task ui-design-brief
 - Symptom: `npm run verify` stops during lint with `sh: eslint: command not found` in both workspaces.
 - Already checked (2026-09-27): root `package.json` declares ESLint and `.eslintrc.cjs` exists; the installed executable is missing. This is an installation issue, not an undeclared dependency.
+- Update 2026-10-26: root cause was a stale `package-lock.json` without `eslint`; a plain `npm install` refreshed it and `npm run lint` now passes in both workspaces. Only `test:contract` (empty suite) still stops `npm run verify`.
 - Proposed fallback: Platform/QA restores the declared development dependencies and reruns `npm run verify`; no tooling or dependencies were changed in the frontend audit.
 - Who decides: Platform/QA owner and repository owner.
 
@@ -181,6 +182,22 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] practical4-architecture-skeleton — digest, ADRs, contracts, AI rules, skeleton
+- Date: 2026-10-26
+- What was done: Added `docs/requirements-digest.md`, `docs/adr/` (8 ADRs),
+  `docs/technical-contracts.md`, root `CLAUDE.md`, prompts `4.1`–`4.4`, `backend/.env.example`,
+  `npm run setup`, `scripts/dev.mjs` (root `npm run dev` now starts both servers) and the
+  README quick start. `GET /api/health` now returns `{status, provider, db}` per the contract.
+  Newly found gaps (G-1…G-12, e.g. `milk`/`lactose` mismatch, missing plan-level schema fields,
+  no error codes for plan-not-found/CartConflict) are listed in the digest, section 6.2; none
+  were changed in code or public contracts.
+- Verified by: `npm run setup`, `npm run lint`, `npm run typecheck`, backend 37/37 and
+  frontend 336/336 tests; live `npm run dev` with `/api/health` through backend and the Vite proxy.
+- Files affected: `docs/requirements-digest.md`, `docs/adr/**`, `docs/technical-contracts.md`,
+  `CLAUDE.md`, `prompts/4.*`, `README.md`, `package.json`, `package-lock.json`, `scripts/dev.mjs`,
+  `backend/.env.example`, `backend/src/app.ts`, `backend/src/http/routes/health.ts` (+ test).
+- Next step: team review of gaps G-1…G-12; `docker-skeleton`; adapter contract tests.
 
 ### [DONE] account-avatar — approved account persistence
 - Date: 2026-10-05.

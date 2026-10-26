@@ -1,0 +1,168 @@
+# Технічні контракти: схема даних, API та формат помилок
+
+Практична 4, крок 3. Документ збирає в одному місці контракти MVP і показує, як вони
+пов'язані з історіями ([requirements-digest.md](requirements-digest.md), розділ 1). Повні
+Zod-схеми — у [API_CONTRACTS.md](API_CONTRACTS.md), схема БД — у
+[schema.prisma](../backend/prisma/schema.prisma); цей файл їх не дублює, а підсумовує й
+позначає, що реалізовано. Промпт: [prompts/4.3_technical_contracts.md](../prompts/4.3_technical_contracts.md).
+
+Умовні позначки стану: **✅** реалізовано й перевірено тестами; **🟡** контракт є, код — заглушка;
+**📝** пропозиція, потребує рішення команди.
+
+## 1. Схема збереження даних
+
+```mermaid
+erDiagram
+    User ||--o| UserPreferences : "має профіль"
+    User ||--o{ StoreSelection : "обирає магазини"
+    User ||--o{ MealPlan : "запускає плани"
+    MealPlan ||--o{ Meal : "містить"
+    MealPlan ||--o{ AiRun : "журнал LLM"
+    Meal ||--o{ Ingredient : "потребує"
+    Ingredient ||--o| ProductMatch : "зіставлено з товаром"
+```
+
+Усі PK — `uuid` (`@default(uuid())`), крім `UserPreferences.userId` (PK = FK на `User`).
+Усі зв'язки дочірніх таблиць мають `onDelete: Cascade`: видалення користувача прибирає його
+профіль, плани та все, що до них належить. Гроші — `Decimal(10,2)`, кількості — `Decimal(12,3)`.
+
+### 1.1. Перелічення
+
+| Enum | Значення |
+| --- | --- |
+| `Sex` | `male`, `female`, `unspecified` (у БД відображаються малими літерами) |
+| `MealPlanStatus` | `DRAFT_GENERATING`, `DRAFT_READY`, `VALIDATING`, `MATCHING_PRODUCTS`, `READY`, `OVER_BUDGET`, `CART_CONFIRMED`, `FAILED` (в API — малими, `snake_case`) |
+| `NutritionSource` | `PRODUCT`, `REFERENCE_ESTIMATE`, `UNKNOWN` |
+| `Unit` | `G`, `KG`, `ML`, `L`, `PCS` |
+
+### 1.2. Таблиці
+
+| Сутність | Поле | Тип | Обмеження |
+| --- | --- | --- | --- |
+| `User` | `id` | uuid | PK |
+| | `githubId` | text? | унікальне |
+| | `displayName` | text | обов'язкове |
+| | `avatarId` | text? | значення з фіксованого набору (перевіряє API) |
+| | `createdAt` | timestamp | за замовчуванням `now()` |
+| `UserPreferences` | `userId` | uuid | PK, FK → `User` |
+| | `sex` | `Sex` | |
+| | `ageYears` | int | діапазон 14–100 перевіряє API |
+| | `heightCm`, `weightKg`, `targetWeightKg?` | decimal | діапазони перевіряє API |
+| | `activityLevel`, `goal` | text | значення перевіряє API (G-8 у digest) |
+| | `manualOverride` | json? | `{kcal, proteinG, fatG, carbsG}` |
+| | `isDemoProfile` | bool | за замовчуванням `true` |
+| | `appliances`, `allergens`, `exclusions` | text[] | |
+| | `budgetPerDay` | decimal(10,2) | > 0 перевіряє API |
+| | `budgetLevel?`, `goalFreeText?` | text | |
+| | `servings`, `maxCookingMinutes` | int | |
+| | `updatedAt` | timestamp | автоматично |
+| `StoreSelection` | `id` | uuid | PK |
+| | `userId` | uuid | FK → `User`; індекс |
+| | `provider`, `branchId`, `label`, `cityOrDistrict` | text | унікальна трійка `(userId, provider, branchId)` |
+| `MealPlan` | `id` | uuid | PK |
+| | `userId` | uuid | FK → `User`; індекс `(userId, createdAt)` |
+| | `status` | `MealPlanStatus` | |
+| | `budget`, `totalPrice?` | decimal(10,2) | |
+| | `servings`, `goal` | int, text | |
+| `Meal` | `id`, `mealPlanId` | uuid | PK; FK → `MealPlan`; індекс |
+| | `title`, `minutes` | text, int | |
+| | `instructions` | json | кроки рецепта |
+| | `kcalEstimate?`, `proteinEstimate?` | decimal | оцінка LLM, не джерело істини |
+| `Ingredient` | `id`, `mealId` | uuid | PK; FK → `Meal`; індекс |
+| | `canonicalName` | text | |
+| | `amount` | decimal(12,3) | |
+| | `unit` | `Unit` | |
+| | `optional` | bool | за замовчуванням `false` |
+| `ProductMatch` | `id` | uuid | PK |
+| | `ingredientId` | uuid | FK → `Ingredient`, **унікальне** (один товар на інгредієнт) |
+| | `providerProductId`, `name` | text | індекс по `providerProductId` |
+| | `packageSize`, `packageUnit`, `quantity` | decimal, `Unit`, int | `quantity` — кількість упаковок |
+| | `price` | decimal(10,2) | ціна однієї упаковки |
+| | `nutritionJson?`, `nutritionSource` | json, `NutritionSource` | |
+| | `checkedAt` | timestamp | |
+| `AiRun` | `id`, `mealPlanId` | uuid | PK; FK → `MealPlan`; індекс |
+| | `model`, `promptVersion`, `outcome` | text | |
+| | `latencyMs` | int | |
+| | `validationErrors?` | json | |
+
+### 1.3. Відомі відхилення схеми від контракту
+
+Описані в [requirements-digest.md](requirements-digest.md), розділ 6.2 (G-1…G-4, G-8):
+розбіжність `milk`/`lactose`, відсутність у схемі `branchId`/`cartId`/знімка кошика плану,
+`mealSlot`/`requiredAppliances`/`allergenRisk`, збереження `DailyNutritionTarget`. Зміни
+схеми вимагають дозволу людини й нової міграції через `prisma migrate dev`.
+
+## 2. Контракти API
+
+Базовий шлях — `/api`; тіло — JSON (`Content-Type: application/json`); вхід користувача
+визначається лише за cookie `cooksi_session`, ніколи за полем у запиті.
+
+| Метод і шлях | Історія / FR | Запит | Успіх | Типові помилки | Стан |
+| --- | --- | --- | --- | --- | --- |
+| `GET /api/health` | перевірка системи | — | `200 {status:"ok", provider:"mock"\|"silpo", db:boolean}` | — (завжди 200; недоступна БД → `db:false`) | ✅ |
+| `GET /api/auth/github` | вхід | — | `302` на GitHub | `503 PROVIDER_UNAVAILABLE` | ✅ |
+| `GET /api/auth/github/callback` | вхід | query `code`, `state` | `302` на frontend + cookie сесії | `400 VALIDATION_FAILED`, `502`/`503 PROVIDER_UNAVAILABLE` | ✅ |
+| `GET /api/auth/me` | вхід | cookie | `200 {id, displayName, avatarId}` | `401 AUTH_EXPIRED` | ✅ |
+| `POST /api/auth/logout` | вихід | cookie | `204` без тіла | — | ✅ |
+| `PUT /api/account/avatar` | аватар | `{avatarId}` (суворо) | `200 {avatarId}` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
+| `GET /api/preferences` | FR-01 | — | `200 UserProfile` | `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND` | ✅ |
+| `PUT /api/preferences` | FR-01 | `UserProfile` без `userId`, `updatedAt` | `200 UserProfile` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
+| `GET /api/branches?query=` | FR-02 | query-рядок | `200 Branch[]` | `400 VALIDATION_FAILED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
+| `POST /api/meal-plans` | FR-03…FR-06 | `{branchId}` | `202 MealPlanResult` (проміжний статус) 📝 | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
+| `GET /api/meal-plans/:id` | FR-05, FR-06 | — | `200 MealPlanResult` | `401 AUTH_EXPIRED`, `404` (код не визначено, G-12) | 🟡 |
+| `POST /api/meal-plans/:id/recalculate` | FR-07 | `{ingredientId, action:"replace"}` | `200 MealPlanResult` | `400`, `404 PRODUCT_NOT_FOUND`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
+| `POST /api/meal-plans/:id/resize` | FR-11 | `{direction:"smaller"\|"larger"}` | `200 MealPlanResult` | `400`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
+| `POST /api/meal-plans/:id/cart/confirm` | FR-08 | `{confirmed:true}` | `200 CartResult` | `400 VALIDATION_FAILED` (якщо не `true`), `401`, `409` (зміна ціни/наявності, код не визначено, G-12), `424` | 🟡 |
+| `GET /api/meal-plans` | FR-09 | — | `200 MealPlanResult[]` 📝 | `401 AUTH_EXPIRED` | немає у контракті (G-5) |
+
+Правила для всіх маршрутів, що змінюють або повертають дані користувача:
+
+- без валідної сесії — `401` із `AUTH_EXPIRED`;
+- план із чужим `userId` поводиться як неіснуючий (без розкриття факту існування);
+- запит валідується Zod до виклику домену; невалідний — `400 VALIDATION_FAILED`;
+- `POST …/cart/confirm` без `confirmed: true` ніколи не доходить до каталогу (B-02).
+
+### 2.1. Приклад `GET /api/health`
+
+```json
+{ "status": "ok", "provider": "mock", "db": true }
+```
+
+## 3. Єдиний формат помилок
+
+Будь-яка помилка API повертає тіло `ApiErrorSchema` ([API_CONTRACTS.md](API_CONTRACTS.md), розділ 5):
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Invalid preferences",
+    "details": { "field": "budgetPerDay" }
+  }
+}
+```
+
+| Поле | Тип | Правило |
+| --- | --- | --- |
+| `error.code` | enum | один із фіксованого набору; клієнт розгалужується за кодом, а не за текстом |
+| `error.message` | string | коротке повідомлення англійською для логів і розробників; не містить секретів, токенів, адрес, сирих відповідей MCP чи стеків |
+| `error.details` | object? | необов'язкові структуровані подробиці (наприклад, перелік полів); без персональних даних |
+
+Відповідність кодів HTTP-статусам:
+
+| `code` | HTTP | Коли |
+| --- | --- | --- |
+| `VALIDATION_FAILED` | 400 | запит не пройшов схему, неправильний `state` OAuth, `confirmed` не `true` |
+| `AUTH_EXPIRED` | 401 (403 — заборонений доступ) | немає сесії, сесія недійсна або термін минув |
+| `PROFILE_NOT_FOUND` | 404 | профіль ще не збережено |
+| `PRODUCT_NOT_FOUND` | 404 | товар або інгредієнт не знайдено |
+| `OVER_BUDGET_UNRESOLVABLE` | 409 | перевищення бюджету не вдалося усунути заміною |
+| `PROVIDER_UNAVAILABLE` | 424 (502/503 для входу) | каталог, MCP або GitHub недоступні |
+| `RATE_LIMITED` | 429 | ліміт зовнішнього сервісу |
+| `INTERNAL_ERROR` | 500 | непередбачена помилка |
+
+Поточний стан: усі реалізовані маршрути (`auth`, `account`, `preferences`) повертають цей
+формат; уніфікованого глобального обробника ще немає, тому невідомий маршрут і некоректний
+JSON поки віддають стандартну відповідь Fastify (прогалина G-6). Коди для «план не знайдено»
+й конфлікту ціни під час підтвердження кошика в наборі відсутні (G-12) — додавання коду
+змінює публічний контракт і потребує дозволу людини.
