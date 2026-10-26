@@ -2,6 +2,50 @@
 
 **Cooksi** — навчальний вебзастосунок, що допомагає обрати страву з урахуванням бюджету, часу, кухонної техніки та харчових обмежень. На поточному етапі це MVP-демо: реальний каталог, ціни, наявність товарів і запис у кошик ще не підключені.
 
+## Швидкий старт (Walking Skeleton)
+
+Стан каркаса: працюють backend із `GET /api/health`, підключення до PostgreSQL, вхід через
+GitHub, профіль і аватар, а також React-інтерфейс із демо-даними. Планувальник, каталог і
+кошик — заглушки; реальні товари, ціни й запис у кошик ще не підключені.
+
+**Передумови:** Node.js ≥ 20.19, npm ≥ 10, локальний PostgreSQL 15+.
+
+Одноразова підготовка:
+
+```bash
+createdb cooksi
+cp backend/.env.example backend/.env
+```
+
+Запуск (дві команди):
+
+```bash
+npm run setup   # встановлює залежності, генерує Prisma Client, застосовує міграції
+npm run dev     # backend на :3000 і frontend на :5173 разом
+```
+
+Якщо PostgreSQL вимагає логін чи пароль, змініть `DATABASE_URL` у `backend/.env`. Вхід через
+GitHub потребує додаткових змінних (розділ «Локальний запуск backend профілю» нижче); без
+них застосунок запускається, а вхід повертає `503`.
+
+Перевірка, що все працює:
+
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok","provider":"mock","db":true}
+```
+
+Відкрийте `http://localhost:5173/` — стартова сторінка Cooksi. `db: false` у відповіді
+означає, що PostgreSQL недоступний або `DATABASE_URL` невірний. Перевірки коду:
+`npm run lint`, `npm run typecheck`, `npm run test`. Повний `npm run verify` виконує ще й
+`test:contract`; цей набір поки порожній (контрактні тести адаптерів каталогу ще не написано),
+тому остання команда завершується помилкою «No test files found». Порожній набір не вважаємо
+успіхом.
+
+Технічна документація етапу проєктування: [аналіз вимог](docs/requirements-digest.md),
+[ADR](docs/adr/README.md), [контракти: схема даних, API, формат помилок](docs/technical-contracts.md),
+[правила для ШІ](CLAUDE.md), промпти — [prompts/](prompts/).
+
 ## Склад команди
 
 Варіант розподілу ролей — **B: два full-stack потоки**.
@@ -111,6 +155,10 @@
 - [Аналіз цільової аудиторії](prompts/2.1_audience_analysis.md)
 - [Value Proposition Canvas: Jobs, Pains, Gains](prompts/2.2_vpc.md)
 - [Критичний аналіз ідеї](prompts/2.3_critical_analysis.md)
+- [Технічний аналіз вимог](prompts/4.1_requirements_digest.md)
+- [Вибір стеку та ADR](prompts/4.2_adr_generation.md)
+- [Технічні контракти](prompts/4.3_technical_contracts.md)
+- [Каркас проєкту та правила для ШІ](prompts/4.4_scaffolding_skeleton.md)
 
 ## Пов’язана документація
 
@@ -150,3 +198,4 @@ Authorization callback URL `http://localhost:3000/api/auth/github/callback`.
 - [Ролі команди](docs/03-team-roles.md)
 - [Ризики, демо та Definition of Done](docs/06-risks-demo-and-dod.md)
 - [Архітектура](docs/ARCHITECTURE.md)
+- [Аналіз вимог](docs/requirements-digest.md), [ADR](docs/adr/README.md), [технічні контракти](docs/technical-contracts.md)

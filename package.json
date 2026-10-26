@@ -8,7 +8,8 @@
     "backend"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present --parallel",
+    "setup": "npm install && npm run db:generate --workspace=backend && npm run db:migrate --workspace=backend",
+    "dev": "node scripts/dev.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "lint:fix": "npm run lint:fix --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

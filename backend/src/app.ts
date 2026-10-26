@@ -2,7 +2,7 @@
 // TODO [repo-init]: stub only. Full setup in Week 2.
 
 import Fastify from "fastify";
-import { healthRoutes } from "./http/routes/health.js";
+import { catalogProviderFromEnv, healthRoutes } from "./http/routes/health.js";
 import { accountRoutes } from "./http/routes/account.js";
 import { preferencesRoutes } from "./http/routes/preferences.js";
 import { branchesRoutes } from "./http/routes/branches.js";
@@ -41,7 +41,13 @@ export function buildApp() {
   const app = Fastify({ logger: true });
   const auth = authOptions();
 
-  void app.register(healthRoutes);
+  void app.register(healthRoutes, {
+    checkDb: async () => {
+      await prisma.$queryRaw`SELECT 1`;
+      return true;
+    },
+    provider: catalogProviderFromEnv,
+  });
   void app.register(authRoutes, { auth });
   void app.register(accountRoutes, {
     users: new PrismaOAuthUserStore(prisma),
