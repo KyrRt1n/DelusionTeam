@@ -1,13 +1,14 @@
 # Технічні контракти: схема даних, API та формат помилок
 
 Практична 4, крок 3. Документ збирає в одному місці контракти MVP і показує, як вони
-пов'язані з історіями ([requirements-digest.md](requirements-digest.md), розділ 1). Повні
+пов'язані з історіями MVP Практичної 3 ([requirements-digest.md](requirements-digest.md), розділ 1;
+[специфікація історій](requirements-and-scenarios/requirements.md)). Повні
 Zod-схеми — у [API_CONTRACTS.md](API_CONTRACTS.md), схема БД — у
 [schema.prisma](../backend/prisma/schema.prisma); цей файл їх не дублює, а підсумовує й
 позначає, що реалізовано. Промпт: [prompts/4.3_technical_contracts.md](../prompts/4.3_technical_contracts.md).
 
 Умовні позначки стану: **✅** реалізовано й перевірено тестами; **🟡** контракт є, код — заглушка;
-**📝** пропозиція, потребує рішення команди.
+**📝** пропозиція, потребує рішення команди; **⏭** Post-MVP (за рішеннями Практичної 3 контракт збережено, у MVP не реалізується).
 
 ## 1. Схема збереження даних
 
@@ -97,30 +98,30 @@ erDiagram
 Базовий шлях — `/api`; тіло — JSON (`Content-Type: application/json`); вхід користувача
 визначається лише за cookie `cooksi_session`, ніколи за полем у запиті.
 
-| Метод і шлях | Історія / FR | Запит | Успіх | Типові помилки | Стан |
+| Метод і шлях | Історії (US) | Запит | Успіх | Типові помилки | Стан |
 | --- | --- | --- | --- | --- | --- |
 | `GET /api/health` | перевірка системи | — | `200 {status:"ok", provider:"mock"\|"silpo", db:boolean}` | — (завжди 200; недоступна БД → `db:false`) | ✅ |
-| `GET /api/auth/github` | вхід | — | `302` на GitHub | `503 PROVIDER_UNAVAILABLE` | ✅ |
-| `GET /api/auth/github/callback` | вхід | query `code`, `state` | `302` на frontend + cookie сесії | `400 VALIDATION_FAILED`, `502`/`503 PROVIDER_UNAVAILABLE` | ✅ |
-| `GET /api/auth/me` | вхід | cookie | `200 {id, displayName, avatarId}` | `401 AUTH_EXPIRED` | ✅ |
-| `POST /api/auth/logout` | вихід | cookie | `204` без тіла | — | ✅ |
-| `PUT /api/account/avatar` | аватар | `{avatarId}` (суворо) | `200 {avatarId}` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
-| `GET /api/preferences` | FR-01 | — | `200 UserProfile` | `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND` | ✅ |
-| `PUT /api/preferences` | FR-01 | `UserProfile` без `userId`, `updatedAt` | `200 UserProfile` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
-| `GET /api/branches?query=` | FR-02 | query-рядок | `200 Branch[]` | `400 VALIDATION_FAILED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
-| `POST /api/meal-plans` | FR-03…FR-06 | `{branchId}` | `202 MealPlanResult` (проміжний статус) 📝 | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
-| `GET /api/meal-plans/:id` | FR-05, FR-06 | — | `200 MealPlanResult` | `401 AUTH_EXPIRED`, `404` (код не визначено, G-12) | 🟡 |
-| `POST /api/meal-plans/:id/recalculate` | FR-07 | `{ingredientId, action:"replace"}` | `200 MealPlanResult` | `400`, `404 PRODUCT_NOT_FOUND`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
-| `POST /api/meal-plans/:id/resize` | FR-11 | `{direction:"smaller"\|"larger"}` | `200 MealPlanResult` | `400`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
-| `POST /api/meal-plans/:id/cart/confirm` | FR-08 | `{confirmed:true}` | `200 CartResult` | `400 VALIDATION_FAILED` (якщо не `true`), `401`, `409` (зміна ціни/наявності, код не визначено, G-12), `424` | 🟡 |
-| `GET /api/meal-plans` | FR-09 | — | `200 MealPlanResult[]` 📝 | `401 AUTH_EXPIRED` | немає у контракті (G-5) |
+| `GET /api/auth/github` | US-1.2 | — | `302` на GitHub | `503 PROVIDER_UNAVAILABLE` | ✅ |
+| `GET /api/auth/github/callback` | US-1.2 | query `code`, `state` | `302` на frontend + cookie сесії | `400 VALIDATION_FAILED`, `502`/`503 PROVIDER_UNAVAILABLE` | ✅ |
+| `GET /api/auth/me` | US-1.2, US-1.3 | cookie | `200 {id, displayName, avatarId}` | `401 AUTH_EXPIRED` | ✅ |
+| `POST /api/auth/logout` | US-1.2 | cookie | `204` без тіла | — | ✅ |
+| `PUT /api/account/avatar` | поза історіями | `{avatarId}` (суворо) | `200 {avatarId}` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
+| `GET /api/preferences` | US-1.3, US-4.1 | — | `200 UserProfile` | `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND` | ✅ |
+| `PUT /api/preferences` | US-1.5, US-3.1a…US-3.5 | `UserProfile` без `userId`, `updatedAt` | `200 UserProfile` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
+| `GET /api/branches?query=` | Post-MVP (US 2.1–2.4) | query-рядок | `200 Branch[]` | `400 VALIDATION_FAILED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | ⏭ |
+| `POST /api/meal-plans` | US-4.3, US-5.1 | `{branchId}` | `202 MealPlanResult` (проміжний статус) 📝 | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
+| `GET /api/meal-plans/:id` | US-5.1…US-5.7, US-6.1, US-6.2, US-6.4 | — | `200 MealPlanResult` | `401 AUTH_EXPIRED`, `404` (код не визначено, G-12) | 🟡 |
+| `POST /api/meal-plans/:id/recalculate` | US-6.3 (ручна заміна, G-14) | `{ingredientId, action:"replace"}` | `200 MealPlanResult` | `400`, `404 PRODUCT_NOT_FOUND`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
+| `POST /api/meal-plans/:id/resize` | US-5.8 | `{direction:"smaller"\|"larger"}` | `200 MealPlanResult` | `400`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
+| `POST /api/meal-plans/:id/cart/confirm` | Post-MVP (запис у кошик) | `{confirmed:true}` | `200 CartResult` | `400 VALIDATION_FAILED` (якщо не `true`), `401`, `409` (зміна ціни/наявності, код не визначено, G-12), `424` | ⏭ |
+| `GET /api/meal-plans` | US-5.7 | — | `200 MealPlanResult[]` 📝 | `401 AUTH_EXPIRED` | немає в контракті (G-5) |
 
 Правила для всіх маршрутів, що змінюють або повертають дані користувача:
 
 - без валідної сесії — `401` із `AUTH_EXPIRED`;
 - план із чужим `userId` поводиться як неіснуючий (без розкриття факту існування);
 - запит валідується Zod до виклику домену; невалідний — `400 VALIDATION_FAILED`;
-- `POST …/cart/confirm` без `confirmed: true` ніколи не доходить до каталогу (B-02).
+- `POST …/cart/confirm` (Post-MVP) без `confirmed: true` ніколи не доходить до каталогу (B-02).
 
 ### 2.1. Приклад `GET /api/health`
 

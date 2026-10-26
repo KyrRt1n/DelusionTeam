@@ -9,8 +9,10 @@ The full workflow, autonomy boundaries and token-economy rules are in
 Cooksi is a student-team web app (course project, 4 people, 10-week semester). The user
 sets budget, time, kitchen appliances and food restrictions; the app proposes 2–3 dishes,
 matches ingredients to products of a chosen store (mock catalog now, Silpo MCP later),
-shows the basket total and leftovers, and writes to the real cart only after explicit user
-confirmation. Product information is not medical advice.
+shows the shopping list with whole packages, total and leftovers. MVP ends at the shopping
+list; store selection and writing to the real cart are Post-MVP (when built, the cart write
+needs explicit user confirmation). Product information is not medical advice.
+MVP stories: docs/requirements-and-scenarios/requirements.md.
 
 Current state: **Walking Skeleton**. Working: GitHub sign-in, profile (preferences) and avatar
 API, `GET /api/health`, the React UI with demo data. Stubs: planner, catalog, basket, LLM,
