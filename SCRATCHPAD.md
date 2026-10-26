@@ -20,14 +20,26 @@ Goal of the week: turn the idea into an agreed, scoped MVP; stand up the reposit
 skeleton; confirm that the technical spike toward the "Silpo" MCP either works, or
 produces a written, documented blocker by the end of the week.
 
-Latest explicit user request: complete the Practical 2 documentation follow-up due
-2026-10-02 at 18:00 Kyiv time, according to the supplied 2026-09-29 meeting notes.
-Updated audience/value materials are prepared on `feature/practical2-follow-up`:
-budget-constrained student; young professional who trains and controls nutrition;
-adult with supported food restrictions whose main concern is not budget. These
-are hypotheses pending team review and user validation. Detailed capability status
-and Jobs/Pains/Gains links are in README and the three updated prompts. The concept
-document uses the same audience/value description. Technical tasks stay unchanged.
+Latest explicit user request: agree the Practical 3 specification. The human chose
+existing base nutrition goals and calorie/macronutrient targets instead of undefined
+protein ranking. Five other story inconsistencies now follow the approved rules.
+The human separately chose manual settings saving, automatic saving of successful
+plans with a simple history view, smaller/larger portion buttons with recalculation,
+and explicitly selected labelled demo examples after catalog errors. These inherited
+commitments are now covered by five added atomic stories (save/view plans are separate).
+The Practical 3 overview section 8 and requirements sections 3–4 contain 27 stories and 65 Gherkin
+scenarios, with all six old story inconsistencies resolved. Decisions and remaining
+implementation-specific validation questions are in requirements section 4.7.
+These are agreed specifications, not evidence of implementation or passing app tests.
+The human-approved MVP ends at the shopping list; external-cart writes remain
+Post-MVP. On 2026-10-15 the human removed store selection and address confirmation
+from MVP, retaining the original drafts as Post-MVP. The journey now has five steps;
+28 drafts are classified as 20 In Scope and 8 Out of Scope. US-2.1/US-2.2 and their
+four scenarios are removed from the MVP specification; other story IDs are preserved.
+Practical 3 overview and specification now live in `docs/requirements-and-scenarios/`;
+the five prompts remain in root `prompts/` as explicitly requested. Root README links
+to the folder; `docs/requirements.md` remains an assignment-path entry to the specification.
+Coursework documentation only; the technical Task Queue stays unchanged.
 
 Not in focus this week (don't start early): menu generation via LLM,
 integrating the real MCP catalog into domain code, results UI and cart. That's Weeks
@@ -108,15 +120,26 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 
 ## Known Blockers
 
+### [BLOCKER] Catalog context after removing store selection from MVP
+- Discovered: 2026-10-15, human-approved Practical 3 scope update.
+- Store selection and address confirmation are Post-MVP; catalog matching still
+  uses branch context in the existing port/API design. A technical decision is
+  needed on how that context is obtained without a user selecting a store.
+- No default branch, global price/availability guarantee, API or data-model change
+  is introduced by the coursework update. Resolve before implementing live matching.
+- Who decides: Product and the Catalog/Platform owners.
+
 ### [BLOCKER] Repository verification baseline is incomplete
 - Discovered: 2026-09-23, task prisma-schema-draft
-- Symptom: the adapter contract command has no test files. Full `npm run verify`
-  currently stops earlier at the local ESLint installation issue below.
+- Symptom: the adapter contract command has no test files; full `npm run verify`
+  stops at that command. The earlier local ESLint issue is resolved on this machine.
 - Already checked (2026-09-27): frontend tests now exist and pass; backend unit tests,
   both workspace typechecks, and frontend production build pass. The adapter
   contract command independently reports “No test files found”.
-- Proposed fallback: restore the existing lint tooling locally and add real adapter
-  contract tests as a Platform/QA task. Do not treat an empty suite as success.
+- Latest check (2026-10-10): lint, both typechecks, 336 frontend tests and 34 backend
+  tests pass after Prisma Client generation. Contract tests still report no files.
+- Proposed fallback: add real adapter contract tests as a Platform/QA task.
+  Do not treat an empty suite as success.
 - Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
 ### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
@@ -153,12 +176,14 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here
 using the format below.
 
-### [BLOCKER] ESLint executable is absent from the local installation
+### [RESOLVED locally] ESLint executable is absent from the local installation
 - Discovered: 2026-09-22, task ui-design-brief
 - Symptom: `npm run verify` stops during lint with `sh: eslint: command not found` in both workspaces.
 - Already checked (2026-09-27): root `package.json` declares ESLint and `.eslintrc.cjs` exists; the installed executable is missing. This is an installation issue, not an undeclared dependency.
 - Update 2026-10-26: root cause was a stale `package-lock.json` without `eslint`; a plain `npm install` refreshed it and `npm run lint` now passes in both workspaces. Only `test:contract` (empty suite) still stops `npm run verify`.
 - Proposed fallback: Platform/QA restores the declared development dependencies and reruns `npm run verify`; no tooling or dependencies were changed in the frontend audit.
+- Resolution verified (2026-10-10): both workspace lint commands pass on this
+  machine. The scope-documentation task did not install or upgrade dependencies.
 - Who decides: Platform/QA owner and repository owner.
 
 ### [BLOCKER] Dependency audit findings after clean install
@@ -189,7 +214,7 @@ Blocker entry format:
   `docs/technical-contracts.md`, root `CLAUDE.md`, prompts `4.1`–`4.4`, `backend/.env.example`,
   `npm run setup`, `scripts/dev.mjs` (root `npm run dev` now starts both servers) and the
   README quick start. `GET /api/health` now returns `{status, provider, db}` per the contract.
-  Newly found gaps (G-1…G-12, e.g. `milk`/`lactose` mismatch, missing plan-level schema fields,
+  Aligned with the practice 3 MVP boundary (cart write and store selection are Post-MVP). Newly found gaps (G-1…G-14, e.g. `milk`/`lactose` mismatch, missing plan-level schema fields,
   no error codes for plan-not-found/CartConflict) are listed in the digest, section 6.2; none
   were changed in code or public contracts.
 - Verified by: `npm run setup`, `npm run lint`, `npm run typecheck`, backend 37/37 and
@@ -197,7 +222,21 @@ Blocker entry format:
 - Files affected: `docs/requirements-digest.md`, `docs/adr/**`, `docs/technical-contracts.md`,
   `CLAUDE.md`, `prompts/4.*`, `README.md`, `package.json`, `package-lock.json`, `scripts/dev.mjs`,
   `backend/.env.example`, `backend/src/app.ts`, `backend/src/http/routes/health.ts` (+ test).
-- Next step: team review of gaps G-1…G-12; `docker-skeleton`; adapter contract tests.
+- Next step: team review of gaps G-1…G-14; `docker-skeleton`; adapter contract tests.
+
+### [PREPARED] practical3-scope — shopping-list MVP
+- Date: 2026-10-10.
+- Human-approved boundary: MVP ends at the shopping list; external-cart writes
+  are Post-MVP. Their future Safe-Write design is retained, not implemented here.
+- Classified all 28 existing drafts: 22 In Scope, 6 Out of Scope. Mandatory
+  nutrition sources, composition warnings, automatic replacements and leftovers
+  were promoted from draft improvements to align with existing business rules.
+- Minimum story boundaries and reasons are in `docs/requirements.md`; final
+  decomposition and acceptance criteria remain the next course steps. Team review
+  of the classification is pending. No API, formula, infrastructure or queue changes.
+- Validation: all 28 draft IDs classified once, document links and whitespace
+  checked; application lint/typechecks and 370 tests pass. Full verify retains the
+  already documented missing adapter-contract-suite blocker.
 
 ### [DONE] account-avatar — approved account persistence
 - Date: 2026-10-05.

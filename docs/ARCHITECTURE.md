@@ -5,6 +5,15 @@ agents. Any code that changes the module boundaries or dependency direction
 described here requires a short ADR and review, not a silent refactor (see
 `AGENTS.md`, 1.2).
 
+**Current MVP scope (human decision, 2026-10-10):** the user journey ends with
+the shopping list; external-cart writes are Post-MVP. Store selection and
+address confirmation are also Post-MVP (human decision, 2026-10-15).
+Catalog context without a user-selected branch needs a separate technical decision;
+existing port/API contracts and data models are retained pending that decision. See [requirements](requirements-and-scenarios/requirements.md).
+The cart-write flow, confirmation endpoint and post-write checks below describe
+the retained Post-MVP design. Catalog reads, package/price calculations and
+allergen checks remain in MVP; Safe-Write still applies to any future cart write.
+
 ## 1. Principle: three isolated layers
 
 ```mermaid
@@ -238,7 +247,7 @@ data source.
 - A new catalog provider (a different retail chain) in the future is added as
   just another adapter, with no changes to `MealPlanner`/`BasketService`/UI.
 
-## 3. Full Data Flow: from user parameters to Safe-Write cart
+## 3. Target Data Flow: from user parameters to Safe-Write cart (includes Post-MVP)
 
 ```mermaid
 sequenceDiagram
@@ -256,7 +265,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant AUDIT as AuditService
 
-    User->>UI: enters profile, appliances, budget, goal, store
+    User->>UI: enters profile, appliances, budget, goal
     UI->>API: PUT /api/preferences
     API->>PROF: validate + save
     PROF->>DB: upsert UserPreferences
@@ -424,7 +433,7 @@ backend/src/
   domain/
     ports/StoreCatalogPort.ts        — catalog adapter interface (section 2)
     profile/ProfileService.ts        — settings CRUD, appliances, allergens, budget
-    location/LocationService.ts      — store selection, geocoding via the port
+    location/LocationService.ts      — Post-MVP: store selection, geocoding via the port
     planning/MealPlanner.ts          — LLM call orchestration and repair cycle
     planning/ConstraintValidator.ts  — deterministic draft and post-catalog checks
     catalog/CatalogMatcher.ts        — matching ingredients to products
