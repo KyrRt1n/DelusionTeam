@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { routes } from "./app/routes.js";
+import { planRoutes, routes } from "./app/routes.js";
 import AppLayout from "./components/layout/AppLayout.js";
 import ScrollToTop from "./components/layout/ScrollToTop.js";
 import { MealPlanProvider } from "./features/mealPlan/MealPlanProvider.js";
@@ -13,7 +13,10 @@ import SystemStatesPage from "./pages/SystemStatesPage.js";
 import CartReviewPage from "./pages/plan/CartReviewPage.js";
 import ConditionsPage from "./pages/plan/ConditionsPage.js";
 import DishDetailsPage from "./pages/plan/DishDetailsPage.js";
+import PlanDishPage from "./pages/plan/PlanDishPage.js";
 import PlanningPage from "./pages/plan/PlanningPage.js";
+import PlanResultPage from "./pages/plan/PlanResultPage.js";
+import ShoppingListPage from "./pages/plan/ShoppingListPage.js";
 import ProductReplacementPage from "./pages/plan/ProductReplacementPage.js";
 import RestrictionsPage from "./pages/plan/RestrictionsPage.js";
 import ResultsPage from "./pages/plan/ResultsPage.js";
@@ -34,6 +37,9 @@ export default function App() {
           <Route path={routes.restrictions} element={<RestrictionsPage />} />
           <Route path={routes.review} element={<ReviewPage />} />
           <Route path={routes.planning} element={<PlanningPage />} />
+          <Route path={planRoutes.resultPattern} element={<PlanResultPage />} />
+          <Route path={planRoutes.dishPattern} element={<PlanDishPage />} />
+          <Route path={planRoutes.shoppingListPattern} element={<ShoppingListPage />} />
           <Route path={routes.results} element={<ResultsPage />} />
           <Route path={routes.dish} element={<DishDetailsPage />} />
           <Route path={routes.secondDish} element={<SecondDishPage />} />
