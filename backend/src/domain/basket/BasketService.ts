@@ -1,6 +1,153 @@
-// BasketService — Safe-Write flow: confirmation screen required before addItemsToCart.
-// TODO [repo-init]: stub only. Business logic to be implemented in Week 3.
+// BasketService — shopping list, budget summary, leftovers and one cheapening attempt.
+// All money math lives here (never in the LLM or the UI). Writing to a real cart is Post-MVP and
+// would require the user-confirmed Safe-Write flow, so nothing here talks to a cart.
+
+import {
+  baseUnitOf,
+  calculateLeftover,
+  calculatePackagesNeeded,
+  IncompatibleUnitsError,
+  normalizeToBaseUnit,
+  type BaseUnit,
+} from "../catalog/packages.js";
+import { toPlannedProduct } from "../catalog/CatalogMatcher.js";
+import type { StoreCatalogPort } from "../ports/StoreCatalogPort.js";
+import type { MatchedLine, PlannedDish, PlannedIngredient, PlannedProduct } from "../planning/types.js";
+
+export interface ShoppingItem {
+  providerProductId: string;
+  name: string;
+  packageSize: number;
+  packageUnit: PlannedProduct["packageUnit"];
+  /** whole packages for ALL ingredients that share this product */
+  quantity: number;
+  /** price of one package */
+  price: number;
+  lineTotal: number;
+  baseUnit: BaseUnit;
+  requiredAmount: number;
+  purchasedAmount: number;
+  leftoverAmount: number;
+  ingredientIds: string[];
+  replacementOf: string | null;
+}
+
+export interface BasketSummary {
+  totalPrice: number;
+  budget: number;
+  isOverBudget: boolean;
+  overBudgetBy: number;
+}
+
+export interface ShoppingList {
+  items: ShoppingItem[];
+  missingIngredientIds: string[];
+  /** false when any ingredient has no product: the total is then NOT a full receipt */
+  isComplete: boolean;
+  summary: BasketSummary;
+}
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+const round3 = (value: number): number => Math.round(value * 1000) / 1000;
 
 export class BasketService {
-  // stub
+  constructor(private readonly catalog: StoreCatalogPort) {}
+
+  /** Pure: needs no catalog, so the HTTP layer can rebuild the list from a stored plan. */
+  static buildShoppingList(dishes: PlannedDish[], lines: MatchedLine[], budget: number): ShoppingList {
+    const ingredients = new Map<string, PlannedIngredient>(
+      dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient] as const)),
+    );
+    const grouped = new Map<string, { product: PlannedProduct; required: number; baseUnit: BaseUnit; ids: string[]; replacementOf: string | null }>();
+    const missingIngredientIds: string[] = [];
+
+    for (const line of lines) {
+      const ingredient = ingredients.get(line.ingredientId);
+      if (!ingredient) throw new Error(`Unknown ingredient in plan: ${line.ingredientId}`);
+      if (!line.product) {
+        missingIngredientIds.push(line.ingredientId);
+        continue;
+      }
+      const required = normalizeToBaseUnit(ingredient.amount, ingredient.unit);
+      const entry = grouped.get(line.product.providerProductId);
+      if (entry) {
+        entry.required = round3(entry.required + required);
+        entry.ids.push(line.ingredientId);
+        entry.replacementOf ??= line.replacementOf;
+      } else {
+        grouped.set(line.product.providerProductId, {
+          product: line.product,
+          required,
+          baseUnit: baseUnitOf(ingredient.unit),
+          ids: [line.ingredientId],
+          replacementOf: line.replacementOf,
+        });
+      }
+    }
+
+    const items = [...grouped.values()].map(({ product, required, baseUnit, ids, replacementOf }): ShoppingItem => {
+      const quantity = calculatePackagesNeeded(required, baseUnit, product.packageSize, product.packageUnit);
+      return {
+        providerProductId: product.providerProductId,
+        name: product.name,
+        packageSize: product.packageSize,
+        packageUnit: product.packageUnit,
+        quantity,
+        price: product.price,
+        lineTotal: round2(product.price * quantity),
+        baseUnit,
+        requiredAmount: required,
+        purchasedAmount: round3(quantity * normalizeToBaseUnit(product.packageSize, product.packageUnit)),
+        leftoverAmount: calculateLeftover(required, baseUnit, product.packageSize, product.packageUnit, quantity),
+        ingredientIds: ids,
+        replacementOf,
+      };
+    });
+
+    const totalPrice = round2(items.reduce((sum, item) => sum + item.lineTotal, 0));
+    const isOverBudget = totalPrice > budget; // equality is not an overrun (AC-US-6.2-01)
+    return {
+      items,
+      missingIngredientIds,
+      isComplete: missingIngredientIds.length === 0,
+      summary: { totalPrice, budget, isOverBudget, overBudgetBy: isOverBudget ? round2(totalPrice - budget) : 0 },
+    };
+  }
+
+  /**
+   * One cheapening attempt (AC-US-6.2-02/03): swap the most expensive product for the best cheaper
+   * in-stock same-category replacement. No second attempt; the result may still be over budget.
+   */
+  async cheapenOnce(branchId: string, dishes: PlannedDish[], lines: MatchedLine[], budget: number): Promise<MatchedLine[]> {
+    const current = BasketService.buildShoppingList(dishes, lines, budget);
+    if (!current.summary.isOverBudget) return lines;
+    const target = [...current.items].sort((left, right) => right.lineTotal - left.lineTotal)[0];
+    if (!target) return lines;
+
+    const ingredients = new Map(dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient] as const)));
+    let best = lines;
+    let bestTotal = current.summary.totalPrice;
+
+    for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId)) {
+      if (!candidate.inStock) continue;
+      const product = toPlannedProduct(candidate);
+      try {
+        const trial = lines.map((line): MatchedLine => {
+          if (line.product?.providerProductId !== target.providerProductId) return line;
+          const ingredient = ingredients.get(line.ingredientId);
+          if (!ingredient) throw new Error(`Unknown ingredient in plan: ${line.ingredientId}`);
+          const quantity = calculatePackagesNeeded(ingredient.amount, ingredient.unit, product.packageSize, product.packageUnit);
+          return { ...line, product, quantity, replacementOf: target.providerProductId };
+        });
+        const total = BasketService.buildShoppingList(dishes, trial, budget).summary.totalPrice;
+        if (total < bestTotal) {
+          best = trial;
+          bestTotal = total;
+        }
+      } catch (error) {
+        if (!(error instanceof IncompatibleUnitsError)) throw error;
+      }
+    }
+    return best;
+  }
 }
