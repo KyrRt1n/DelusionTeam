@@ -4,14 +4,18 @@ import BudgetMeter from "./BudgetMeter.js";
 
 /** Totals computed by the backend (whole packages); the UI only displays them. */
 export default function PlanSummary({ summary, isComplete }: { summary: PlanSummaryData; isComplete: boolean }) {
-  const remaining = Math.abs(summary.budget - summary.totalPrice);
+  // "Залишок" is only meaningful for a complete list; the overrun comes from the backend as-is.
+  const showRemaining = summary.isOverBudget || isComplete;
+  const difference = summary.isOverBudget ? summary.overBudgetBy : summary.budget - summary.totalPrice;
   return (
     <>
       <BudgetMeter budget={summary.budget} total={summary.totalPrice} />
       <dl className="price-summary">
         <div><dt>{isComplete ? "Товари" : "Знайдені товари"}</dt><dd>{formatMoney(summary.totalPrice)}</dd></div>
         <div><dt>Бюджет</dt><dd>{formatMoney(summary.budget)}</dd></div>
-        <div className="price-summary-total"><dt>{summary.isOverBudget ? "Перевищення" : "Залишок"}</dt><dd>{formatMoney(remaining)}</dd></div>
+        {showRemaining && (
+          <div className="price-summary-total"><dt>{summary.isOverBudget ? "Перевищення" : "Залишок"}</dt><dd>{formatMoney(difference)}</dd></div>
+        )}
       </dl>
       {summary.isOverBudget && (
         <div className="allergen-warning" role="status">

@@ -365,6 +365,12 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
   `over_budget` status is returned; no second attempt.
 - Statuses produced: `ready`, `over_budget`. `inStock` is always `true` (out-of-stock products are never matched).
 - Branch ids of the mock catalog: `vasylkivska`, `antonovycha`.
+- Deliberate simplifications of the business rules in this version: the planner ignores calories and
+  macros (COOKBOOK_CONSTRAINTS §1.7: no `goal` corridor, no `manualOverride`); when every dish exceeds the
+  time limit it returns `422 NO_MATCHING_DISHES` instead of the repair attempt of §2.4; replacement
+  products are checked against the user's exclusions but carry no allergen data.
+- Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
+  message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
 
 ## 6. Reference one-shot JSON example of a successful server response
 

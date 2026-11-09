@@ -11,6 +11,9 @@ describe("mealPlanClient", () => {
     expect(isMealPlanResult({ ...samplePlan, summary: { ...samplePlan.summary, totalPrice: "178" } })).toBe(false);
     expect(isMealPlanResult({ ...samplePlan, shoppingList: { items: [{}], missingIngredientIds: [], isComplete: true } })).toBe(false);
     expect(isMealPlanResult(null)).toBe(false);
+    const item = samplePlan.shoppingList.items[0]!;
+    expect(isMealPlanResult({ ...samplePlan, shoppingList: { ...samplePlan.shoppingList, items: [{ ...item, packageUnit: "stone" }] } })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, mealSlot: "brunch" }] })).toBe(false);
   });
 
   it("creates a plan with a credentialed POST that carries only the branch id", async () => {

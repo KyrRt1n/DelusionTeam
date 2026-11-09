@@ -99,6 +99,13 @@ describe("BasketService.cheapenOnce", () => {
     expect(BasketService.buildShoppingList([chickenDish], cheaper, 90).summary.totalPrice).toBe(89);
   });
 
+  it("never swaps in a replacement that matches the user's exclusions", async () => {
+    const lines = await matcher.match("vasylkivska", [chickenDish]);
+    const after = await basket.cheapenOnce("vasylkivska", [chickenDish], lines, 90, ["  СТЕГН"]);
+    expect(after).toBe(lines);
+    expect(after[0]?.product?.providerProductId).toBe("mock-chicken-fillet-500");
+  });
+
   it("leaves the plan unchanged when it fits the budget", async () => {
     const lines = await matcher.match("vasylkivska", [chickenDish]);
     expect(await basket.cheapenOnce("vasylkivska", [chickenDish], lines, 500)).toBe(lines);
@@ -119,6 +126,22 @@ describe("CatalogMatcher", () => {
     const dish: PlannedDish = { ...dishOf(400), ingredients: [{ ingredientId: "c", canonicalName: "куряче філе", amount: 400, unit: "g", optional: false }] };
     const [matched] = await matcher.match("vasylkivska", [dish]);
     expect(matched).toMatchObject({ quantity: 1, product: { providerProductId: "mock-chicken-fillet-500", price: 99.9 } });
+  });
+
+  it("skips a product with an unusable package size instead of failing the whole plan", async () => {
+    const broken = new CatalogMatcher(
+      new MockCatalogAdapter(
+        [
+          { providerProductId: "bad", name: "Брак", category: "x", matches: ["куряче філе"], packageSize: 0, packageUnit: "g", price: 1, inStock: true },
+          { providerProductId: "ok", name: "Добрий", category: "x", matches: ["куряче філе"], packageSize: 500, packageUnit: "g", price: 50, inStock: true },
+        ],
+        undefined,
+        () => new Date(checkedAt),
+      ),
+    );
+    const dish: PlannedDish = { ...dishOf(400), ingredients: [{ ingredientId: "c", canonicalName: "куряче філе", amount: 400, unit: "g", optional: false }] };
+    const [matched] = await broken.match("vasylkivska", [dish]);
+    expect(matched?.product?.providerProductId).toBe("ok");
   });
 
   it("returns a null product when the item is not sold at the branch", async () => {

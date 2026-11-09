@@ -67,6 +67,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const isString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const UNITS: readonly string[] = ["g", "kg", "ml", "l", "pcs"];
+const BASE_UNITS: readonly string[] = ["g", "ml", "pcs"];
+const SLOTS: readonly string[] = ["breakfast", "lunch", "dinner", "snack"];
+const isOneOf = (options: readonly string[]) => (value: unknown): value is string => typeof value === "string" && options.includes(value);
 const isArrayOf = <T>(value: unknown, guard: (item: unknown) => item is T): value is T[] =>
   Array.isArray(value) && value.every(guard);
 
@@ -74,18 +78,18 @@ function isShoppingItem(value: unknown): value is ShoppingItem {
   return isRecord(value)
     && isString(value["providerProductId"]) && isString(value["name"])
     && ["packageSize", "quantity", "price", "lineTotal", "requiredAmount", "purchasedAmount", "leftoverAmount"].every((key) => isNumber(value[key]))
-    && isString(value["packageUnit"]) && isString(value["baseUnit"])
+    && isOneOf(UNITS)(value["packageUnit"]) && isOneOf(BASE_UNITS)(value["baseUnit"])
     && isArrayOf(value["ingredientIds"], isString)
     && (value["replacementOf"] === null || isString(value["replacementOf"]));
 }
 
 function isDish(value: unknown): value is PlanDish {
   return isRecord(value)
-    && isString(value["dishId"]) && isString(value["title"]) && isString(value["mealSlot"]) && isNumber(value["minutes"])
+    && isString(value["dishId"]) && isString(value["title"]) && isOneOf(SLOTS)(value["mealSlot"]) && isNumber(value["minutes"])
     && isArrayOf(value["requiredAppliances"], isString) && isArrayOf(value["containsAllergens"], isString)
     && isArrayOf(value["ingredients"], (item): item is PlanIngredient =>
       isRecord(item) && isString(item["ingredientId"]) && isString(item["canonicalName"]) && isNumber(item["amount"])
-      && isString(item["unit"]) && typeof item["optional"] === "boolean")
+      && isOneOf(UNITS)(item["unit"]) && typeof item["optional"] === "boolean")
     && isArrayOf(value["steps"], (item): item is { order: number; instruction: string } =>
       isRecord(item) && isNumber(item["order"]) && isString(item["instruction"]));
 }

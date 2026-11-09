@@ -7,10 +7,13 @@ import {
   calculateLeftover,
   calculatePackagesNeeded,
   IncompatibleUnitsError,
+  InvalidProductDataError,
   normalizeToBaseUnit,
+  round3,
   type BaseUnit,
 } from "../catalog/packages.js";
 import { toPlannedProduct } from "../catalog/CatalogMatcher.js";
+import { matchesExclusion, normalizeExclusions } from "../planning/exclusions.js";
 import type { StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { MatchedLine, PlannedDish, PlannedIngredient, PlannedProduct } from "../planning/types.js";
 
@@ -48,7 +51,6 @@ export interface ShoppingList {
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
-const round3 = (value: number): number => Math.round(value * 1000) / 1000;
 
 export class BasketService {
   constructor(private readonly catalog: StoreCatalogPort) {}
@@ -116,9 +118,17 @@ export class BasketService {
 
   /**
    * One cheapening attempt (AC-US-6.2-02/03): swap the most expensive product for the best cheaper
-   * in-stock same-category replacement. No second attempt; the result may still be over budget.
+   * in-stock same-category replacement that does not match the user's exclusions. Catalog errors
+   * propagate to the caller. No second attempt; the result may still be over budget.
+   * (Replacement products carry no allergen data in the mock catalog.)
    */
-  async cheapenOnce(branchId: string, dishes: PlannedDish[], lines: MatchedLine[], budget: number): Promise<MatchedLine[]> {
+  async cheapenOnce(
+    branchId: string,
+    dishes: PlannedDish[],
+    lines: MatchedLine[],
+    budget: number,
+    exclusions: readonly string[] = [],
+  ): Promise<MatchedLine[]> {
     const current = BasketService.buildShoppingList(dishes, lines, budget);
     if (!current.summary.isOverBudget) return lines;
     const target = [...current.items].sort((left, right) => right.lineTotal - left.lineTotal)[0];
@@ -128,8 +138,9 @@ export class BasketService {
     let best = lines;
     let bestTotal = current.summary.totalPrice;
 
+    const excluded = normalizeExclusions(exclusions);
     for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId)) {
-      if (!candidate.inStock) continue;
+      if (!candidate.inStock || matchesExclusion(candidate.name, excluded)) continue;
       const product = toPlannedProduct(candidate);
       try {
         const trial = lines.map((line): MatchedLine => {
@@ -145,7 +156,7 @@ export class BasketService {
           bestTotal = total;
         }
       } catch (error) {
-        if (!(error instanceof IncompatibleUnitsError)) throw error;
+        if (!(error instanceof IncompatibleUnitsError || error instanceof InvalidProductDataError)) throw error;
       }
     }
     return best;

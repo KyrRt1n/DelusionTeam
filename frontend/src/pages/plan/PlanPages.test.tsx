@@ -44,6 +44,15 @@ describe("real plan pages", () => {
     expect(plain).toContain("Знайдені товари");
   });
 
+  it("keeps kopecks of the budget and hides the remainder for an incomplete list that fits the budget", () => {
+    const plan = { ...samplePlan, status: "ready" as const, summary: { totalPrice: 100, budget: 150.75, isOverBudget: false, overBudgetBy: 0 } };
+    const plain = text(render(planRoutes.shoppingList(planId), plan));
+    expect(plain).toContain("Знайдені товари");
+    expect(plain).toContain("150,75 грн");
+    expect(plain).not.toContain("Залишок");
+    expect(text(render(planRoutes.result(planId), plan))).toContain("150,75 грн");
+  });
+
   it("shows ingredients with matched products, steps and allergens on the dish page", () => {
     const plain = text(render(planRoutes.dish(planId, dishId)));
     expect(plain).toContain("куряче філе");

@@ -16,7 +16,11 @@ export default function ShoppingListPage() {
   if (message || !query.data || !planId) return message;
 
   const plan = query.data;
-  const names = new Map(plan.dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient.canonicalName] as const)));
+  const names = new Map(
+    plan.dishes.flatMap((dish) =>
+      dish.ingredients.map((ingredient) => [ingredient.ingredientId, `${ingredient.canonicalName}${ingredient.optional ? " (за бажанням)" : ""}`] as const),
+    ),
+  );
   const { items, missingIngredientIds, isComplete } = plan.shoppingList;
 
   return (

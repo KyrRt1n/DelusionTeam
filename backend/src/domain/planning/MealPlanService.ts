@@ -24,13 +24,14 @@ export class MealPlanService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async create(profile: UserProfile, branchId: string): Promise<StoredMealPlan> {
+  /** Builds a plan without storing it, so the caller can validate its response before save(). */
+  async draft(profile: UserProfile, branchId: string): Promise<StoredMealPlan> {
     const dishes = this.planner.plan(profile);
     const matched = await this.matcher.match(branchId, dishes);
-    const lines = await this.basket.cheapenOnce(branchId, dishes, matched, profile.budgetPerDay);
+    const lines = await this.basket.cheapenOnce(branchId, dishes, matched, profile.budgetPerDay, profile.exclusions);
     const { summary } = BasketService.buildShoppingList(dishes, lines, profile.budgetPerDay);
 
-    const plan: StoredMealPlan = {
+    return {
       id: this.newId(),
       userId: profile.userId,
       status: summary.isOverBudget ? "over_budget" : "ready",
@@ -42,8 +43,10 @@ export class MealPlanService {
       dishes,
       lines,
     };
-    await this.repository.save(plan);
-    return plan;
+  }
+
+  save(plan: StoredMealPlan): Promise<void> {
+    return this.repository.save(plan);
   }
 
   get(userId: string, id: string): Promise<StoredMealPlan | null> {

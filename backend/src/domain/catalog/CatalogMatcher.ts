@@ -8,6 +8,7 @@ import {
   calculateLeftover,
   calculatePackagesNeeded,
   IncompatibleUnitsError,
+  InvalidProductDataError,
   normalizeToBaseUnit,
 } from "./packages.js";
 
@@ -43,7 +44,7 @@ function rank(ingredient: PlannedIngredient, matches: ProductMatch[]): Candidate
       });
     } catch (error) {
       // Product data with an incompatible unit is skipped, never silently converted.
-      if (!(error instanceof IncompatibleUnitsError)) throw error;
+      if (!(error instanceof IncompatibleUnitsError || error instanceof InvalidProductDataError)) throw error;
     }
   }
   return candidates.sort(

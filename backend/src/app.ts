@@ -59,8 +59,9 @@ export function buildApp() {
     users: new PrismaOAuthUserStore(prisma),
     resolveUserId: async (request) => resolveSessionUserId(request, auth),
   });
+  const profiles = new ProfileService(new PrismaProfileRepository(prisma));
   void app.register(preferencesRoutes, {
-    service: new ProfileService(new PrismaProfileRepository(prisma)),
+    service: profiles,
     resolveUserId: async (request) => resolveSessionUserId(request, auth),
   });
   void app.register(branchesRoutes);
@@ -72,7 +73,7 @@ export function buildApp() {
       new CatalogMatcher(catalog),
       new BasketService(catalog),
     ),
-    profiles: new ProfileService(new PrismaProfileRepository(prisma)),
+    profiles,
     catalog,
     resolveUserId: async (request) => resolveSessionUserId(request, auth),
   });

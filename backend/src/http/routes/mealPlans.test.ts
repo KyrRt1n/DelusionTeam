@@ -174,3 +174,54 @@ describe("GET /api/meal-plans/:id", () => {
     }
   });
 });
+
+describe("failure handling", () => {
+  const build = (repository: MealPlanRepository, products?: ConstructorParameters<typeof MockCatalogAdapter>[0]) => {
+    const failing = Fastify({ logger: false });
+    const cat = new MockCatalogAdapter(products);
+    failing.register(mealPlansRoutes, {
+      service: new MealPlanService(repository, new MealPlanner(), new CatalogMatcher(cat), new BasketService(cat)),
+      profiles: new ProfileService(new MemoryProfiles(new Map([[firstUser, profile(firstUser)]]))),
+      catalog: cat,
+      resolveUserId: async (request) => readSession(request, secret),
+    });
+    return failing;
+  };
+  const request = (target: ReturnType<typeof build>, payload: string | object, contentType = "application/json") =>
+    target.inject({ method: "POST", url: "/api/meal-plans", headers: { ...cookie(firstUser), "content-type": contentType }, payload: payload as string });
+
+  it("answers a storage failure in the single error format without leaking internals", async () => {
+    const target = build({
+      async save() { throw new Error("connection to db.internal:5432 refused"); },
+      async findById() { return null; },
+    });
+    const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: { code: "INTERNAL_ERROR", message: "Unexpected server error" } });
+    expect(response.body).not.toContain("db.internal");
+    await target.close();
+  });
+
+  it("maps malformed JSON and an unsupported content type to the error format", async () => {
+    const target = build(new MemoryPlans());
+    const broken = await request(target, "{not json");
+    expect(broken.statusCode).toBe(400);
+    expect(broken.json().error.code).toBe("VALIDATION_FAILED");
+    const wrongType = await request(target, "<branchId>1</branchId>", "application/xml");
+    expect(wrongType.statusCode).toBe(415);
+    expect(wrongType.json().error.code).toBe("VALIDATION_FAILED");
+    await target.close();
+  });
+
+  it("does not store a plan whose response cannot be built", async () => {
+    const repository = new MemoryPlans();
+    const target = build(repository, [
+      { providerProductId: "x", name: "", category: "x", matches: ["куряче філе"], packageSize: 500, packageUnit: "g", price: 10, inStock: true },
+    ]);
+    const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
+    expect(response.statusCode).toBe(500);
+    expect(response.json().error.code).toBe("INTERNAL_ERROR");
+    expect(repository.plans.size).toBe(0);
+    await target.close();
+  });
+});

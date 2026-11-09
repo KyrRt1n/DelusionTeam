@@ -3,6 +3,7 @@ import {
   calculateLeftover,
   calculatePackagesNeeded,
   IncompatibleUnitsError,
+  InvalidProductDataError,
   normalizeToBaseUnit,
 } from "./packages.js";
 
@@ -29,7 +30,8 @@ describe("packages", () => {
 
   it("rejects non-positive amounts and package sizes", () => {
     expect(() => calculatePackagesNeeded(0, "g", 500, "g")).toThrow("Invalid required amount");
-    expect(() => calculatePackagesNeeded(10, "g", 0, "g")).toThrow("Invalid package size");
+    expect(() => calculatePackagesNeeded(10, "g", 0, "g")).toThrow(InvalidProductDataError);
+    expect(() => calculatePackagesNeeded(10, "g", Number.NaN, "g")).toThrow("Invalid package size");
   });
 
   it("computes the leftover from several packages (AC-US-6.4-01)", () => {

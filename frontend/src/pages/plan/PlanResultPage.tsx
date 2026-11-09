@@ -5,6 +5,7 @@ import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
+import { formatMoney } from "../../features/mealPlan/demoData.js";
 import { formatAppliance, formatSlot } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
@@ -25,7 +26,7 @@ export default function PlanResultPage() {
         </div>
 
         <div className="summary-strip">
-          <span>{plan.servings} порції</span><span>{plan.dishes.length} {plan.dishes.length === 1 ? "страва" : "страви"}</span><span>{plan.summary.budget.toFixed(0)} грн</span>
+          <span>{plan.servings} порції</span><span>{plan.dishes.length} {plan.dishes.length === 1 ? "страва" : "страви"}</span><span>{formatMoney(plan.summary.budget)}</span>
         </div>
 
         <div className="meal-grid">
