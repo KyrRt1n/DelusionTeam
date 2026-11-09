@@ -14,6 +14,12 @@ import { z } from "zod";
 import { authRoutes, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
 import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
+import { BasketService } from "./domain/basket/BasketService.js";
+import { CatalogMatcher } from "./domain/catalog/CatalogMatcher.js";
+import { MealPlanner } from "./domain/planning/MealPlanner.js";
+import { MealPlanService } from "./domain/planning/MealPlanService.js";
+import { createCatalogPort } from "./infra/catalog/index.js";
+import { PrismaMealPlanRepository } from "./infra/db/PrismaMealPlanRepository.js";
 
 const AuthConfigSchema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1),
@@ -58,7 +64,18 @@ export function buildApp() {
     resolveUserId: async (request) => resolveSessionUserId(request, auth),
   });
   void app.register(branchesRoutes);
-  void app.register(mealPlansRoutes);
+  const catalog = createCatalogPort();
+  void app.register(mealPlansRoutes, {
+    service: new MealPlanService(
+      new PrismaMealPlanRepository(prisma),
+      new MealPlanner(),
+      new CatalogMatcher(catalog),
+      new BasketService(catalog),
+    ),
+    profiles: new ProfileService(new PrismaProfileRepository(prisma)),
+    catalog,
+    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+  });
 
   return app;
 }

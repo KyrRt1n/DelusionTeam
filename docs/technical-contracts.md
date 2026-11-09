@@ -109,8 +109,8 @@ erDiagram
 | `GET /api/preferences` | US-1.3, US-4.1 | — | `200 UserProfile` | `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND` | ✅ |
 | `PUT /api/preferences` | US-1.5, US-3.1a…US-3.5 | `UserProfile` без `userId`, `updatedAt` | `200 UserProfile` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
 | `GET /api/branches?query=` | Post-MVP (US 2.1–2.4) | query-рядок | `200 Branch[]` | `400 VALIDATION_FAILED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | ⏭ |
-| `POST /api/meal-plans` | US-4.3, US-5.1 | `{branchId}` | `202 MealPlanResult` (проміжний статус) 📝 | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | 🟡 |
-| `GET /api/meal-plans/:id` | US-5.1…US-5.7, US-6.1, US-6.2, US-6.4 | — | `200 MealPlanResult` | `401 AUTH_EXPIRED`, `404` (код не визначено, G-12) | 🟡 |
+| `POST /api/meal-plans` | US-4.3, US-5.1, US-6.1, US-6.2, US-6.4 | `{branchId}` (суворо) | `201 MealPlanResult` (спрощений, див. API_CONTRACTS §5.1; підбір синхронний, тому без проміжного `202`) | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `422 NO_MATCHING_DISHES`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | ✅ |
+| `GET /api/meal-plans/:id` | US-5.1…US-5.7, US-6.1, US-6.2, US-6.4 | — | `200 MealPlanResult` (спрощений) | `401 AUTH_EXPIRED`, `404 MEAL_PLAN_NOT_FOUND` (також для чужого плану й некоректного id) | ✅ |
 | `POST /api/meal-plans/:id/recalculate` | US-6.3 (ручна заміна, G-14) | `{ingredientId, action:"replace"}` | `200 MealPlanResult` | `400`, `404 PRODUCT_NOT_FOUND`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
 | `POST /api/meal-plans/:id/resize` | US-5.8 | `{direction:"smaller"\|"larger"}` | `200 MealPlanResult` | `400`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
 | `POST /api/meal-plans/:id/cart/confirm` | Post-MVP (запис у кошик) | `{confirmed:true}` | `200 CartResult` | `400 VALIDATION_FAILED` (якщо не `true`), `401`, `409` (зміна ціни/наявності, код не визначено, G-12), `424` | ⏭ |
@@ -156,6 +156,8 @@ erDiagram
 | `VALIDATION_FAILED` | 400 | запит не пройшов схему, неправильний `state` OAuth, `confirmed` не `true` |
 | `AUTH_EXPIRED` | 401 (403 — заборонений доступ) | немає сесії, сесія недійсна або термін минув |
 | `PROFILE_NOT_FOUND` | 404 | профіль ще не збережено |
+| `MEAL_PLAN_NOT_FOUND` | 404 | план не існує, належить іншому користувачу або `id` не є UUID |
+| `NO_MATCHING_DISHES` | 422 | жодна страва не відповідає збереженим техніці, часу, алергенам і виключенням |
 | `PRODUCT_NOT_FOUND` | 404 | товар або інгредієнт не знайдено |
 | `OVER_BUDGET_UNRESOLVABLE` | 409 | перевищення бюджету не вдалося усунути заміною |
 | `PROVIDER_UNAVAILABLE` | 424 (502/503 для входу) | каталог, MCP або GitHub недоступні |
