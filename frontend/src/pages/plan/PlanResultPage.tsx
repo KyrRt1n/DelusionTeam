@@ -31,11 +31,11 @@ export default function PlanResultPage() {
         <div className="meal-grid">
           {plan.dishes.map((dish) => (
             <article className="meal-card" key={dish.dishId}>
-              <span className="meal-badge meal-badge-neutral">{formatSlot(dish.mealSlot)}</span>
               <div className="meal-content">
+                <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span></div>
                 <h2>{dish.title}</h2>
                 <p>{dish.minutes} хв · {dish.requiredAppliances.map(formatAppliance).join(", ")} · {plan.servings} порції</p>
-                <p>{dish.ingredients.length} інгредієнтів{dish.containsAllergens.length > 0 ? " · містить алергени, перевірте список" : ""}</p>
+                <p>Інгредієнтів: {dish.ingredients.length}{dish.containsAllergens.length > 0 ? " · містить алергени, перевірте список" : ""}</p>
                 <ButtonLink variant="secondary" to={planRoutes.dish(planId, dish.dishId)}>Переглянути страву <AppIcon name="arrow-right" size={17} /></ButtonLink>
               </div>
             </article>
