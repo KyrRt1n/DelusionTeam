@@ -1,7 +1,8 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { OAuthUserStore } from "../../infra/db/PrismaOAuthUserStore.js";
-import { authRoutes, type AuthOptions } from "./auth.js";
+import { createSession, SESSION_COOKIE } from "../../infra/auth/session.js";
+import { authRoutes, resolveExistingUserId, type AuthOptions } from "./auth.js";
 
 const user = { id: "3f2a1b0c-9d8e-4a7b-8c6d-5e4f3a2b1c0d", displayName: "Artem" };
 const getIdentity = vi.fn().mockResolvedValue({ id: "12345", displayName: "Artem" });
@@ -69,6 +70,15 @@ describe("GitHub sign-in", () => {
     const logout = await app.inject({ method: "POST", url: "/api/auth/logout", headers: { cookie: sessionCookie } });
     expect(logout.statusCode).toBe(204);
     expect(logout.headers["set-cookie"]).toContain("Max-Age=0");
+  });
+
+  it("does not treat a signed cookie of a deleted user as a session", async () => {
+    // Only the cookie header is read; the cast avoids building a full Fastify request.
+    const request = { headers: { cookie: `${SESSION_COOKIE}=${createSession(user.id, auth.sessionSecret)}` } } as unknown as FastifyRequest;
+    expect(await resolveExistingUserId(request, auth)).toBe(user.id);
+    findById.mockResolvedValueOnce(null);
+    expect(await resolveExistingUserId(request, auth)).toBeNull();
+    expect(await resolveExistingUserId(request, null)).toBeNull();
   });
 
   it("keeps sessions for two GitHub users separate", async () => {

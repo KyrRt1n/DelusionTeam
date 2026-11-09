@@ -1,5 +1,6 @@
 // BasketService — shopping list, budget summary, leftovers and one cheapening attempt.
-// All money math lives here (never in the LLM or the UI). Writing to a real cart is Post-MVP and
+// All money math lives here, never in the LLM; the UI only derives the displayed remainder
+// (budget - total) from these numbers. Writing to a real cart is Post-MVP and
 // would require the user-confirmed Safe-Write flow, so nothing here talks to a cart.
 
 import {

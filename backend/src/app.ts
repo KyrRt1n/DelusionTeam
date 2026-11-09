@@ -11,7 +11,7 @@ import { ProfileService } from "./domain/profile/ProfileService.js";
 import { PrismaProfileRepository } from "./infra/db/PrismaProfileRepository.js";
 import { prisma } from "./infra/db/prisma.js";
 import { z } from "zod";
-import { authRoutes, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
+import { authRoutes, resolveExistingUserId, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
 import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
 import { BasketService } from "./domain/basket/BasketService.js";
@@ -62,7 +62,7 @@ export function buildApp() {
   const profiles = new ProfileService(new PrismaProfileRepository(prisma));
   void app.register(preferencesRoutes, {
     service: profiles,
-    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
   void app.register(branchesRoutes);
   const catalog = createCatalogPort();
@@ -75,7 +75,7 @@ export function buildApp() {
     ),
     profiles,
     catalog,
-    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
 
   return app;
