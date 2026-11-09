@@ -11,9 +11,15 @@ import { ProfileService } from "./domain/profile/ProfileService.js";
 import { PrismaProfileRepository } from "./infra/db/PrismaProfileRepository.js";
 import { prisma } from "./infra/db/prisma.js";
 import { z } from "zod";
-import { authRoutes, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
+import { authRoutes, resolveExistingUserId, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
 import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
+import { BasketService } from "./domain/basket/BasketService.js";
+import { CatalogMatcher } from "./domain/catalog/CatalogMatcher.js";
+import { MealPlanner } from "./domain/planning/MealPlanner.js";
+import { MealPlanService } from "./domain/planning/MealPlanService.js";
+import { createCatalogPort } from "./infra/catalog/index.js";
+import { PrismaMealPlanRepository } from "./infra/db/PrismaMealPlanRepository.js";
 
 const AuthConfigSchema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1),
@@ -53,12 +59,24 @@ export function buildApp() {
     users: new PrismaOAuthUserStore(prisma),
     resolveUserId: async (request) => resolveSessionUserId(request, auth),
   });
+  const profiles = new ProfileService(new PrismaProfileRepository(prisma));
   void app.register(preferencesRoutes, {
-    service: new ProfileService(new PrismaProfileRepository(prisma)),
-    resolveUserId: async (request) => resolveSessionUserId(request, auth),
+    service: profiles,
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
   void app.register(branchesRoutes);
-  void app.register(mealPlansRoutes);
+  const catalog = createCatalogPort();
+  void app.register(mealPlansRoutes, {
+    service: new MealPlanService(
+      new PrismaMealPlanRepository(prisma),
+      new MealPlanner(),
+      new CatalogMatcher(catalog),
+      new BasketService(catalog),
+    ),
+    profiles,
+    catalog,
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
+  });
 
   return app;
 }

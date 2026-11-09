@@ -17,3 +17,13 @@ export const routes = {
   profile: "/settings/profile",
   systemStates: "/demo/system-states",
 } as const;
+
+// Routes of the real (backend-backed) plan; the plan id in the URL lets a saved plan reopen after a restart.
+export const planRoutes = {
+  resultPattern: "/plan/result/:planId",
+  dishPattern: "/plan/result/:planId/dishes/:dishId",
+  shoppingListPattern: "/plan/result/:planId/shopping-list",
+  result: (planId: string) => `/plan/result/${encodeURIComponent(planId)}`,
+  dish: (planId: string, dishId: string) => `/plan/result/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}`,
+  shoppingList: (planId: string) => `/plan/result/${encodeURIComponent(planId)}/shopping-list`,
+} as const;

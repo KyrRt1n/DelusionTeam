@@ -14,9 +14,12 @@ list; store selection and writing to the real cart are Post-MVP (when built, the
 needs explicit user confirmation). Product information is not medical advice.
 MVP stories: docs/requirements-and-scenarios/requirements.md.
 
-Current state: **Walking Skeleton**. Working: GitHub sign-in, profile (preferences) and avatar
-API, `GET /api/health`, the React UI with demo data. Stubs: planner, catalog, basket, LLM,
-`/api/branches`, `/api/meal-plans*`. Do not implement stubs unless the current task says so.
+Current state: **first working scenario** (Practical 5): GitHub sign-in, profile (preferences) and
+avatar API, `GET /api/health`, and the end-to-end flow wizard → `POST /api/meal-plans` (deterministic
+planner, mock catalog, whole-package basket, one cheapening attempt) → PostgreSQL → result, dish and
+shopping-list pages (`GET /api/meal-plans/:id`). Still stubs: LLM, `SilpoMcpAdapter`, `/api/branches`,
+cart writes, `/api/meal-plans` list/recalculate/resize; the saved-plans, replacement and success
+pages are demo UI. Do not implement stubs unless the current task says so.
 
 ## Commands
 
@@ -34,9 +37,9 @@ Health check: `curl localhost:3000/api/health` → `{"status":"ok","provider":"m
 Environment variables live in the git-ignored `backend/.env` (template: `backend/.env.example`).
 Other approved commands are listed in AGENTS.md section 4; do not invent your own.
 
-Known blocker: `npm run test:contract` has no test files yet, so `npm run verify` ends with
-"No test files found" after lint, typecheck and tests pass. Report this as it is; an empty
-suite is not success.
+`npm run verify` is green: `test:contract` runs the `StoreCatalogPort` suite against
+`MockCatalogAdapter` (`backend/src/infra/catalog/__contract__`). `SilpoMcpAdapter` is not covered
+yet; an empty or missing suite is still not success.
 
 ## Folder map
 

@@ -52,7 +52,7 @@ export default function ConditionsPage() {
         <div className="flow-heading">
           <p className="eyebrow">Крок 2 із 4</p>
           <h1 id="conditions-title">Ваші умови на сьогодні</h1>
-          <p>Вкажіть практичні рамки — під них ми відфільтруємо демонстраційні варіанти.</p>
+          <p>Вкажіть практичні рамки — під них ми підберемо страви.</p>
         </div>
 
         <div className="form-grid">

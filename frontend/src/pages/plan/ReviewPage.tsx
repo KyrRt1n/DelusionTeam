@@ -28,7 +28,7 @@ export default function ReviewPage() {
         <div className="flow-heading">
           <p className="eyebrow">Крок 4 із 4</p>
           <h1 id="review-title">Перевірте налаштування</h1>
-          <p>Усе можна змінити до запуску демонстраційного підбору.</p>
+          <p>Усе можна змінити до запуску підбору.</p>
         </div>
 
         <div className="review-grid">
@@ -38,9 +38,9 @@ export default function ReviewPage() {
           <article className="review-card review-card-safe"><span>Ціль та обмеження</span><h2>{form.goal} · {form.priority}</h2><p>{form.peanutExcluded ? "Без арахісу" : "Арахіс не виключено"}{form.exclusions ? ` · Без: ${form.exclusions}` : ""}</p><button type="button" onClick={() => navigate(routes.restrictions)}>Змінити</button></article>
         </div>
 
-        <div className="info-callout">Cooksi покаже 2 демонстраційні варіанти, перевірить обрану техніку й обмеження та перерахує вартість цілих упаковок.</div>
+        <div className="info-callout">Cooksi збереже ці умови, підбере страви під вашу техніку й обмеження та порахує вартість цілих упаковок у каталозі магазину (поки що тестовий каталог). Для збереження плану потрібен вхід через GitHub.</div>
         {summary.errors.length > 0 && <div className="field-error" role="alert">Перед створенням плану виправте умови: {summary.errors.join(". ")}</div>}
-        <FlowActions backTo={routes.restrictions} nextTo={routes.planning} nextLabel={summary.errors.length ? "Виправити умови" : "Створити demo-план"} onNext={() => navigate(summary.errors.length ? routes.conditions : routes.planning, { state: summary.errors.length ? { validateConditions: true } : null })} />
+        <FlowActions backTo={routes.restrictions} nextTo={routes.planning} nextLabel={summary.errors.length ? "Виправити умови" : "Створити план"} onNext={() => navigate(summary.errors.length ? routes.conditions : routes.planning, { state: summary.errors.length ? { validateConditions: true } : null })} />
       </section>
     </main>
   );

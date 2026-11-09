@@ -1,26 +1,97 @@
-// MockCatalogAdapter — implementation of StoreCatalogPort over a local JSON catalog.
+// MockCatalogAdapter — implementation of StoreCatalogPort over a local in-code catalog.
 // Used for tests and demos when CATALOG_PROVIDER=mock.
-// TODO [repo-init]: stub only. Real mock data to be added in Week 2.
+// Writing to a cart is Post-MVP (needs a user-confirmed Safe-Write flow), so it stays unimplemented.
 
-import type { StoreCatalogPort } from "../../domain/ports/StoreCatalogPort.js";
+import type {
+  Branch,
+  CartItem,
+  CartResult,
+  IngredientQuery,
+  LocationQuery,
+  ProductDetails,
+  ProductMatch,
+  StoreCatalogPort,
+} from "../../domain/ports/StoreCatalogPort.js";
+import { ProductNotFoundError } from "./errors.js";
+import { MOCK_BRANCHES, MOCK_PRODUCTS, type MockProduct } from "./mockCatalogData.js";
 
 export class MockCatalogAdapter implements StoreCatalogPort {
-  listBranches(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+  constructor(
+    private readonly products: readonly MockProduct[] = MOCK_PRODUCTS,
+    private readonly branches: readonly Branch[] = MOCK_BRANCHES,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async listBranches(query: LocationQuery): Promise<Branch[]> {
+    const city = query.cityOrDistrict?.trim().toLocaleLowerCase("uk");
+    return this.branches.filter(
+      (branch) =>
+        (query.branchId === undefined || branch.branchId === query.branchId) &&
+        (!city || branch.cityOrDistrict.toLocaleLowerCase("uk").includes(city)),
+    );
   }
-  searchProducts(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+
+  async searchProducts(branchId: string, items: IngredientQuery[]): Promise<ProductMatch[]> {
+    this.assertBranch(branchId);
+    return items.flatMap((item) =>
+      this.products
+        .filter((product) => product.matches.includes(item.canonicalName) && this.isSold(product, branchId))
+        .map((product) => this.toMatch(product, item.ingredientId)),
+    );
   }
-  getProductDetails(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+
+  async getProductDetails(branchId: string, providerProductId: string): Promise<ProductDetails> {
+    this.assertBranch(branchId);
+    const product = this.products.find((candidate) => candidate.providerProductId === providerProductId);
+    if (!product || !this.isSold(product, branchId)) throw new ProductNotFoundError(providerProductId);
+    return { ...this.toMatch(product, ""), nutritionPer100g: null, composition: null };
   }
-  findReplacements(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+
+  /** Cheaper-first, in-stock products of the same category. `ingredientId` is "" — the caller owns it. */
+  async findReplacements(branchId: string, providerProductId: string): Promise<ProductMatch[]> {
+    this.assertBranch(branchId);
+    const original = this.products.find((candidate) => candidate.providerProductId === providerProductId);
+    if (!original) throw new ProductNotFoundError(providerProductId);
+    return this.products
+      .filter(
+        (product) =>
+          product.category === original.category &&
+          product.providerProductId !== providerProductId &&
+          product.inStock &&
+          this.isSold(product, branchId),
+      )
+      .sort((left, right) => left.price - right.price)
+      .map((product) => this.toMatch(product, ""));
   }
-  addItemsToCart(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+
+  addItemsToCart(_branchId: string, _cartId: string | null, _items: CartItem[], _requiresConfirmation: true): Promise<CartResult> {
+    return Promise.reject(new Error("MockCatalogAdapter: cart writes are Post-MVP"));
   }
-  getCart(): Promise<never> {
-    throw new Error("MockCatalogAdapter: not implemented yet");
+
+  getCart(_branchId: string, _cartId: string): Promise<CartResult> {
+    return Promise.reject(new Error("MockCatalogAdapter: carts are Post-MVP"));
+  }
+
+  private assertBranch(branchId: string): void {
+    if (!this.branches.some((branch) => branch.branchId === branchId)) {
+      throw new Error(`Unknown branch: ${branchId}`);
+    }
+  }
+
+  private isSold(product: MockProduct, branchId: string): boolean {
+    return !(product.unavailableAtBranches ?? []).includes(branchId);
+  }
+
+  private toMatch(product: MockProduct, ingredientId: string): ProductMatch {
+    return {
+      ingredientId,
+      providerProductId: product.providerProductId,
+      name: product.name,
+      packageSize: product.packageSize,
+      packageUnit: product.packageUnit,
+      price: product.price,
+      inStock: product.inStock,
+      checkedAt: this.now().toISOString(),
+    };
   }
 }

@@ -330,6 +330,8 @@ export const ApiErrorSchema = z.object({
       "RATE_LIMITED",
       "PRODUCT_NOT_FOUND",
       "PROFILE_NOT_FOUND",
+      "MEAL_PLAN_NOT_FOUND",
+      "NO_MATCHING_DISHES",
       "OVER_BUDGET_UNRESOLVABLE",
       "AUTH_EXPIRED",
       "INTERNAL_ERROR",
@@ -340,6 +342,35 @@ export const ApiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 ```
+
+### 5.1. Simplified `MealPlanResult` (first working scenario, Practical 5)
+
+`POST /api/meal-plans` (`201`) and `GET /api/meal-plans/:id` (`200`) return a **simplified**
+`MealPlanResult`, implemented in `backend/src/http/schemas/mealPlans.ts`. Differences from §5:
+
+- **Omitted fields:** `dailyNutritionTarget`, `isDemoProfile`, `dishes[].draftKcalEstimate`,
+  `dishes[].draftProteinEstimate`, `matchedIngredients[].nutrition` and `.allergenRisk`.
+  The deterministic planner has no estimates, the mock catalog has no nutrition or composition data,
+  and the schema has no column for the user's allergens at planning time. Nutrition is therefore
+  not shown (never invented). `dishes[].containsAllergens` comes from the recipe template.
+- **Added `servings`.**
+- **Added `shoppingList`** — the aggregated purchase: ingredients that share a product are merged and
+  `quantity = ceil(Σ need / packageSize)`. `items[]` carry `price`, `quantity`, `lineTotal`, `baseUnit`
+  (`g | ml | pcs`), `requiredAmount`, `purchasedAmount`, `leftoverAmount` (≥ 0), `ingredientIds`,
+  `replacementOf`; `missingIngredientIds` lists ingredients without a product; `isComplete` is `false`
+  when any is missing (then `summary.totalPrice` is not a full receipt).
+- `summary.totalPrice = Σ shoppingList.items[].lineTotal`; `matchedIngredients[].match.quantity` is the
+  per-ingredient package count and is informational. `isOverBudget = totalPrice > budget`; the budget is
+  `UserProfile.budgetPerDay`. One cheapening attempt (swap of the priciest product) runs before the
+  `over_budget` status is returned; no second attempt.
+- Statuses produced: `ready`, `over_budget`. `inStock` is always `true` (out-of-stock products are never matched).
+- Branch ids of the mock catalog: `vasylkivska`, `antonovycha`.
+- Deliberate simplifications of the business rules in this version: the planner ignores calories and
+  macros (COOKBOOK_CONSTRAINTS §1.7: no `goal` corridor, no `manualOverride`); when every dish exceeds the
+  time limit it returns `422 NO_MATCHING_DISHES` instead of the repair attempt of §2.4; replacement
+  products are checked against the user's exclusions but carry no allergen data.
+- Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
+  message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
 
 ## 6. Reference one-shot JSON example of a successful server response
 

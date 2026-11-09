@@ -29,6 +29,13 @@ export function resolveSessionUserId(request: FastifyRequest, options: AuthOptio
   return options ? readSession(request, options.sessionSecret) : null;
 }
 
+/** Like resolveSessionUserId, but a signed cookie of a deleted account is not a session (same rule as /api/auth/me). */
+export async function resolveExistingUserId(request: FastifyRequest, options: AuthOptions | null): Promise<string | null> {
+  const userId = resolveSessionUserId(request, options);
+  if (!userId || !options) return null;
+  return (await options.users.findById(userId)) ? userId : null;
+}
+
 export async function authRoutes(app: FastifyInstance, options: { auth: AuthOptions | null }): Promise<void> {
   app.get("/api/auth/github", async (_request, reply) => {
     const auth = options.auth;
