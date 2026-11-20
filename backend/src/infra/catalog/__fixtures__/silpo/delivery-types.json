@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "tool": "silpo_get_available_delivery_types",
+    "input": {
+      "latitude": 50.44747065,
+      "longitude": 30.521505797601343
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found 5 delivery options for 50.44747065, 30.521505797601343",
+    "options": [
+      {
+        "deliveryType": "DeliveryHome",
+        "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+        "description": "Regular delivery (groceries, fresh products)"
+      },
+      {
+        "deliveryType": "WideAssortDelivery",
+        "branchId": "1f1739ad-f1e7-6ba8-bd22-5bd655abd542",
+        "description": "Wide assortment delivery (extended product range)"
+      },
+      {
+        "deliveryType": "B2B",
+        "branchId": "1ee11bac-502d-6cd6-bd9d-7921cac13a23",
+        "description": "B2B delivery (business orders)"
+      },
+      {
+        "deliveryType": "NovaPoshta",
+        "branchId": null,
+        "description": "Nova Poshta delivery (shipped via Nova Poshta)"
+      },
+      {
+        "deliveryType": "SelfPickup",
+        "branchId": null,
+        "description": "Self pickup from a Silpo store"
+      }
+    ]
+  }
+}

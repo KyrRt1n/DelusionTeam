@@ -1,0 +1,50 @@
+{
+  "_meta": {
+    "tool": "silpo_get_product_details",
+    "input": {
+      "slug": "kuriache-file-domashnie-549339",
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "deliveryType": "DeliveryHome",
+      "timeslotStart": "2026-11-21T07:00:00+00:00",
+      "timeslotEnd": "2026-11-21T08:30:00+00:00"
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "product": {
+      "id": "1edb8520-c230-619e-9a23-b5cfa3b7b301",
+      "name": "Куряче філе домашнє",
+      "slug": "kuriache-file-domashnie-549339",
+      "price": 483.07,
+      "displayPrice": 48.31,
+      "oldPrice": null,
+      "stock": 3,
+      "available": true,
+      "image": "https://images.silpo.ua/v2/products/500x500/webp/c67640c0-f05d-490c-ac9f-3349ead80d9b.png",
+      "weighted": true,
+      "step": 0.5,
+      "displayRatio": "100г",
+      "specialPrices": null,
+      "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "externalProductId": 549339,
+      "hasOfferAtBranch": true,
+      "ratio": "кг",
+      "url": "https://silpo.ua/product/kuriache-file-domashnie-549339",
+      "images": [
+        "https://images.silpo.ua/v2/products/500x500/webp/c67640c0-f05d-490c-ac9f-3349ead80d9b.png"
+      ],
+      "attributes": {
+        "Склад": "куряче філе 100%",
+        "Країна": "Україна",
+        "Продавець": "ТОВ «СІЛЬПО-ФУД»",
+        "Енергетична цінність (кКал/кДЖ)": "166/697",
+        "Білки (г)": 20.8,
+        "Жири (г)": 9.2
+      }
+    }
+  }
+}

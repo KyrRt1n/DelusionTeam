@@ -1,0 +1,333 @@
+{
+  "_meta": {
+    "tool": "silpo_find_products_batch",
+    "input": {
+      "products": [
+        "молоко 2.5%",
+        "філе куряче",
+        "рис",
+        "яйця курячі",
+        "помідори"
+      ],
+      "limit": 3,
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "deliveryType": "DeliveryHome",
+      "timeslotStart": "2026-11-21T07:00:00+00:00",
+      "timeslotEnd": "2026-11-21T08:30:00+00:00"
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found 15 products across 5 search queries",
+    "queries": [
+      {
+        "query": "молоко 2.5%",
+        "totalFound": 153,
+        "products": [
+          {
+            "id": "1ed07691-5223-6a66-9ece-dd63763181f9",
+            "name": "Молоко пастеризоване «Ферма» 2,5%",
+            "slug": "moloko-pasteryzovane-ferma-2-5-837449",
+            "price": 56.9,
+            "displayPrice": 56.9,
+            "oldPrice": 74.99,
+            "stock": 16,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/99545450-5db5-4474-967e-657c8f707103.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "840г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 837449
+          },
+          {
+            "id": "1eda19c3-d82c-6cb4-8710-fdc61a51c956",
+            "name": "Молоко пастеризоване Молокія 2,5% пляшка",
+            "slug": "moloko-pasteryzovane-molokiia-2-5-pliashka-917218",
+            "price": 78.49,
+            "displayPrice": 78.49,
+            "oldPrice": null,
+            "stock": 7,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/ba367221-9f3c-42ec-8bcb-608bf0af4425.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "870г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 917218
+          },
+          {
+            "id": "1ed07680-4d81-62da-87c8-dd63763181f9",
+            "name": "Молоко «Галичина» ультрапастеризоване 2,5%",
+            "slug": "moloko-galychyna-ultrapasteryzovane-2-5-815590",
+            "price": 82.99,
+            "displayPrice": 82.99,
+            "oldPrice": null,
+            "stock": 68,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/3948564d-e6ce-43b2-93ad-81a2271e5db4.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "950г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 815590
+          }
+        ]
+      },
+      {
+        "query": "філе куряче",
+        "totalFound": 114,
+        "products": [
+          {
+            "id": "1ed0767b-5555-66a0-8764-eb0bb71c4ffc",
+            "name": "Філе куряче копчене «Димні Традиції»",
+            "slug": "file-kuriache-kopchene-dymni-tradytsii-802279",
+            "price": 899,
+            "displayPrice": 89.9,
+            "oldPrice": null,
+            "stock": 5.25,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/d5dfa3e4-080e-425b-8710-0cc77d1a20cf.png",
+            "weighted": true,
+            "step": 0.35,
+            "displayRatio": "100г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 802279
+          },
+          {
+            "id": "1f04c97d-d195-65b0-b99f-258784495a8e",
+            "name": "Філе куряче Лавка Традицій Димні Традиції Jerky в'ялене",
+            "slug": "file-kuriache-lavka-tradytsii-dymni-tradytsii-jerky-v-ialene-995535",
+            "price": 99,
+            "displayPrice": 99,
+            "oldPrice": null,
+            "stock": 29,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/577a3d1f-eea4-44ff-9726-8235a859bc0c.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "50г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 995535
+          },
+          {
+            "id": "1edb8520-c230-619e-9a23-b5cfa3b7b301",
+            "name": "Куряче філе домашнє",
+            "slug": "kuriache-file-domashnie-549339",
+            "price": 483.07,
+            "displayPrice": 48.31,
+            "oldPrice": null,
+            "stock": 3,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/c67640c0-f05d-490c-ac9f-3349ead80d9b.png",
+            "weighted": true,
+            "step": 0.5,
+            "displayRatio": "100г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 549339
+          }
+        ]
+      },
+      {
+        "query": "рис",
+        "totalFound": 126,
+        "products": [
+          {
+            "id": "1ed0769e-2416-6904-84bb-45a3653d0710",
+            "name": "Рис Trapeza Камоліно",
+            "slug": "rys-trapeza-kamolino-868359",
+            "price": 159,
+            "displayPrice": 159,
+            "oldPrice": null,
+            "stock": 2,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/4ef843a1-4b72-4f78-89f9-4c2be2d1ab52.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "1кг",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 868359
+          },
+          {
+            "id": "1ed0763f-dca3-6d96-b191-dd63763181f9",
+            "name": "Рис Trapeza Жасмин",
+            "slug": "rys-trapeza-zhasmyn-619867",
+            "price": 114,
+            "displayPrice": 114,
+            "oldPrice": null,
+            "stock": 33,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/31b1d10c-08f5-4224-ab6f-9477289c8fd8.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "500г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 619867
+          },
+          {
+            "id": "1edb264c-b652-6800-b7e3-e990029622e2",
+            "name": "Рис Trapeza Жасмін Таїланд",
+            "slug": "rys-trapeza-zhasmin-tailand-902929",
+            "price": 99,
+            "displayPrice": 99,
+            "oldPrice": null,
+            "stock": 17,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/3515a914-4458-4b60-981f-18e5355ddd8b.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "5*80г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 902929
+          }
+        ]
+      },
+      {
+        "query": "яйця курячі",
+        "totalFound": 73,
+        "products": [
+          {
+            "id": "1ee25b58-f878-662e-b553-797889ddb942",
+            "name": "Яйця курячі Шаничі С0",
+            "slug": "yaitsia-kuriachi-shanychi-s0-931223",
+            "price": 135.45,
+            "displayPrice": 135.45,
+            "oldPrice": null,
+            "stock": 141,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/c79d82cf-0034-4232-bba2-54e8f2401489.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "10шт",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 931223
+          },
+          {
+            "id": "1efe2867-c49f-6a8a-bc7f-330345a6c2d0",
+            "name": "Яйця курячі Шаничі M С1",
+            "slug": "yaitsia-kuriachi-shanychi-m-s1-980712",
+            "price": 112.35,
+            "displayPrice": 112.35,
+            "oldPrice": null,
+            "stock": 241,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/6e511296-182d-406e-85d1-bd74b93f6b20.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "10шт",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 980712
+          },
+          {
+            "id": "1ed0767e-fa52-6f6a-a1a8-dd63763181f9",
+            "name": "Яйця курячі «Квочка» Premium С0",
+            "slug": "yaitsia-kuriachi-kvochka-premium-s0-812568",
+            "price": 91.34,
+            "displayPrice": 91.34,
+            "oldPrice": null,
+            "stock": 60,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/fe47d939-24b0-4911-b5ce-ad9bfd106693.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "10шт",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 812568
+          }
+        ]
+      },
+      {
+        "query": "помідори",
+        "totalFound": 80,
+        "products": [
+          {
+            "id": "1ed07610-3c70-68e4-8b3e-dd63763181f9",
+            "name": "Помідори «Чудова марка» солоні",
+            "slug": "pomidory-chudova-marka-soloni-482844",
+            "price": 139,
+            "displayPrice": 139,
+            "oldPrice": null,
+            "stock": 9,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/952eec32-2914-40f5-b223-111d2e07c950.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "1000г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 482844
+          },
+          {
+            "id": "1ed0769f-e44c-62fe-ad59-e902eb641b79",
+            "name": "Томат Green Agro чорний",
+            "slug": "tomat-green-agro-chornyi-872222",
+            "price": 123.84,
+            "displayPrice": 123.84,
+            "oldPrice": 144,
+            "stock": 25,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/62db43b7-037b-48cc-a37c-0f66d677feff.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "450г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 872222
+          },
+          {
+            "id": "1ef0cbfc-40f1-66b8-b403-ed4b037aba87",
+            "name": "Томат Green Agro червоний",
+            "slug": "tomat-green-agro-chervonyi-872216",
+            "price": 119.26,
+            "displayPrice": 119.26,
+            "oldPrice": 134,
+            "stock": 36,
+            "available": true,
+            "image": "https://images.silpo.ua/v2/products/500x500/webp/9cd98058-7488-41a0-ab2d-d9b988a5501c.png",
+            "weighted": false,
+            "step": 1,
+            "displayRatio": "650г",
+            "specialPrices": null,
+            "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+            "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+            "externalProductId": 872216
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "totalQueries": 5,
+      "totalProducts": 15,
+      "droppedCount": 0
+    }
+  }
+}

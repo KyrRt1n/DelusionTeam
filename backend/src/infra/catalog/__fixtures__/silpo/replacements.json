@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "tool": "silpo_get_replacements",
+    "input": {
+      "productIds": [
+        "1ed07691-5223-6a66-9ece-dd63763181f9",
+        "1edb8520-c230-619e-9a23-b5cfa3b7b301"
+      ],
+      "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "deliveryType": "DeliveryHome"
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found replacements for 0 products",
+    "items": []
+  }
+}

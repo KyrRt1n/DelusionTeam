@@ -1,0 +1,73 @@
+{
+  "_meta": {
+    "tool": "silpo_get_similar_products",
+    "input": {
+      "slug": "moloko-pasteryzovane-ferma-2-5-837449",
+      "limit": 3,
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "deliveryType": "DeliveryHome",
+      "timeslotStart": "2026-11-21T07:00:00+00:00",
+      "timeslotEnd": "2026-11-21T08:30:00+00:00"
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found 2 similar products",
+    "products": [
+      {
+        "id": "1eef27f9-5d1f-65cc-ba01-6dfd74ef757b",
+        "name": "Молоко пастеризоване Organic Milk органічне 3,5% пляшка",
+        "slug": "moloko-pasteryzovane-organic-milk-organichne-3-5-pliashka-951612",
+        "price": 83.99,
+        "displayPrice": 83.99,
+        "oldPrice": null,
+        "stock": 42,
+        "available": true,
+        "image": "https://images.silpo.ua/v2/products/500x500/webp/d37356aa-ffbd-47dd-8d7e-0724969cc355.png",
+        "weighted": false,
+        "step": 1,
+        "displayRatio": "900г",
+        "specialPrices": [
+          {
+            "price": 74.9,
+            "count": 2,
+            "type": "from"
+          }
+        ],
+        "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+        "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+        "externalProductId": 951612
+      },
+      {
+        "id": "1eef27f9-62dd-6fae-b548-230de63eaad5",
+        "name": "Молоко пастеризоване Organic Milk органічне 2,5% пляшка",
+        "slug": "moloko-pasteryzovane-organic-milk-organichne-2-5-pliashka-951611",
+        "price": 77.99,
+        "displayPrice": 77.99,
+        "oldPrice": null,
+        "stock": 65,
+        "available": true,
+        "image": "https://images.silpo.ua/v2/products/500x500/webp/ba84566d-716c-49b1-9f22-b4032439e2d5.png",
+        "weighted": false,
+        "step": 1,
+        "displayRatio": "900г",
+        "specialPrices": [
+          {
+            "price": 69.9,
+            "count": 2,
+            "type": "from"
+          }
+        ],
+        "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+        "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+        "externalProductId": 951611
+      }
+    ],
+    "meta": {
+      "total": 2
+    }
+  }
+}

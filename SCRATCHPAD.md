@@ -71,7 +71,7 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      configuration per `AGENTS.md` item 1.2 — confirmed by the human within
      Week 1.
 
-2. **[mcp-spike]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
+2. **[mcp-spike | done, in review]** Technical spike: connect to `https://mcp.silpo.ua/mcp` via
    Streamable HTTP, complete OAuth 2.1 + PKCE (test/sandbox credentials), call
    `tools/list`, call one read-only tool (e.g. a store-branch search) and
    log (without secrets) the raw shape of the response for comparison against the schema in
@@ -80,6 +80,14 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      response in `docs/mcp-spike-notes.md`, or an entry in `Known Blockers` below with
      the exact reason for failure (401/domain unreachable/other error) no later than the end
      of Week 1.
+   - Result (2026-11-21, Oleksandr): read-only calls succeeded with a personal Silpo
+     account; raw responses in `backend/src/infra/catalog/__fixtures__/silpo/`, findings in
+     `docs/silpo-mcp-spike.md`, proposal in `docs/adr/0009-silpo-account-linking.md`.
+     Team decisions needed (Stage 1 of `docs/silpo-mcp-integration-plan.md`): delivery
+     context source (search needs `branchId` + `deliveryType` + timeslot), port signature
+     change (`slug`, `companyId`), Prisma token model, new endpoints and env variables.
+     `silpo_add_or_update_cart_products` is deprecated by Silpo; the Safe-Write rule in
+     `AGENTS.md`/`CLAUDE.md` names the old tool and needs a reviewed update.
 
 4. **[prisma-schema-draft | in progress]** Create a first draft of `backend/prisma/schema.prisma`
    based on the data model from `docs/02-architecture-and-mvp.md` section 6 (`User`,
