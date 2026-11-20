@@ -109,13 +109,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      (2) GitHub OAuth flow and local session, (3) checks and documentation. Migration follows
      schema review and local PostgreSQL availability.
 
-4. **[risk-register-seed]** Copy the risk register from `docs/06-risks-demo-and-dod.md`
-   into the repository's `docs/risk-register.md` as a living document (with a "status" field and
-   "date last reviewed" field for each risk), so that it gets updated over the course of
-   sprints instead of staying only in the original project documentation.
-   - Acceptance: the file is created, contains all 11 risks from the original table,
-     plus two new empty fields per risk.
-
 ---
 
 ## Known Blockers
@@ -129,7 +122,11 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   is introduced by the coursework update. Resolve before implementing live matching.
 - Who decides: Product and the Catalog/Platform owners.
 
-### [BLOCKER] Repository verification baseline is incomplete
+### [RESOLVED] Repository verification baseline is incomplete
+- Resolution (2026-11-21): `catalogPort.contract.test.ts` (commit f30a905) fills the
+  contract suite; after `npm install` and `db:generate`, full `npm run verify` passes
+  (frontend 356, backend 87, contract 5 tests). The suite covers only the mock adapter
+  until `SilpoMcpAdapter` exists.
 - Discovered: 2026-09-23, task prisma-schema-draft
 - Symptom: the adapter contract command has no test files; full `npm run verify`
   stops at that command. The earlier local ESLint issue is resolved on this machine.
@@ -207,6 +204,15 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] risk-register-seed — living risk register
+- Date: 2026-11-21
+- What was done: Added `docs/risk-register.md` with all 11 risks from
+  `docs/06-risks-demo-and-dod.md`, plus status and last-review-date fields; risks 1–2
+  re-reviewed against the MCP spike and the Post-MVP store-selection decision. Linked from README.
+- Verified by: row-by-row comparison with the source table; `npm run verify`.
+- Files affected: `docs/risk-register.md`, `README.md`, `SCRATCHPAD.md`.
+- Next step: owners review their risks at each weekly review.
 
 ### [DONE] practical4-architecture-skeleton — digest, ADRs, contracts, AI rules, skeleton
 - Date: 2026-10-26
