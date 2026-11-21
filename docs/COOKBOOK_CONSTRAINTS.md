@@ -254,11 +254,11 @@ verify the product composition and label themselves.
 The supported MVP taxonomy is:
 
 ```
-peanuts | tree_nuts | milk | gluten | seafood | eggs | soy
+peanuts | tree_nuts | lactose | gluten | seafood | eggs | soy
 ```
 
-`milk` is an umbrella restriction for milk, milk-derived components, and
-lactose. `seafood` is intentionally not split into subcategories. `other`,
+`lactose` is a restriction on lactose, not an umbrella restriction on milk
+or all milk-derived components. `seafood` is intentionally not split into subcategories. `other`,
 free-text exclusions, vegetarian preferences, and vegan preferences are not
 part of this MVP rule.
 

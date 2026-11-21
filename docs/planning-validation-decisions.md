@@ -14,15 +14,15 @@ a policy. No conclusion below is taken from commit `edb1673`.
 
 The approved MVP taxonomy is:
 
-`peanuts | tree_nuts | milk | gluten | seafood | eggs | soy`
+`peanuts | tree_nuts | lactose | gluten | seafood | eggs | soy`
 
-The maintainer authorized the public-contract change on 2026-09-24.
-`docs/API_CONTRACTS.md` now uses this set; `lactose` and `other` were removed.
+Artem authorized replacing the former `milk` category with `lactose` on 2026-10-18.
+`docs/API_CONTRACTS.md` now uses this set; `other` remains outside the MVP taxonomy.
 
-### 2. Milk, seafood, and removal of `other` — DECIDED
+### 2. Lactose, seafood, and removal of `other` — DECIDED
 
-- `milk` is an umbrella product restriction covering milk, milk-derived components,
-  and lactose; the MVP does not offer a separate lactose-only selection.
+- `lactose` covers lactose; it does not mean all milk or milk-derived components.
+  This supersedes the former umbrella `milk` decision as requested by Artem on 2026-10-18.
 - `seafood` remains one coarse category; the MVP does not split fish, crustaceans, and
   molluscs.
 - `other` is removed because it cannot be validated deterministically without knowing

@@ -50,7 +50,7 @@ export const ApplianceSchema = z.enum([
 export const AllergenSchema = z.enum([
   "peanuts",
   "tree_nuts",
-  "milk",
+  "lactose",
   "gluten",
   "seafood",
   "eggs",
@@ -471,7 +471,7 @@ peanuts.
       ],
       "draftKcalEstimate": 540,
       "draftProteinEstimate": 62,
-      "containsAllergens": ["eggs", "milk"]
+      "containsAllergens": ["eggs", "lactose"]
     }
   ],
   "matchedIngredients": [
