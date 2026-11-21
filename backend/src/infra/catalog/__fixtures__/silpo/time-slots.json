@@ -1,0 +1,563 @@
+{
+  "_meta": {
+    "tool": "silpo_get_time_slots",
+    "input": {
+      "branchId": "1edb6b38-214b-66d6-a8e0-7f2fdd178564",
+      "deliveryType": "DeliveryHome",
+      "limit": 20
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found 20 time slots (12 available)",
+    "slots": [
+      {
+        "start": "2026-11-20T07:00:00+00:00",
+        "end": "2026-11-20T08:30:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": true,
+          "isLimitedOwnCooking": true
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T08:30:00+00:00",
+        "end": "2026-11-20T10:00:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T10:00:00+00:00",
+        "end": "2026-11-20T11:30:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T11:30:00+00:00",
+        "end": "2026-11-20T13:00:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T13:00:00+00:00",
+        "end": "2026-11-20T14:30:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T14:30:00+00:00",
+        "end": "2026-11-20T16:00:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T16:00:00+00:00",
+        "end": "2026-11-20T17:30:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-20T17:30:00+00:00",
+        "end": "2026-11-20T19:00:00+00:00",
+        "available": false,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T07:00:00+00:00",
+        "end": "2026-11-21T08:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": true,
+          "isLimitedOwnCooking": true
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T08:30:00+00:00",
+        "end": "2026-11-21T10:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T10:00:00+00:00",
+        "end": "2026-11-21T11:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T11:30:00+00:00",
+        "end": "2026-11-21T13:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T13:00:00+00:00",
+        "end": "2026-11-21T14:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T14:30:00+00:00",
+        "end": "2026-11-21T16:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T16:00:00+00:00",
+        "end": "2026-11-21T17:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-21T17:30:00+00:00",
+        "end": "2026-11-21T19:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-22T07:00:00+00:00",
+        "end": "2026-11-22T08:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": true,
+          "isLimitedOwnCooking": true
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-22T08:30:00+00:00",
+        "end": "2026-11-22T10:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-22T10:00:00+00:00",
+        "end": "2026-11-22T11:30:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      },
+      {
+        "start": "2026-11-22T11:30:00+00:00",
+        "end": "2026-11-22T13:00:00+00:00",
+        "available": true,
+        "deliveryType": "DeliveryHome",
+        "deliveryCost": 99,
+        "deliveryCostMap": [
+          {
+            "cost": 69,
+            "fromOrderCost": 1399
+          },
+          {
+            "cost": 1,
+            "fromOrderCost": 1999
+          }
+        ],
+        "minOrderCost": 799,
+        "maxWeight": 30,
+        "constraints": {
+          "isLimitedAlcohol": false,
+          "isLimitedTobacco": false,
+          "isLimitedCookedFood": false,
+          "isLimitedOwnCooking": false
+        },
+        "fast": null,
+        "serviceFee": null
+      }
+    ],
+    "meta": {
+      "total": 20,
+      "mayHaveMore": true
+    }
+  }
+}

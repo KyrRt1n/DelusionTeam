@@ -1,0 +1,630 @@
+{
+  "_meta": {
+    "capturedAt": "2026-11-21",
+    "note": "names: exact list from Claude Code init (42 tools). schemas: 14 tools relevant to Cooksi, transcribed by a headless Claude Code agent after loading definitions; re-check against a raw tools/list call once the backend MCP client exists."
+  },
+  "names": [
+    "silpo_add_cart_products",
+    "silpo_add_or_update_cart_products",
+    "silpo_add_or_update_certificates",
+    "silpo_add_or_update_favorite_products",
+    "silpo_clear_shopping_cart",
+    "silpo_create_shopping_cart",
+    "silpo_find_address",
+    "silpo_find_nova_poshta_offices",
+    "silpo_find_nova_poshta_settlements",
+    "silpo_find_products_batch",
+    "silpo_get_available_delivery_types",
+    "silpo_get_categories",
+    "silpo_get_categories_tree",
+    "silpo_get_category",
+    "silpo_get_coupon_details",
+    "silpo_get_loyalty_info",
+    "silpo_get_my_certificates",
+    "silpo_get_my_coupons",
+    "silpo_get_my_delivery_addresses",
+    "silpo_get_my_family",
+    "silpo_get_my_favorites",
+    "silpo_get_my_food_restrictions",
+    "silpo_get_my_offline_orders",
+    "silpo_get_my_online_orders",
+    "silpo_get_my_premium_subscription",
+    "silpo_get_my_profile",
+    "silpo_get_my_promos",
+    "silpo_get_my_shopping_cart",
+    "silpo_get_popular_categories",
+    "silpo_get_product_details",
+    "silpo_get_product_sets",
+    "silpo_get_products",
+    "silpo_get_promo_codes",
+    "silpo_get_promotions",
+    "silpo_get_replacements",
+    "silpo_get_shopping_cart_by_id",
+    "silpo_get_similar_products",
+    "silpo_get_time_slots",
+    "silpo_list_branches",
+    "silpo_remove_cart_products",
+    "silpo_update_cart_products",
+    "silpo_update_shopping_cart"
+  ],
+  "schemas": {
+    "silpo_find_products_batch": {
+      "description": "Search for multiple products at once (semicolon-separated, max 30). Prefer getting branchId/deliveryType/timeslot from silpo_get_shopping_cart_by_id (existing cart).\n\nEMPTY ENTRIES: Empty strings and whitespace-only entries in `products` are silently skipped rather than searched — check meta.droppedCount to see how many were skipped, and summary will note it too. This never causes an error; querying with all-empty/whitespace entries still returns success:true with an empty queries array.\n\nSEARCH BY ARTICLE CODE OR BARCODE: The `products` search terms accept exact numeric article codes (externalProductId) and barcodes (e.g. a scanned EAN-13 like \"4820012683178\") in addition to free-text names — pass the digit string as-is, no special formatting needed. Numeric codes are the most reliable match: prefer them over fuzzy name matching whenever already known (e.g. from a silpo_get_my_offline_orders receipt line's lagerId, a silpo_get_my_online_orders result, or a cart/favorites entry) — it eliminates ambiguity from product names. NOTE: products with zero stock at this branch may not appear in results even when searched by their exact code — a missing result does NOT confirm the product doesn't exist, it may just be temporarily out of stock here.\n\nRESULT COUNT: queries[].totalFound is the real number of matches for that query — it can be larger than queries[].products.length if limit was smaller than the match count. If totalFound > products.length, more matches exist; increase limit or re-query to see them.\n\nPACKAGE SIZE: displayRatio shows the actual content of one unit (e.g. \"400г\", \"10 шт\") — use it together with step to compute how many units to add for a requested weight/volume/count. step alone only tells you the minimum increment (e.g. step=1 unit), not what one unit contains.\n\nWEIGHTED PRODUCT UNITS: For weighted=true products, step and quantity (in silpo_add_or_update_cart_products) are ALWAYS expressed in KILOGRAMS — regardless of what unit displayRatio shows (e.g. displayRatio=\"100г\" does NOT mean step is in units of 100g; step=0.35 always means 0.35 kg = 350g). Convert any requested weight to kilograms before computing quantity for weighted products. displayRatio is only for describing/pricing context to the user, never for unit conversion of step/quantity.\n\nBUDGET: If user mentions a budget, ALWAYS fill the cart as close to the budget limit as possible. Maximize the total spend without exceeding it — add more items or increase quantities to use the full budget.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id or silpo_get_available_delivery_types",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type",
+            "enum": [
+              "Unknown",
+              "SelfPickup",
+              "DeliveryHome",
+              "DeliveryFlat",
+              "DeliveryOffice",
+              "DeliveryGlovo",
+              "DeliveryExpress",
+              "DeliveryExpressFood",
+              "JustIn",
+              "LongDelivery",
+              "JustInPost",
+              "NovaPoshta",
+              "DeliveryExpressByPromise",
+              "WideAssortDelivery",
+              "B2B",
+              "PreOrder"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "description": "Results per search (default: 30)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "products": {
+            "description": "Array of product names to search for (max 30)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "timeslotEnd": {
+            "description": "Timeslot end",
+            "type": "string"
+          },
+          "timeslotStart": {
+            "description": "Timeslot start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "deliveryType",
+          "timeslotStart",
+          "timeslotEnd",
+          "products"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_products": {
+      "description": "Browse products at a Silpo branch with filters. At least one filter required: category, mustHavePromotion, promotionCode, or set. Prefer getting branchId/deliveryType/timeslot from silpo_get_shopping_cart_by_id (existing cart). NOTE: promotionCode automatically enables mustHavePromotion.\n\nTIMESLOT: timeslotStart/timeslotEnd are not validated against real delivery windows. A nonexistent or unavailable window returns the full catalog with the same meta.total as a real window; every item's stock is 0, but zero-stock items stay in the results and count unless inStock: true is also set. Always source timeslotStart/timeslotEnd from silpo_get_time_slots. Set inStock: true to exclude zero-stock results — note a real window with no current stock also returns 0 with inStock: true, so 0 results does not by itself distinguish an invalid window from a genuinely empty one.\n\nPRICE FILTERS: fromPrice/toPrice filter by displayPrice, NOT price — for weighted products (weighted: true) these can differ significantly (displayPrice is a per-display-unit price, e.g. price=88.11/displayPrice=8.81 for a weighted item priced per ~100g-equivalent; they are always equal for unit-counted products). If the user gives a budget in terms of the actual amount they will pay, prefer filtering the returned products array yourself by price after fetching, rather than relying on fromPrice/toPrice, to avoid excluding/including weighted items incorrectly.\n\nSORT ORDER: sortBy/sortDirection are NOT applied across the full result set. The API splits results into up to 4 fixed-order groups — (1) in-stock + weighted, (2) in-stock + unit-counted, (3) out-of-stock + weighted, (4) out-of-stock + unit-counted — sorting correctly WITHIN each group, but the groups themselves are concatenated in that fixed order regardless of sortDirection. Set inStock: true to drop groups 3-4 entirely (still leaves the weighted/unit split within the remaining in-stock results). There is no filter to eliminate the weighted/unit split.\nBecause of this, results can visibly \"jump\" or dip at every group boundary (e.g. a single weighted item priced higher than the whole in-stock unit-counted block that follows it) — this is expected upstream behavior, not a bug. Never assume the first or last item in a page is the true min/max price, and never assume a lower price appearing later in the list means sorting is broken — only trust min/max within a single unbroken run of the same stock-status AND weighted-status.\n\nPACKAGE SIZE: displayRatio shows the actual content of one unit (e.g. \"400г\", \"10 шт\") — use it together with step to compute quantities for a requested weight/volume/count.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id or silpo_get_available_delivery_types",
+            "type": "string"
+          },
+          "category": {
+            "description": "Category filter",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type",
+            "enum": [
+              "Unknown",
+              "SelfPickup",
+              "DeliveryHome",
+              "DeliveryFlat",
+              "DeliveryOffice",
+              "DeliveryGlovo",
+              "DeliveryExpress",
+              "DeliveryExpressFood",
+              "JustIn",
+              "LongDelivery",
+              "JustInPost",
+              "NovaPoshta",
+              "DeliveryExpressByPromise",
+              "WideAssortDelivery",
+              "B2B",
+              "PreOrder"
+            ],
+            "type": "string"
+          },
+          "fromPrice": {
+            "description": "Min price — filters by displayPrice, not price. See tool description for the difference (matters for weighted products)",
+            "type": "number"
+          },
+          "inStock": {
+            "description": "Only show in-stock products. Excludes zero-stock results from an invalid timeslot too, but 0 results does not by itself confirm the timeslot was invalid — see tool description. Removes ONE of two sort-order groupings — see tool description (does NOT fix the separate unit/weighted grouping)",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Max results (default: 25)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "mustHavePromotion": {
+            "description": "Only show promotional products",
+            "type": "boolean"
+          },
+          "offset": {
+            "description": "Skip items for pagination",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "promotionCode": {
+            "description": "Promotion code from silpo_get_promotions",
+            "type": "string"
+          },
+          "set": {
+            "description": "Set slug from silpo_get_product_sets to browse products in that set",
+            "type": "string"
+          },
+          "sortBy": {
+            "description": "Sort field (default: popularity) — see tool description for sort order caveats",
+            "enum": [
+              "popularity",
+              "score",
+              "title",
+              "price",
+              "promotion",
+              "productsList",
+              "slugsList",
+              "guestRating",
+              "carouselList"
+            ],
+            "type": "string"
+          },
+          "sortDirection": {
+            "description": "Sort direction — see tool description for sort order caveats",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "timeslotEnd": {
+            "description": "Timeslot end — source from silpo_get_time_slots. Not validated; a nonexistent window returns unfiltered results — see tool description.",
+            "type": "string"
+          },
+          "timeslotStart": {
+            "description": "Timeslot start — source from silpo_get_time_slots. Not validated; a nonexistent window returns unfiltered results — see tool description.",
+            "type": "string"
+          },
+          "toPrice": {
+            "description": "Max price — filters by displayPrice, not price. See tool description for the difference (matters for weighted products)",
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "deliveryType",
+          "timeslotStart",
+          "timeslotEnd"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_product_details": {
+      "description": "Get detailed information about a specific product by branch and slug. Returns product attributes, nutrition info, and image URLs.\n\nCRITICAL: The slug parameter MUST come from the slug field in silpo_find_products_batch or silpo_get_products results. NEVER construct or guess a slug from a product name — slugs are generated by Silpo and cannot be derived from names. If you don't have a slug from a previous search, call silpo_find_products_batch first.\n\nFOR ORDERING, USE OTHER TOOLS: price/stock/available here are branch-specific when hasOfferAtBranch=true (see below), but this tool is for product info/attributes, not for final order decisions — always confirm price and availability via silpo_find_products_batch or the shopping cart itself before telling the user what they will actually pay or adding anything to their cart.\n\nNO OFFER AT BRANCH: Check hasOfferAtBranch — if false, this product has NO real offer at the requested branchId at all (confirmed live: the upstream API silently returns catalog-wide fallback data with a mismatched branchId instead of erroring). When false: price/displayPrice/oldPrice reflect catalog-wide values (NOT what this branch would charge), stock is forced to 0, and available is forced to false — do NOT add this product to the cart or quote this price to the user for this branch; tell them it is not available here. Try silpo_find_products_batch on a different branch/deliveryType if the user needs it elsewhere.\n\nIMAGES: image is a single thumbnail; images is the full gallery (may include the same picture as image plus additional ones). Prefer images for a product detail view.\n\nWEIGHTED: weighted is derived from ratio (\"кг\" = weighted, \"шт\" = unit-counted) when the underlying API omits the weighted flag itself — this keeps it consistent with silpo_find_products_batch/silpo_get_products for the same product.\n\nPACKAGE SIZE: displayRatio shows the actual content of one unit (e.g. \"400г\", \"10 шт\") — use it together with step to compute how many units to add for a requested weight/volume/count. step alone only tells you the minimum increment, not what one unit contains.\n\nWEIGHTED PRODUCT UNITS: For weighted=true products, step is ALWAYS expressed in KILOGRAMS regardless of what unit displayRatio shows (e.g. displayRatio=\"100г\" does NOT mean step is in units of 100g). Convert any requested weight to kilograms before computing quantity for weighted products.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Product slug — MUST be taken from slug field in silpo_find_products_batch or silpo_get_products results. Never construct from name.",
+            "type": "string"
+          },
+          "timeslotEnd": {
+            "description": "Timeslot end from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "timeslotStart": {
+            "description": "Timeslot start from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "slug",
+          "deliveryType",
+          "timeslotStart",
+          "timeslotEnd"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_replacements": {
+      "description": "Find replacement candidates for products at risk of not being fulfilled by the picker/assembler — this is about picking risk, not simple stock:0. A product can have stock > 0 and still be a valid input here if it is at risk of not actually being assembled into the order. Empty results (items:[]) are the normal outcome for most products — treat that as \"no known risk\", not as an error. Some computed candidates may be silently dropped if the underlying catalog data for them is incomplete — replacements[] can be shorter than what the server actually considered.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "companyId": {
+            "description": "Company ID",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "productIds": {
+            "description": "Product IDs to check for assembler/picking risk and get replacement candidates for",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "companyId",
+          "productIds",
+          "deliveryType"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_similar_products": {
+      "description": "Find products similar to a given product. Use to suggest alternatives.\n\nSTOCK ACCURACY: deliveryType/timeslotStart/timeslotEnd MUST be passed (from silpo_get_shopping_cart_by_id) for stock/available to reflect the user's actual selected delivery window — without them, the upstream API falls back to a different, potentially stale stock computation that can disagree with silpo_get_product_details for the same product.\n\nSELF-EXCLUSION: The source product itself is automatically excluded from products (the upstream API sometimes includes it among its own \"similar\" results) — meta.total and products always reflect only genuine alternatives.\n\nPACKAGE SIZE: displayRatio shows the actual content of one unit (e.g. \"400г\", \"10 шт\") — use it together with step to compute quantities for a requested weight/volume/count.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type from silpo_get_shopping_cart_by_id — required for stock/available to be accurate, see tool description",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Max results",
+            "type": "number"
+          },
+          "offset": {
+            "description": "Offset for pagination",
+            "type": "number"
+          },
+          "slug": {
+            "description": "Product slug",
+            "type": "string"
+          },
+          "timeslotEnd": {
+            "description": "Timeslot end from silpo_get_shopping_cart_by_id — required for stock/available to be accurate, see tool description",
+            "type": "string"
+          },
+          "timeslotStart": {
+            "description": "Timeslot start from silpo_get_shopping_cart_by_id — required for stock/available to be accurate, see tool description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "slug",
+          "deliveryType",
+          "timeslotStart",
+          "timeslotEnd"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_list_branches": {
+      "description": "List available Silpo branches with pagination. Use with hasPickup=true when user wants SelfPickup delivery — show 5 nearest branches to their location and let them choose. Branch data (branchId, companyId, latitude, longitude, address, city) is needed to construct the SelfPickup address for silpo_update_shopping_cart.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "hasNP": {
+            "description": "Filter branches that support Nova Poshta delivery",
+            "type": "boolean"
+          },
+          "hasPickup": {
+            "description": "Filter branches that support self-pickup",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Max results to return (default: 50)",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Offset for pagination",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "silpo_find_address": {
+      "description": "Search for address coordinates using text input. Returns latitude and longitude for use with silpo_get_available_delivery_types to find delivery options.\n\nHOUSE NUMBER NOT CONFIRMED: The underlying geocoder matches text loosely — it can return a street or area match even when the house number in the query does not exist there, and success:true does not mean the exact address was found. Check addresses[].houseNumber: null means the specific house number was not confirmed, even if a street/city was matched. Do not treat a houseNumber: null result as a deliverable address — ask the user to confirm the address.\n\nUSE: Pass addresses[].latitude and addresses[].longitude to silpo_get_available_delivery_types.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "address": {
+            "description": "Address search text (e.g., \"Київ, вулиця Хрещатик, 1\")",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_available_delivery_types": {
+      "description": "Get all available delivery types for a location. Returns which delivery types are available at given coordinates with branchId for polygon-based options.\n\nNOT LOCATION-VALIDATED: SelfPickup and NovaPoshta are always included regardless of the coordinates given — they are not checked against any delivery polygon for this location. Only DeliveryHome/WideAssortDelivery/B2B are actually validated against real coverage. success:true with only SelfPickup/NovaPoshta in options does not confirm the coordinates correspond to a real, deliverable address.\n\nUSE: Pass deliveryType + branchId to silpo_update_shopping_cart or silpo_get_time_slots.\n\nNEXT STEPS BY TYPE:\n- DeliveryHome/WideAssortDelivery/B2B: branchId is provided, use directly\n- SelfPickup: branchId is null → call silpo_list_branches(hasPickup=true) to let user pick a branch\n- NovaPoshta: branchId is null → call silpo_find_nova_poshta_settlements → silpo_find_nova_poshta_offices → silpo_list_branches(hasNP=true) for branchId",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "latitude": {
+            "description": "Latitude coordinate",
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Longitude coordinate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_categories": {
+      "description": "List categories at a Silpo branch. Optionally filter by parent category to get subcategories.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id or silpo_get_available_delivery_types",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Max categories (default: 1000)",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Skip for pagination",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "parentId": {
+            "description": "Parent category ID to get subcategories",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_time_slots": {
+      "description": "Get available delivery time slots for a Silpo branch.\n\nUSAGE: Use slots[].start and slots[].end with silpo_update_shopping_cart timeslot param. Only pick slots where available=true.\n\nALL SLOTS UNAVAILABLE: A delivery type can return real cost/minOrderCost data while every slot has available:false — pricing presence does not mean the delivery type is bookable right now, always check available:true before treating it as usable.\n\nMETA.TOTAL: Not a true count — it mirrors slots.length, not how many slots actually exist. Check meta.mayHaveMore instead; if true, more slots may exist beyond what was returned and you should retry with a higher limit.\n\nMIN ORDER COST: slots[].minOrderCost only exists in this tool's response. To tell the user the minimum order amount for their selected delivery slot, read it from here.\n\nSERVICE FEE (SelfPickup): slots[].serviceFee lets you preview the flat SelfPickup service fee (shown to the user at checkout as \"Сервісний збір\") for a branch/timeslot before it is applied to a cart. The actual fee charged to a specific cart is cart.calculation.serviceFee.total in silpo_get_shopping_cart_by_id — prefer that field once a cart exists; use this one to explain the fee in advance (e.g. when comparing delivery options).\n\nTIMES: All times in the response are UTC — always convert to user's local timezone when presenting.\n\nBRANCH: Prefer using branchId from silpo_get_shopping_cart_by_id (existing cart). Only use silpo_get_available_delivery_types if user wants to change address.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "branchId": {
+            "description": "Branch ID from silpo_get_shopping_cart_by_id or silpo_get_available_delivery_types",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Convenience alias for deliveryTypes when filtering by a single type — equivalent to deliveryTypes: [thisValue]. Prefer deliveryTypes for filtering by more than one type.",
+            "enum": [
+              "SelfPickup",
+              "DeliveryHome",
+              "DeliveryExpress",
+              "LongDelivery",
+              "NovaPoshta",
+              "DeliveryExpressByPromise",
+              "WideAssortDelivery",
+              "B2B",
+              "PreOrder"
+            ],
+            "type": "string"
+          },
+          "deliveryTypes": {
+            "description": "Filter by one or more delivery types (array — pass e.g. [\"DeliveryHome\"] for a single type). deliveryType (singular) is also accepted as a convenience alias for a single type.",
+            "items": {
+              "enum": [
+                "SelfPickup",
+                "DeliveryHome",
+                "DeliveryExpress",
+                "LongDelivery",
+                "NovaPoshta",
+                "DeliveryExpressByPromise",
+                "WideAssortDelivery",
+                "B2B",
+                "PreOrder"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "end": {
+            "description": "End date-time in ISO format (Z suffix or +00:00 offset both accepted)",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Max slots to return. If omitted, upstream returns ALL slots for the window (no default cap).",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "description": "Start date-time in ISO format (Z suffix or +00:00 offset both accepted)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_get_my_shopping_cart": {
+      "description": "Get the authenticated user's shopping cart ID. START HERE — use this first, then silpo_get_shopping_cart_by_id to get branchId, deliveryType, and timeslot for product searches.\n\nIf exists=false (no cart found yet for this user), you MUST call silpo_create_shopping_cart to create one before doing anything else with the cart — do NOT call silpo_get_shopping_cart_by_id or any cart-modifying tool with a null shoppingCartId.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "silpo_create_shopping_cart": {
+      "description": "Create a shopping cart for the authenticated user.\n\nONLY call this tool if silpo_get_my_shopping_cart returned exists=false. Do NOT call this tool if a cart already exists — use the shoppingCartId from silpo_get_my_shopping_cart instead. This endpoint is idempotent per user: if a cart already exists, it returns that same existing shoppingCartId instead of creating a duplicate, so calling it when a cart already exists is safe but unnecessary.\n\nREQUIRED WORKFLOW BEFORE CALLING THIS TOOL:\n1. Call silpo_find_address to get latitude/longitude/city/street/houseNumber/district for the user's address — map houseNumber to the \"house\" param here.\n2. Call silpo_get_available_delivery_types with that latitude/longitude to get deliveryType + branchId. If branchId is null (SelfPickup or NovaPoshta), call silpo_list_branches (hasPickup=true or hasNP=true) to resolve branchId.\n3. Call silpo_get_time_slots with the resolved branchId + deliveryType to get an available timeslot.\n\nFIELD GUIDE:\n- addressType/latitude/longitude/city/street/house/district — from silpo_find_address (latitude/longitude as numbers; houseNumber → house)\n- deliveryType/branchId — from silpo_get_available_delivery_types (or silpo_list_branches for SelfPickup/NovaPoshta)\n- timeslot — from silpo_get_time_slots\n\nAFTER THIS TOOL: use the returned shoppingCartId with silpo_get_shopping_cart_by_id to view the created cart and confirm delivery settings.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "addressType": {
+            "description": "Address type",
+            "enum": [
+              "self-pickup",
+              "house",
+              "flat",
+              "office",
+              "point",
+              "nova-poshta"
+            ],
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Branch ID from silpo_get_available_delivery_types or silpo_list_branches",
+            "type": "string"
+          },
+          "city": {
+            "description": "From silpo_find_address addresses[].city",
+            "type": "string"
+          },
+          "deliveryType": {
+            "description": "Delivery type from silpo_get_available_delivery_types",
+            "enum": [
+              "SelfPickup",
+              "DeliveryHome",
+              "LongDelivery",
+              "DeliveryExpressByPromise",
+              "WideAssortDelivery",
+              "B2B",
+              "PreOrder",
+              "NovaPoshta"
+            ],
+            "type": "string"
+          },
+          "district": {
+            "description": "From silpo_find_address addresses[].district",
+            "type": "string"
+          },
+          "house": {
+            "description": "From silpo_find_address addresses[].houseNumber",
+            "type": "string"
+          },
+          "latitude": {
+            "description": "From silpo_find_address addresses[].latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "description": "From silpo_find_address addresses[].longitude",
+            "type": "number"
+          },
+          "street": {
+            "description": "From silpo_find_address addresses[].street",
+            "type": "string"
+          },
+          "timeslot": {
+            "description": "Delivery timeslot from silpo_get_time_slots",
+            "properties": {
+              "end": {
+                "description": "End time ISO format",
+                "type": "string"
+              },
+              "start": {
+                "description": "Start time ISO format",
+                "type": "string"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "addressType",
+          "latitude",
+          "longitude",
+          "deliveryType",
+          "timeslot",
+          "branchId"
+        ],
+        "type": "object"
+      }
+    },
+    "silpo_add_or_update_cart_products": {
+      "description": "DEPRECATED — this tool has been split into silpo_add_cart_products (for new products) and silpo_update_cart_products (for changing the quantity of a product already in the cart). Calling this tool returns an error pointing to the replacements. Will be removed in a future release.",
+      "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "products": {
+            "items": {
+              "additionalProperties": {},
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "shoppingCartId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "silpo_get_my_food_restrictions": {
+      "description": "Get user food restrictions (gluten-free, lactose-free, vegan, etc.). Use to personalize product recommendations.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      }
+    }
+  }
+}

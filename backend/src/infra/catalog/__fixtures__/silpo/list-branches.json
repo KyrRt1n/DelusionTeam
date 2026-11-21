@@ -1,0 +1,55 @@
+{
+  "_meta": {
+    "tool": "silpo_list_branches",
+    "input": {
+      "limit": 3
+    },
+    "capturedAt": "2026-11-21",
+    "source": "https://mcp.silpo.ua/mcp (official), raw tool result via Claude Code",
+    "note": "No personal data: public address example from the tool schema; no cart, profile or orders were read."
+  },
+  "response": {
+    "success": true,
+    "summary": "Found 3 branches (total: 464)",
+    "branches": [
+      {
+        "branchId": "1ed43e73-051b-6842-a111-a5ad042eb496",
+        "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+        "externalId": "1998",
+        "city": "Київ",
+        "address": "просп. Володимира Івасюка, 46",
+        "latitude": "50.5202200000000000",
+        "longitude": "30.5145200000000000",
+        "hasPickup": true,
+        "open": false
+      },
+      {
+        "branchId": "1eda8887-bf7c-6f38-b0cb-9503162b5586",
+        "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+        "externalId": "2025",
+        "city": "Київ",
+        "address": "вул. Бережанська, 22",
+        "latitude": "50.5186900000000000",
+        "longitude": "30.4561600000000000",
+        "hasPickup": true,
+        "open": false
+      },
+      {
+        "branchId": "1eda888d-b60d-66f4-a557-03a302d993f3",
+        "companyId": "1ec88c5d-a050-669c-8467-570a157f3e31",
+        "externalId": "3319",
+        "city": "Київ",
+        "address": "вул. Бережанська, 22",
+        "latitude": "50.5186900000000000",
+        "longitude": "30.4561600000000000",
+        "hasPickup": null,
+        "open": false
+      }
+    ],
+    "meta": {
+      "limit": 3,
+      "offset": 0,
+      "total": 464
+    }
+  }
+}
