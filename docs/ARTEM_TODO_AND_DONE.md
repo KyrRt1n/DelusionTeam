@@ -20,15 +20,27 @@ Full-stack «Профіль і локація», Database owner, preferences і 
   - додано Zod-валідацію вхідних даних;
   - реалізовано незалежний від HTTP і Prisma `ProfileService`;
   - додано два unit-тести `ProfileService`.
-- Залишилося:
-  - пройти браузерний сценарій із двома реальними GitHub-акаунтами;
-  - отримати командний review перед злиттям міграції в main.
 - Backend-реалізація: Prisma repository, `GET/PUT /api/preferences` і API-тести додані.
 - Перевірено 2026-10-19: реальна PostgreSQL 18, збереження після нового підключення,
   незалежність двох тестових користувачів через API та підписані сесії.
 - Залишилося: наскрізна браузерна перевірка двох реальних GitHub-акаунтів.
 
 ## Todo
+
+### Silpo MCP — моя частина Етапу 2
+
+- Підстава: рішення Етапу 1 (`docs/planning-validation-decisions.md`, розділ 11;
+  [ADR-0009](adr/0009-silpo-account-linking.md)); план — `docs/silpo-mcp-integration-plan.md`.
+- Модель `SilpoConnection` у `schema.prisma` і міграція через Prisma: унікальний `userId`,
+  `accessTokenEnc`, `refreshTokenEnc` (nullable), `expiresAt`, дати, `onDelete: Cascade`.
+- Репозиторій із шифруванням AES-256-GCM (`v1:iv:tag:ct`, ключ `SILPO_TOKEN_ENC_KEY`)
+  і тести: шифрування/розшифрування, хибний ключ, токени не потрапляють у логи.
+- Змінні в `.env.example`: `SILPO_MCP_URL`, `SILPO_OAUTH_CLIENT_ID`,
+  `SILPO_OAUTH_REDIRECT_URI`, `SILPO_TOKEN_ENC_KEY`, `SILPO_DEFAULT_BRANCH_ID`.
+- Разом з Олександром: `GET` і `DELETE /api/silpo/connection` у профілі; обмін токенами
+  (`connect`/`callback`) — його зона.
+- Acceptance: прив'язка зберігається лише зашифрованою, видаляється разом із користувачем
+  і після відключення; `npm run verify` зелений.
 
 ### Перевірити вхід у Cooksi через GitHub OAuth
 
@@ -47,6 +59,27 @@ Full-stack «Профіль і локація», Database owner, preferences і 
 - перевірка відсутності точної адреси та секретів у БД/логах;
 
 ## Done
+
+### Silpo MCP: рішення Етапу 1
+
+- Date: 2026-11-21.
+- Result: погоджено магазин за замовчуванням («Сільпо», вул. Сагайдачного, 41, самовивіз),
+  незмінний для домену `StoreCatalogPort`, модель `SilpoConnection`, чотири ендпоінти,
+  fallback на mock, змінні середовища й `@modelcontextprotocol/sdk`; ADR-0009 прийнято;
+  правило Safe-Write оновлено під нові інструменти кошика. PR #18.
+- Verification: живі виклики Silpo MCP лише на читання (магазини, слоти самовивозу,
+  пошук товарів); `npm run verify` зелений.
+
+### План підключення Silpo MCP
+
+- Date: 2026-11-20.
+- Result: `docs/silpo-mcp-integration-plan.md` — етапи та розподіл за ролями. PR #14 (злито).
+
+### Таксономія алергенів: `lactose` замість `milk`
+
+- Date: 2026-10-18.
+- Result: публічне значення `lactose` (лише лактоза) у контракті, бізнес-правилах,
+  записі рішень і сценаріях; збігається з backend і frontend. PR #17.
 
 ### Збереження preferences та ізоляція у PostgreSQL 18
 
@@ -69,7 +102,7 @@ Full-stack «Профіль і локація», Database owner, preferences і 
 - Result: Артем явно схвалив створення міграції; Prisma згенерувала
   `20260925104907_initial_schema` і застосувала її до локальної бази `cooksi`.
 - Verification: Prisma підтвердила відповідність бази схемі та згенерувала Client.
-- Follow-up: командний review міграції перед злиттям у main.
+- Follow-up: міграцію злито в main разом із профілем.
 
 ### Backend профілю та GitHub входу
 
@@ -126,14 +159,17 @@ Full-stack «Профіль і локація», Database owner, preferences і 
 ### Prisma migration
 
 - Status: Артем схвалив локальне створення та застосування 2026-09-25;
-  командний review потрібен перед злиттям.
+  міграції `initial_schema` і `account_avatar` злиті в main.
 - Rule: файли міграції генерує Prisma; не редагувати їх вручну.
+
+### Silpo MCP: прив'язка акаунта та зберігання токенів
+
+- Status: схвалено Артемом 2026-11-21 (Етап 1), див. ADR-0009.
+- Decision: токени «Сільпо» — в окремій таблиці `SilpoConnection`, лише зашифровані на рівні
+  застосунку; точна адреса не зберігається, магазин один для всіх і задається в env.
 
 ## Known Blockers
 
-- Повний `npm run verify` не проходить, тому що adapter contract test suite поки
-  порожній. 336 frontend і 34 backend тести проходять. Перевірку не можна вимикати або підміняти
-  фіктивними тестами.
 - Історично підтверджено один реальний GitHub-вхід; 2026-10-19 підтверджено
   preferences write/read та ізоляцію API/БД на PostgreSQL 18. Залишився браузерний
   сценарій із двома реальними GitHub-акаунтами на відновленій системі.
@@ -143,4 +179,6 @@ Full-stack «Профіль і локація», Database owner, preferences і 
 - AI використано для аналізу архітектури, підготовки Prisma draft, налаштування ESLint,
   декомпозиції profile flow, генерації типів, Zod-схеми й unit-тестів.
 - Результат перевірено через Prisma CLI, ESLint, TypeScript і Vitest.
+- AI використано для пошуку документації Silpo MCP, живих викликів MCP на читання
+  та запису рішень Етапу 1.
 - Рішення щодо scope, міграцій, публічного API та user identity приймає людина/команда.
