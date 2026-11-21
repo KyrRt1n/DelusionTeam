@@ -467,10 +467,12 @@ to the current task.
 - The user's exact address **is not stored by default**. Only `branchId`, the
   store's `displayName`, and `cityOrDistrict` are stored (see `StoreSelection`
   in the data model in `docs/02-architecture-and-mvp.md`).
-- The MCP OAuth session is stored outside the main application Prisma schema —
-  in a server-side encrypted session store (e.g., a separate table with
-  application-level encryption, or an external secret store), never as plain
-  text in `User`/`UserPreferences`.
+- The MCP OAuth session is stored separately from the user's profile data —
+  in a dedicated table (`SilpoConnection`, see
+  [ADR-0009](adr/0009-silpo-account-linking.md)) whose token columns are
+  encrypted at the application level (AES-256-GCM, key from the server
+  environment), never as plain text in `User`/`UserPreferences`. The table may
+  live in the main Prisma schema; the database only ever sees ciphertext.
 - In `AuditService` logs, tokens and exact addresses are redacted before
   writing, not after — i.e., the logging subsystem physically never receives
   these values as input.

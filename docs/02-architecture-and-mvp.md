@@ -76,7 +76,8 @@ Frontend не звертається до MCP або LLM напряму. Backend
    прямий конфлікт запускає bounded repair, невідомий/неоднозначний склад дає warning.
 8. Перерахувати бюджет детермінованим кодом.
 9. Показати план користувачу разом із `allergenRisk` і попередженням перевірити етикетку.
-10. **Post-MVP:** після явного підтвердження — `silpo_add_or_update_cart_products`.
+10. **Post-MVP:** після явного підтвердження — `silpo_add_cart_products` /
+    `silpo_update_cart_products` (старий `silpo_add_or_update_cart_products` — deprecated).
 11. **Post-MVP:** повторно прочитати кошик і показати validations та фактичну суму.
 
 Джерело: <https://ai-factory.silpo.ua/docs/mcp>.

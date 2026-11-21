@@ -34,7 +34,7 @@
 | [0006](0006-store-catalog-port-mock-first.md) | Каталог: порт `StoreCatalogPort`, mock за замовчуванням | Прийнято |
 | [0007](0007-llm-draft-only-deterministic-validation.md) | LLM лише чернетка, перевірки детерміновані | Прийнято |
 | [0008](0008-local-runtime-without-docker.md) | Локальний запуск без Docker на етапі каркаса | Прийнято (тимчасово) |
-| [0009](0009-silpo-account-linking.md) | Прив'язка акаунта «Сільпо» до користувача Cooksi | Запропоновано |
+| [0009](0009-silpo-account-linking.md) | Прив'язка акаунта «Сільпо» до користувача Cooksi | Прийнято |
 
 ## Шаблон
 

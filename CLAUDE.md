@@ -89,8 +89,9 @@ scripts/dev.mjs               runs backend and frontend together
 - Do not change the public API contract, `schema.prisma`, migrations, `.env.example`, CI or
   Docker without explicit permission from a human in this conversation.
 - Never edit `prisma/migrations/**`, `package-lock.json`, `dist/`, `node_modules/` by hand.
-- Never write to the Silpo cart (`silpo_add_or_update_cart_products`) without a user-confirmed
-  flag passed as a required parameter with no default (Safe-Write).
+- Never write to the Silpo cart (`silpo_add_cart_products`, `silpo_update_cart_products`, or any
+  other cart-writing tool; the old `silpo_add_or_update_cart_products` is deprecated) without a
+  user-confirmed flag passed as a required parameter with no default (Safe-Write).
 - The LLM never computes prices, totals, TDEE or allergen verdicts; deterministic code does.
 - Never invent nutrition data; allowed sources are `product`, `reference_estimate`, `unknown`.
 - Frontend never calls MCP or an LLM and never sees tokens or keys.
