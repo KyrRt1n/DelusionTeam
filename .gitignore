@@ -71,3 +71,7 @@ dist-ssr/
 
 # Local agent/user work log (personal; never commit)
 PERSONAL_PROGRESS.md
+
+# Claude Code: personal/local files (shared project settings may be committed later)
+.claude/settings.local.json
+.claude/launch.json
