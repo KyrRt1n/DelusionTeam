@@ -103,8 +103,6 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      Preferences persistence and two-user API/DB isolation were verified against
      real PostgreSQL 18 on 2026-10-19 with signed synthetic-user sessions; the
      two-real-GitHub-account browser flow remains pending.
-     Full `npm run verify` remains blocked by the empty
-     adapter contract test suite outside Artem's scope.
    - Follow-up plan requested by the Database owner:
      1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
         revalidate the Prisma draft (no migration).
