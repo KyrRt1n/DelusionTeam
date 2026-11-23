@@ -39,14 +39,15 @@ enum Unit {
 }
 
 model User {
-  id              String            @id @default(uuid()) @db.Uuid
-  githubId        String?           @unique
+  id              String           @id @default(uuid()) @db.Uuid
+  githubId        String?          @unique
   displayName     String
   avatarId        String?
-  createdAt       DateTime          @default(now())
+  createdAt       DateTime         @default(now())
   preferences     UserPreferences?
   storeSelections StoreSelection[]
   mealPlans       MealPlan[]
+  silpoConnection SilpoConnection?
 }
 
 model UserPreferences {
@@ -60,7 +61,7 @@ model UserPreferences {
   goal              String
   manualOverride    Json?
   isDemoProfile     Boolean  @default(true)
-  appliances       String[]
+  appliances        String[]
   budgetPerDay      Decimal  @db.Decimal(10, 2)
   budgetLevel       String?
   servings          Int
@@ -70,6 +71,18 @@ model UserPreferences {
   goalFreeText      String?
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Silpo account linked to a Cooksi user (ADR-0009). Tokens are AES-256-GCM encrypted ("v1:iv:tag:ct").
+model SilpoConnection {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @db.Uuid
+  accessTokenEnc  String
+  refreshTokenEnc String?
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model StoreSelection {
@@ -82,22 +95,32 @@ model StoreSelection {
   createdAt      DateTime @default(now())
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@unique([userId, provider, branchId])
+  @@index([userId])
 }
 
 model MealPlan {
-  id         String         @id @default(uuid()) @db.Uuid
-  userId     String         @db.Uuid
-  status     MealPlanStatus
-  budget     Decimal        @db.Decimal(10, 2)
-  servings   Int
-  goal       String
-  totalPrice Decimal?       @db.Decimal(10, 2)
-  createdAt  DateTime       @default(now())
-  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  meals      Meal[]
-  aiRuns     AiRun[]
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @db.Uuid
+  status          MealPlanStatus
+  budget          Decimal        @db.Decimal(10, 2)
+  servings        Int
+  goal            String
+  totalPrice      Decimal?       @db.Decimal(10, 2)
+  /// store branch the plan was matched in; null for plans saved before branches were stored
+  branchId        String?
+  /// cumulative portion factor of US-5.8 (1 = as planned)
+  portionScale    Decimal        @default(1) @db.Decimal(6, 3)
+  /// catalog the plan was matched with: "mock" (demo data) or "silpo"
+  catalogProvider String         @default("mock")
+  /// snapshot of the user's allergens and exclusions at planning time (re-checked on replacement)
+  allergens       String[]       @default([])
+  exclusions      String[]       @default([])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meals           Meal[]
+  aiRuns          AiRun[]
 
   @@index([userId, createdAt])
 }
@@ -121,6 +144,8 @@ model Ingredient {
   mealId        String        @db.Uuid
   canonicalName String
   amount        Decimal       @db.Decimal(12, 3)
+  /// amount at portionScale = 1 (US-5.8 scales from it, so repeated resizes never drift); null = amount
+  baseAmount    Decimal?      @db.Decimal(12, 3)
   unit          Unit
   optional      Boolean       @default(false)
   meal          Meal          @relation(fields: [mealId], references: [id], onDelete: Cascade)
@@ -140,6 +165,8 @@ model ProductMatch {
   price             Decimal         @db.Decimal(10, 2)
   nutritionJson     Json?
   nutritionSource   NutritionSource
+  /// product composition text from the catalog (null when the provider has none)
+  composition       String?
   checkedAt         DateTime
   ingredient        Ingredient      @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
 
