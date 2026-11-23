@@ -108,13 +108,17 @@ erDiagram
 | `PUT /api/account/avatar` | поза історіями | `{avatarId}` (суворо) | `200 {avatarId}` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
 | `GET /api/preferences` | US-1.3, US-4.1 | — | `200 UserProfile` | `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND` | ✅ |
 | `PUT /api/preferences` | US-1.5, US-3.1a…US-3.5 | `UserProfile` без `userId`, `updatedAt` | `200 UserProfile` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |
-| `GET /api/branches?query=` | Post-MVP (US 2.1–2.4) | query-рядок | `200 Branch[]` | `400 VALIDATION_FAILED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | ⏭ |
+| `GET /api/branches?query=` | вибір магазину (US 2.1–2.4, спрощено) | `query` ≤ 100 символів (суворо) | `200 Branch[]` (≤ 50; заголовки `x-catalog-provider`, `x-catalog-demo`) | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED` | ✅ |
 | `POST /api/meal-plans` | US-4.3, US-5.1, US-6.1, US-6.2, US-6.4 | `{branchId}` (суворо) | `201 MealPlanResult` (спрощений, див. API_CONTRACTS §5.1; підбір синхронний, тому без проміжного `202`) | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED`, `404 PROFILE_NOT_FOUND`, `404 PRODUCT_NOT_FOUND`, `415 VALIDATION_FAILED`, `422 NO_MATCHING_DISHES`, `424 PROVIDER_UNAVAILABLE`, `429 RATE_LIMITED`, `500 INTERNAL_ERROR` | ✅ |
 | `GET /api/meal-plans/:id` | US-5.1…US-5.7, US-6.1, US-6.2, US-6.4 | — | `200 MealPlanResult` (спрощений) | `401 AUTH_EXPIRED`, `404 MEAL_PLAN_NOT_FOUND` (також для чужого плану й некоректного id) | ✅ |
-| `POST /api/meal-plans/:id/recalculate` | US-6.3 (ручна заміна, G-14) | `{ingredientId, action:"replace"}` | `200 MealPlanResult` | `400`, `404 PRODUCT_NOT_FOUND`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
-| `POST /api/meal-plans/:id/resize` | US-5.8 | `{direction:"smaller"\|"larger"}` | `200 MealPlanResult` | `400`, `409 OVER_BUDGET_UNRESOLVABLE`, `424` | 🟡 |
+| `POST /api/meal-plans/:id/recalculate` | US-6.3 (ручна заміна, G-14) | `{ingredientId: uuid, action:"replace"}` (суворо) | `200 MealPlanResult` | `400 VALIDATION_FAILED` (також інгредієнт не з плану), `401`, `404 MEAL_PLAN_NOT_FOUND`, `404 PRODUCT_NOT_FOUND` (немає придатної заміни, план не змінено), `424`, `429` | ✅ |
+| `POST /api/meal-plans/:id/resize` | US-5.8 | `{direction:"smaller"\|"larger"}` (суворо; ×0.75 / ×1.3 від початкових кількостей, межі 0.4…2.9) | `200 MealPlanResult` (перевищення бюджету — статус `over_budget`, не помилка) | `400 VALIDATION_FAILED` (`details.reason:"limit"` на межі), `401`, `404 MEAL_PLAN_NOT_FOUND` | ✅ |
 | `POST /api/meal-plans/:id/cart/confirm` | Post-MVP (запис у кошик) | `{confirmed:true}` | `200 CartResult` | `400 VALIDATION_FAILED` (якщо не `true`), `401`, `409` (зміна ціни/наявності, код не визначено, G-12), `424` | ⏭ |
-| `GET /api/meal-plans` | US-5.7 | — | `200 MealPlanResult[]` 📝 | `401 AUTH_EXPIRED` | немає в контракті (G-5) |
+| `GET /api/meal-plans?limit=` | US-5.6, US-5.7 | `limit` 1…50 (необов'язковий) | `200 MealPlanListItem[]` (лише власні, новіші спершу) | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ (G-5 закрито) |
+| `GET /api/silpo/connection` | ADR-0009 | — | `200 {configured, connected, expiresAt}` | `401 AUTH_EXPIRED` | ✅ |
+| `POST /api/silpo/connect` | ADR-0009 | — | `200 {authorizeUrl}` + cookie PKCE/state (10 хв, `Path=/api/silpo`) | `401`, `424 PROVIDER_UNAVAILABLE`, `503 PROVIDER_UNAVAILABLE` (не налаштовано) | ✅ |
+| `GET /api/silpo/callback` | ADR-0009 | query `code`, `state` | `302` на `settings?silpo=connected\|error` | — (будь-яка помилка → `?silpo=error`) | ✅ |
+| `DELETE /api/silpo/connection` | ADR-0009 | — | `204` | `401 AUTH_EXPIRED` | ✅ |
 
 Правила для всіх маршрутів, що змінюють або повертають дані користувача:
 

@@ -349,10 +349,18 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 `MealPlanResult`, implemented in `backend/src/http/schemas/mealPlans.ts`. Differences from §5:
 
 - **Omitted fields:** `dailyNutritionTarget`, `isDemoProfile`, `dishes[].draftKcalEstimate`,
-  `dishes[].draftProteinEstimate`, `matchedIngredients[].nutrition` and `.allergenRisk`.
-  The deterministic planner has no estimates, the mock catalog has no nutrition or composition data,
-  and the schema has no column for the user's allergens at planning time. Nutrition is therefore
-  not shown (never invented). `dishes[].containsAllergens` comes from the recipe template.
+  `dishes[].draftProteinEstimate`. `dishes[].containsAllergens` comes from the recipe template.
+- **Nutrition (US-5.4):** `matchedIngredients[].nutrition = { source, perServing | null }` from product
+  data only (per 100 g/ml × amount ÷ servings; pieces have no weight → `unknown`); `dishes[].nutrition` and
+  top-level `nutrition` = `{ perServing, total, isComplete, source, unknownIngredientIds }` — sums cover
+  known ingredients only and `isComplete:false` marks the rest; unknown values are never zeros.
+- **Allergen risk (US-5.5):** `matchedIngredients[].allergenRisk` (§5 shape) against `allergens`, the
+  snapshot of the user's allergens at planning time. A product that names a selected allergen is never
+  matched or offered as a replacement; traces/missing composition give `warning`.
+- **Plan context:** `updatedAt`, `branchId` (null for older plans), `catalog: { provider: "mock"|"silpo",
+  isDemoData }`, `portion: { scale, canMakeSmaller, canMakeLarger }` (US-5.8).
+- **List (US-5.7):** `GET /api/meal-plans` returns `MealPlanListItem[]` = `{ mealPlanId, status, createdAt,
+  updatedAt, budget, totalPrice, servings, portionScale, branchId, catalog, dishTitles }`.
 - **Added `servings`.**
 - **Added `shoppingList`** — the aggregated purchase: ingredients that share a product are merged and
   `quantity = ceil(Σ need / packageSize)`. `items[]` carry `price`, `quantity`, `lineTotal`, `baseUnit`
@@ -645,7 +653,7 @@ Notes on the example:
 | Method | Endpoint | Request schema | Response schema |
 | --- | --- | --- | --- |
 | GET | `/api/health` | — | `{ status: "ok", provider: "mock" \| "silpo", db: boolean }` |
-| GET | `/api/branches?query=` | query string | `Branch[]` |
+| GET | `/api/branches?query=` | `{ query?: string ≤ 100 }` | `Branch[]` |
 | GET | `/api/preferences` | — | `UserProfile` |
 | PUT | `/api/preferences` | `UserProfileSchema.partial({ userId: true, updatedAt: true })` | `UserProfile` |
 | GET | `/api/auth/github` | — | `302` to GitHub authorization URL |
@@ -654,9 +662,14 @@ Notes on the example:
 | POST | `/api/auth/logout` | session cookie | `204`; clears session cookie |
 | PUT | `/api/account/avatar` | `{ avatarId: AvatarId }` (strict; session cookie) | `{ avatarId: AvatarId }` |
 | POST | `/api/meal-plans` | `{ branchId: string }` | `MealPlanResult` (status may be an intermediate one) |
+| GET | `/api/meal-plans?limit=` | `{ limit?: 1..50 }` | `MealPlanListItem[]` (§5.1) |
 | GET | `/api/meal-plans/:id` | — | `MealPlanResult` \| `ApiErrorSchema` |
 | POST | `/api/meal-plans/:id/recalculate` | `{ ingredientId: string, action: "replace" }` | `MealPlanResult` |
 | POST | `/api/meal-plans/:id/resize` | `{ direction: "smaller" \| "larger" }` | `MealPlanResult` |
+| GET | `/api/silpo/connection` | — | `{ configured: boolean, connected: boolean, expiresAt: string \| null }` |
+| POST | `/api/silpo/connect` | — | `{ authorizeUrl: string }` |
+| GET | `/api/silpo/callback` | `code`, `state` query | `302` to `settings?silpo=connected\|error` |
+| DELETE | `/api/silpo/connection` | — | `204` |
 | POST | `/api/meal-plans/:id/cart/confirm` | `ConfirmCartRequestSchema` | `CartResultSchema` \| `ApiErrorSchema` |
 
 Any route that returns an error responds with a body matching
