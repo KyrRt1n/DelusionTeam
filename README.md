@@ -41,8 +41,23 @@ curl http://localhost:3000/api/health
 Відкрийте `http://localhost:5173/` — стартова сторінка Cooksi. `db: false` у відповіді
 означає, що PostgreSQL недоступний або `DATABASE_URL` невірний. Перевірки коду:
 `npm run lint`, `npm run typecheck`, `npm run test`. Повний `npm run verify` виконує ще й
-`test:contract` (контрактний набір `StoreCatalogPort` для `MockCatalogAdapter`) і має
+`test:contract` (контрактний набір `StoreCatalogPort` для мок- і Silpo-адаптера) і має
 завершуватися кодом 0.
+
+## Тести
+
+Усі автотести (frontend і backend) запускаються однією командою з кореня репозиторію:
+
+```bash
+npm run verify
+```
+
+Вона послідовно виконує lint, typecheck, Vitest у обох workspace і контрактні тести каталогу
+(`StoreCatalogPort` для мок- і Silpo-адаптера на записаних відповідях). Тести не ходять у мережу
+й не змінюють базу. Окремо: `npm run test` — лише тести, `npm run test --workspace=backend` —
+лише backend. Стратегія — [docs/testing-strategy.md](docs/testing-strategy.md), звіт —
+[docs/testing-report.md](docs/testing-report.md), промпти — [6.1](prompts/6.1_testing_strategy.md),
+[6.2](prompts/6.2_test_generation.md), [6.3](prompts/6.3_qa_audit_and_debugging.md).
 
 ## Як перевірити перший робочий сценарій
 
@@ -200,6 +215,12 @@ User Journey, карта історій, межі MVP, декомпозиція,
 - [Вибір стеку та ADR](prompts/4.2_adr_generation.md)
 - [Технічні контракти](prompts/4.3_technical_contracts.md)
 - [Каркас проєкту та правила для ШІ](prompts/4.4_scaffolding_skeleton.md)
+- [Генерація коду першого сценарію](prompts/5.1_code_generation.md)
+- [Виправлення та рефакторинг](prompts/5.2_fixing_and_refactoring.md)
+- [AI code review](prompts/5.3_ai_code_review.md)
+- [Тестова стратегія](prompts/6.1_testing_strategy.md)
+- [Генерація автотестів від вимог](prompts/6.2_test_generation.md)
+- [QA-аудит тестів і пошук багів](prompts/6.3_qa_audit_and_debugging.md)
 
 - [Головний шлях користувача (User Journey)](prompts/3.1_user_journey.md)
 - [Пул драфтів історій та карта (Story Drafts)](prompts/3.2_story_drafts.md)
