@@ -1,5 +1,4 @@
 // app.ts — Fastify instance assembly and route registration.
-// TODO [repo-init]: stub only. Full setup in Week 2.
 
 import Fastify from "fastify";
 import { catalogProviderFromEnv, healthRoutes } from "./http/routes/health.js";
@@ -14,11 +13,15 @@ import { z } from "zod";
 import { authRoutes, resolveExistingUserId, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
 import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
-import { BasketService } from "./domain/basket/BasketService.js";
-import { CatalogMatcher } from "./domain/catalog/CatalogMatcher.js";
 import { MealPlanner } from "./domain/planning/MealPlanner.js";
 import { MealPlanService } from "./domain/planning/MealPlanService.js";
-import { createCatalogPort } from "./infra/catalog/index.js";
+import { createCatalogResolver } from "./infra/catalog/CatalogResolver.js";
+import { DEFAULT_SILPO_MCP_URL, SilpoMcpClient } from "./infra/catalog/silpo/SilpoMcpClient.js";
+import { PrismaSilpoConnectionStore } from "./infra/db/PrismaSilpoConnectionStore.js";
+import { SilpoConnectionService } from "./infra/silpo/SilpoConnectionService.js";
+import { SilpoOAuthClient } from "./infra/silpo/SilpoOAuthClient.js";
+import { parseTokenKey } from "./infra/silpo/tokenCrypto.js";
+import { silpoRoutes } from "./http/routes/silpo.js";
 import { PrismaMealPlanRepository } from "./infra/db/PrismaMealPlanRepository.js";
 
 const AuthConfigSchema = z.object({
@@ -43,6 +46,33 @@ function authOptions(): AuthOptions | null {
   };
 }
 
+const SilpoConfigSchema = z.object({
+  SILPO_MCP_URL: z.string().url().default(DEFAULT_SILPO_MCP_URL),
+  SILPO_OAUTH_CLIENT_ID: z.string().min(1),
+  SILPO_OAUTH_REDIRECT_URI: z.string().url(),
+  SILPO_TOKEN_ENC_KEY: z.string().min(1),
+});
+
+/** Silpo linking works only with CATALOG_PROVIDER=silpo, a configured sign-in and complete Silpo settings. */
+function silpoConnections(auth: AuthOptions | null): SilpoConnectionService | null {
+  if (!auth || catalogProviderFromEnv() !== "silpo") return null;
+  const parsed = SilpoConfigSchema.safeParse({ ...process.env, SILPO_MCP_URL: process.env["SILPO_MCP_URL"] || undefined });
+  if (!parsed.success) return null;
+  let key: Buffer;
+  try {
+    key = parseTokenKey(parsed.data.SILPO_TOKEN_ENC_KEY);
+  } catch {
+    return null;
+  }
+  const mcpUrl = parsed.data.SILPO_MCP_URL;
+  return new SilpoConnectionService(
+    new PrismaSilpoConnectionStore(prisma),
+    new SilpoOAuthClient({ mcpUrl, clientId: parsed.data.SILPO_OAUTH_CLIENT_ID, redirectUri: parsed.data.SILPO_OAUTH_REDIRECT_URI }),
+    key,
+    (token) => new SilpoMcpClient(token, mcpUrl),
+  );
+}
+
 export function buildApp() {
   const app = Fastify({ logger: true });
   const auth = authOptions();
@@ -64,17 +94,24 @@ export function buildApp() {
     service: profiles,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
-  void app.register(branchesRoutes);
-  const catalog = createCatalogPort();
+  const silpo = silpoConnections(auth);
+  if (catalogProviderFromEnv() === "silpo" && !silpo) {
+    app.log.warn("CATALOG_PROVIDER=silpo but Silpo linking is not configured: every user plans with demo data");
+  }
+  const resolveCatalog = createCatalogResolver({ provider: catalogProviderFromEnv(), silpo });
+  void app.register(silpoRoutes, {
+    silpo,
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
+    sessionSecret: auth?.sessionSecret ?? null,
+    frontendUrl: auth?.frontendUrl ?? null,
+  });
+  void app.register(branchesRoutes, {
+    resolveCatalog,
+    resolveUserId: (request) => resolveExistingUserId(request, auth),
+  });
   void app.register(mealPlansRoutes, {
-    service: new MealPlanService(
-      new PrismaMealPlanRepository(prisma),
-      new MealPlanner(),
-      new CatalogMatcher(catalog),
-      new BasketService(catalog),
-    ),
+    service: new MealPlanService(new PrismaMealPlanRepository(prisma), new MealPlanner(), resolveCatalog),
     profiles,
-    catalog,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
 

@@ -100,16 +100,16 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
      typecheck and backend build. Artem approved and applied the initial migration to local
      PostgreSQL on 2026-09-25; GitHub OAuth App is registered. One live GitHub
      sign-in succeeded: `/api/auth/me` returned 200 with a user read from PostgreSQL.
-     Preferences persistence and two-user isolation remain to be verified.
-     Full `npm run verify` remains blocked by empty
-     frontend and adapter contract test suites outside Artem's scope.
+     Preferences persistence and two-user API/DB isolation were verified against
+     real PostgreSQL 18 on 2026-10-19 with signed synthetic-user sessions; the
+     two-real-GitHub-account browser flow remains pending.
    - Follow-up plan requested by the Database owner:
      1. [done] Align `UserPreferences` persistence fields with `docs/API_CONTRACTS.md` and
         revalidate the Prisma draft (no migration).
      2. [done] Add the Zod profile boundary and a tested `ProfileService` independent of
         HTTP/Prisma.
      3. [done in code] Connect GET/PUT preferences routes to Prisma and GitHub session
-        identity; live DB/API verification remains pending.
+        identity; live DB/API verification passed 2026-10-19; browser OAuth check pending.
    - 2026-09-25 scope update authorized by Artem: implement the repository and routes now,
      with an injectable authenticated-user resolver and fail-closed 401 behavior until auth
      exists. Subsequent update: Artem authorized Cooksi OAuth; GitHub chosen for the
@@ -147,10 +147,14 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   Do not treat an empty suite as success.
 - Who decides: Platform/QA engineer (Ображей Олександр Валерійович).
 
-### [BLOCKER] Full profile OAuth/DB verification needs preferences and two-user checks
+### [BLOCKER, partially resolved] Two-account browser OAuth verification remains
 - Discovered: 2026-09-25, task prisma-schema-draft/profile persistence
-- Symptom: one live sign-in works, but preferences persistence and two-user
-  isolation have not yet been checked against PostgreSQL.
+- Remaining symptom: the two-real-GitHub-account browser flow has not been checked
+  on the restored system. API/DB isolation is verified with signed synthetic-user sessions.
+- Verified 2026-10-19: PostgreSQL 18 running; both existing migrations applied to cooksi.
+  Real preferences routes/service/Prisma repository persist settings across a new
+  app/client connection and isolate two users, including body/query userId spoofing.
+  Invalid writes and missing/forged sessions are rejected; synthetic rows cleaned up.
 - Already checked: local PostgreSQL 16 is running; the `cooksi` connection succeeded.
   Prisma created and applied `20260925104907_initial_schema`, committed as `111fdfa`.
   GitHub OAuth completed successfully, and `/api/auth/me` returned 200 with the
@@ -163,19 +167,21 @@ response shape should be marked as provisional and refined once [mcp-spike] is d
   connection and schema are verified; live GitHub callback, saved preferences,
   and two-account isolation still need browser verification. The backend must
   stay running for `/api/auth/me` to work.
-- Proposed fallback: run a real preferences read/write check and a second-account
-  isolation test without exposing secrets or changing another participant’s frontend.
+- Next check: exercise two real GitHub accounts in the browser without exposing
+  secrets or changing another participant's frontend.
 - Who decides: Artem (Database owner).
 
-### [BLOCKER] Profile allergen contract differs from backend validation
+### [BLOCKER, partially resolved] Profile exclusions contract differs from backend validation
 - Discovered: 2026-09-27, frontend preferences integration
-- Symptom: `docs/API_CONTRACTS.md` lists `milk` and omits `exclusions` in
-  `UserProfileSchema`, while `backend/src/http/schemas/preferences.ts` accepts
-  `lactose` and requires `exclusions`.
-- Already checked: frontend request/response handling follows the implemented
-  backend schema; no API contract or backend code was changed.
-- Proposed fallback: the Profile/API owners agree on the public allergen meanings
-  and align the documentation and backend in a separate reviewed task.
+- Remaining symptom: `docs/API_CONTRACTS.md` omits `exclusions` in
+  `UserProfileSchema`, while `backend/src/http/schemas/preferences.ts` requires it.
+- Resolved 2026-10-18: Artem explicitly chose `lactose`; API documentation,
+  business rules, decision record and acceptance scenarios now use that value,
+  matching the existing backend/frontend value. The former umbrella milk rule is superseded.
+- Artem also removed store selection and its test task from his old personal
+  TODO list to follow the approved Post-MVP boundary; technical Task Queue unchanged.
+- Proposed fallback: the Profile/API owners agree on exclusions and align
+  documentation and backend in a separate reviewed task.
 - Who decides: Artem (Profile/Database owner) and Product/UX owner.
 
 The technical MCP blocker, if it appears during `[mcp-spike]`, must be recorded here

@@ -4,13 +4,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { routes } from "../../app/routes.js";
 import { Button, ButtonLink } from "../../components/ui/Button.js";
 import BudgetSummary from "../../components/mealPlan/BudgetSummary.js";
-import { demoServings, formatMoney, omeletteProducts, omeletteTotal } from "../../features/mealPlan/demoData.js";
+import { demoServings, demoStore, formatMoney, omeletteProducts, omeletteTotal } from "../../features/mealPlan/demoData.js";
 import { useMealPlan, type DemoCartId } from "../../features/mealPlan/MealPlanProvider.js";
 
 export default function CartReviewPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { confirmedCartId, form, products, replacementApplied, selectedStore, setCartConfirmed, total } = useMealPlan();
+  const { confirmedCartId, form, products, setCartConfirmed, total } = useMealPlan();
   const isOmelette = searchParams.get("dish") === "omelette";
   const cartId: DemoCartId = isOmelette ? "omelette" : "chicken";
   const confirmed = confirmedCartId === cartId;
@@ -29,16 +29,16 @@ export default function CartReviewPage() {
 
         <div className="cart-layout">
           <div className="cart-main">
-            <div className="store-summary"><span className="product-icon" aria-hidden="true"><AppIcon name="pin" /></span><span><strong>{selectedStore.name}</strong><small>{selectedStore.meta}</small></span><em>Демо-каталог</em></div>
+            <div className="store-summary"><span className="product-icon" aria-hidden="true"><AppIcon name="pin" /></span><span><strong>{demoStore.name}</strong><small>{demoStore.meta}</small></span><em>Демо-каталог</em></div>
             <div className="allergen-warning"><strong>Перевірте етикетки перед покупкою</strong><span>Backend має повторно перевірити склад. Непідтверджений товар не можна вважати безпечним за замовчуванням.</span></div>
 
             <h2 className="section-title">Товари для demo-рецепта на {demoServings} порції</h2>
             {form.servings !== demoServings && <div className="external-action-note"><strong>Фіксований demo-набір</strong><span>Ви обрали {form.servings} порції. Точну кількість упаковок перерахує backend після інтеграції.</span></div>}
             <div className="cart-products">
-              {displayProducts.map((product, index) => (
+              {displayProducts.map((product) => (
                 <article className="cart-product" key={product.name}>
                   <span className="product-icon" aria-hidden="true"><AppIcon name={product.icon} /></span>
-                  <span><strong>{product.name}</strong><small>{product.meta}</small>{!isOmelette && index === 0 && replacementApplied && <em>Заміна збережена</em>}</span>
+                  <span><strong>{product.name}</strong><small>{product.meta}</small></span>
                   <b>{formatMoney(product.price)}</b>
                 </article>
               ))}

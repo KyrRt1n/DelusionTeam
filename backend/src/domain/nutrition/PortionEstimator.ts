@@ -1,6 +1,60 @@
-// PortionEstimator — portion scaling; demo profile vs custom user calories/goal.
-// TODO [repo-init]: stub only. Business logic to be implemented in Week 2.
+// PortionEstimator — "Менше" / "Більше" for a ready plan (US-5.8).
+// Amounts scale from the ORIGINAL (portionScale = 1) amounts, so repeated presses never drift;
+// products stay the same, only whole packages, prices and leftovers are recomputed by the basket code.
 
-export class PortionEstimator {
-  // stub
+import { calculatePackagesNeeded, round3 } from "../catalog/packages.js";
+import type { MatchedLine, PlannedDish } from "../planning/types.js";
+
+export type ResizeDirection = "smaller" | "larger";
+
+export const RESIZE_FACTORS: Readonly<Record<ResizeDirection, number>> = { smaller: 0.75, larger: 1.3 };
+export const MIN_PORTION_SCALE = 0.4;
+export const MAX_PORTION_SCALE = 2.9;
+
+export class PortionLimitError extends Error {
+  constructor(readonly direction: ResizeDirection, readonly portionScale: number) {
+    super(`Portion scale ${portionScale} cannot go ${direction}`);
+    this.name = "PortionLimitError";
+  }
+}
+
+export function nextPortionScale(current: number, direction: ResizeDirection): number {
+  const next = round3(current * RESIZE_FACTORS[direction]);
+  if (next < MIN_PORTION_SCALE || next > MAX_PORTION_SCALE) throw new PortionLimitError(direction, current);
+  return next;
+}
+
+/** Whether one more press in this direction is still allowed (the UI disables the button otherwise). */
+export function canResize(current: number, direction: ResizeDirection): boolean {
+  const next = round3(current * RESIZE_FACTORS[direction]);
+  return next >= MIN_PORTION_SCALE && next <= MAX_PORTION_SCALE;
+}
+
+/** Pieces (eggs, bananas) stay whole: at least one, rounded to the nearest piece. */
+function scaledAmount(base: number, unit: PlannedDish["ingredients"][number]["unit"], scale: number): number {
+  const value = base * scale;
+  return unit === "pcs" ? Math.max(1, Math.round(value)) : round3(value);
+}
+
+export function resizeDishes(dishes: PlannedDish[], scale: number): PlannedDish[] {
+  return dishes.map((dish) => ({
+    ...dish,
+    ingredients: dish.ingredients.map((ingredient) => {
+      const base = ingredient.baseAmount ?? ingredient.amount;
+      return { ...ingredient, baseAmount: base, amount: scaledAmount(base, ingredient.unit, scale) };
+    }),
+  }));
+}
+
+/** Per-ingredient package counts for the new amounts; the shopping list aggregates them again. */
+export function resizeLines(dishes: PlannedDish[], lines: MatchedLine[]): MatchedLine[] {
+  const ingredients = new Map(dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient] as const)));
+  return lines.map((line) => {
+    const ingredient = ingredients.get(line.ingredientId);
+    if (!ingredient || !line.product) return line;
+    return {
+      ...line,
+      quantity: calculatePackagesNeeded(ingredient.amount, ingredient.unit, line.product.packageSize, line.product.packageUnit),
+    };
+  });
 }

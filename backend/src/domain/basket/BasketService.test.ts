@@ -44,7 +44,8 @@ function fakeCatalog(products: FakeProduct[]): StoreCatalogPort {
         .sort((left, right) => left.price - right.price)
         .map((product) => toMatch(product, ""));
     },
-    getProductDetails: unsupported,
+    // No product data in these tests: details are "not found", so nutrition/composition stay unknown.
+    getProductDetails: () => Promise.reject(Object.assign(new Error("no details"), { name: "ProductNotFoundError" })),
     addItemsToCart: unsupported,
     getCart: unsupported,
   };

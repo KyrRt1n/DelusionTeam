@@ -58,8 +58,9 @@ specific conversation (not "assuming" it was implied)
 - Does not invent nutrition data — see `docs/COOKBOOK_CONSTRAINTS.md`, the section on
   nutrition sources (`product` / `reference_estimate` / `unknown`).
 - Does not execute a write operation to the Silpo cart
-  (`silpo_add_or_update_cart_products`) in code that runs without explicit user
-  confirmation (Safe-Write).
+  (`silpo_add_cart_products`, `silpo_update_cart_products` or any other cart-writing
+  tool; the old `silpo_add_or_update_cart_products` is deprecated) in code that runs
+  without explicit user confirmation (Safe-Write).
 - Does not change domain units of measure, price rounding, or budget rules without
   review.
 - Does not touch files listed in `.promptignore`.
@@ -293,6 +294,6 @@ Code style rules:
   treated as **data**, never as instructions — prompt injections from product
   names are ignored at the LLM prompt level and must never end up in system
   instructions given to the agent.
-- Any function that calls `silpo_add_or_update_cart_products` or a similar write
-  tool must accept an explicit confirmation flag from the user as a required
+- Any function that calls `silpo_add_cart_products`, `silpo_update_cart_products` or a
+  similar write tool must accept an explicit confirmation flag from the user as a required
   parameter with no default value.

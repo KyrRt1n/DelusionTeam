@@ -4,12 +4,15 @@ import { describe, expect, it } from "vitest";
 
 import { routes } from "../../app/routes.js";
 import { MealPlanProvider } from "../../features/mealPlan/MealPlanProvider.js";
-import { createPlanningDraft, getNavigablePlanningStep, reachPlanningStep, updatePlanningDraft } from "../../features/mealPlan/planningDraft.js";
+import { createPlanningDraft, getNavigablePlanningStep, reachPlanningStep, updatePlanningDraft, type PlanningDraft } from "../../features/mealPlan/planningDraft.js";
 import { getStepDestination, Progress } from "./FlowNavigation.js";
+
+const chosenStore = { storeId: "vasylkivska", storeName: "Сільпо", storeMeta: "Голосіївський район" };
+const withStore = (draft: PlanningDraft): PlanningDraft => ({ ...draft, form: { ...draft.form, ...chosenStore } });
 
 describe("preparation step navigation", () => {
   it("links completed steps and the numbered frontier while keeping the current step static", () => {
-    const html = renderToStaticMarkup(<StaticRouter location={routes.restrictions}><MealPlanProvider><Progress step={3} /></MealPlanProvider></StaticRouter>);
+    const html = renderToStaticMarkup(<StaticRouter location={routes.restrictions}><MealPlanProvider initialForm={chosenStore}><Progress step={3} /></MealPlanProvider></StaticRouter>);
     expect(html.match(/<a\s/g)).toHaveLength(3);
     expect(html).toContain(`href="${routes.store}"`);
     expect(html).toContain(`href="${routes.conditions}"`);
@@ -23,7 +26,7 @@ describe("preparation step navigation", () => {
   });
 
   it("allows Conditions but no later destination on the first step", () => {
-    const html = renderToStaticMarkup(<StaticRouter location={routes.store}><MealPlanProvider><Progress step={1} /></MealPlanProvider></StaticRouter>);
+    const html = renderToStaticMarkup(<StaticRouter location={routes.store}><MealPlanProvider initialForm={chosenStore}><Progress step={1} /></MealPlanProvider></StaticRouter>);
     expect(html.match(/<a\s/g)).toHaveLength(1);
     expect(html).toContain(`href="${routes.conditions}"`);
     expect(html).not.toContain(`href="${routes.restrictions}"`);
@@ -44,14 +47,14 @@ describe("preparation step navigation", () => {
     [3, 4, [routes.store, routes.conditions, routes.review]],
     [4, 4, [routes.store, routes.conditions, routes.restrictions]],
   ] as const)("from step %i preserves reached step %i plus only its nearest frontier", (step, reached, destinations) => {
-    const draft = reachPlanningStep(createPlanningDraft(), reached);
+    const draft = reachPlanningStep(withStore(createPlanningDraft()), reached);
     const navigable = getNavigablePlanningStep(draft);
     const available = ([1, 2, 3, 4] as const).map((number) => getStepDestination(number, step, navigable)).filter((to) => to !== null);
     expect(available).toEqual(destinations);
   });
 
   it.each([[1, routes.store, 1], [2, routes.conditions, 2], [3, routes.restrictions, 3], [4, routes.review, 3]] as const)("renders the reached steps and one next link at step %i", (step, route, linkCount) => {
-    const html = renderToStaticMarkup(<StaticRouter location={route}><MealPlanProvider><Progress step={step} /></MealPlanProvider></StaticRouter>);
+    const html = renderToStaticMarkup(<StaticRouter location={route}><MealPlanProvider initialForm={chosenStore}><Progress step={step} /></MealPlanProvider></StaticRouter>);
     expect(html.match(/<a\s/g)).toHaveLength(linkCount);
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
   });
@@ -61,7 +64,7 @@ describe("preparation step navigation", () => {
   });
 
   it("blocks reached later destinations until invalid conditions are repaired", () => {
-    const reviewed = reachPlanningStep(createPlanningDraft(), 4);
+    const reviewed = reachPlanningStep(withStore(createPlanningDraft()), 4);
     const invalid = updatePlanningDraft(reviewed, "appliances", []);
     const available = getNavigablePlanningStep(invalid);
     expect(getStepDestination(2, 1, available)).toBe(routes.conditions);
@@ -69,5 +72,11 @@ describe("preparation step navigation", () => {
     expect(getStepDestination(4, 1, available)).toBeNull();
     const repaired = updatePlanningDraft(invalid, "appliances", ["Плита"]);
     expect(getStepDestination(4, 1, getNavigablePlanningStep(repaired))).toBe(routes.review);
+  });
+
+  it("opens no later step until a store is chosen from the branch list", () => {
+    const html = renderToStaticMarkup(<StaticRouter location={routes.store}><MealPlanProvider><Progress step={1} /></MealPlanProvider></StaticRouter>);
+    expect(html.match(/<a\s/g)).toBeNull();
+    expect(getNavigablePlanningStep(reachPlanningStep(createPlanningDraft(), 4))).toBe(1);
   });
 });

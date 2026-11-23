@@ -1,6 +1,7 @@
-// PrismaMealPlanRepository — persists a plan into the existing MealPlan/Meal/Ingredient/ProductMatch tables
-// (no schema change). Fields without a column — meal slot, appliances, allergens, steps, order and the
-// "replaced from" marker — live in Meal.instructions (JSON) and are validated with Zod on read.
+// PrismaMealPlanRepository — persists a plan into the MealPlan/Meal/Ingredient/ProductMatch tables.
+// Fields without a column — meal slot, appliances, allergens, steps, order and the "replaced from"
+// marker — live in Meal.instructions (JSON) and are validated with Zod on read. Nutrition per 100 g is
+// stored in ProductMatch.nutritionJson (validated on read; source "unknown" when absent).
 
 import {
   MealPlanStatus as DbStatus,
@@ -13,9 +14,9 @@ import {
   type ProductMatch,
 } from "@prisma/client";
 import { z } from "zod";
-import type { MealPlanRepository } from "../../domain/planning/MealPlanService.js";
-import type { MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "../../domain/planning/types.js";
-import { ALLERGEN_VALUES, APPLIANCE_VALUES } from "../../domain/profile/types.js";
+import type { MealPlanRepository, MealPlanSummary, UpdateResult } from "../../domain/planning/MealPlanService.js";
+import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "../../domain/planning/types.js";
+import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/profile/types.js";
 
 const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
@@ -29,6 +30,16 @@ const InstructionsSchema = z.object({
   /** ingredientId -> providerProductId of the product it replaced */
   replacements: z.record(z.string()),
 });
+
+const NutritionSchema = z.object({
+  kcal: z.number().nonnegative(),
+  proteinG: z.number().nonnegative(),
+  fatG: z.number().nonnegative(),
+  carbsG: z.number().nonnegative(),
+});
+
+const isAllergen = (value: string): value is Allergen => (ALLERGEN_VALUES as readonly string[]).includes(value);
+const toProvider = (value: string): CatalogProvider => (value === "silpo" ? "silpo" : "mock");
 
 type Row = MealPlan & { meals: Array<Meal & { ingredients: Array<Ingredient & { productMatch: ProductMatch | null }> }> };
 
@@ -66,6 +77,7 @@ function toPlan(row: Row): StoredMealPlan {
         amount: ingredient.amount.toNumber(),
         unit: fromDbUnit(ingredient.unit),
         optional: ingredient.optional,
+        ...(ingredient.baseAmount ? { baseAmount: ingredient.baseAmount.toNumber() } : {}),
       })),
       steps: instructions.steps,
       containsAllergens: instructions.containsAllergens,
@@ -83,6 +95,9 @@ function toPlan(row: Row): StoredMealPlan {
               packageUnit: fromDbUnit(match.packageUnit),
               price: match.price.toNumber(),
               checkedAt: match.checkedAt.toISOString(),
+              nutritionPer100g:
+                match.nutritionSource === NutritionSource.PRODUCT ? (NutritionSchema.safeParse(match.nutritionJson).data ?? null) : null,
+              composition: match.composition,
             }
           : null,
         quantity: match?.quantity ?? 0,
@@ -95,94 +110,171 @@ function toPlan(row: Row): StoredMealPlan {
     id: row.id,
     userId: row.userId,
     status: toStatus(row.status),
+    branchId: row.branchId,
+    catalogProvider: toProvider(row.catalogProvider),
+    portionScale: row.portionScale.toNumber(),
+    allergens: row.allergens.filter(isAllergen),
+    exclusions: row.exclusions,
     budget: row.budget.toNumber(),
     servings: row.servings,
     goal: row.goal,
     totalPrice: row.totalPrice?.toNumber() ?? 0,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
     dishes,
     lines,
   };
 }
 
+const INCLUDE = { meals: { include: { ingredients: { include: { productMatch: true } } } } } as const;
+
+/** Nested create of the plan's meals, ingredients and product matches. */
+function mealsData(plan: StoredMealPlan) {
+  const lineByIngredient = new Map(plan.lines.map((line) => [line.ingredientId, line]));
+  return plan.dishes.map((dish, position) => {
+    const replacements: Record<string, string> = {};
+    for (const ingredient of dish.ingredients) {
+      const original = lineByIngredient.get(ingredient.ingredientId)?.replacementOf;
+      if (original) replacements[ingredient.ingredientId] = original;
+    }
+    return {
+      id: dish.dishId,
+      title: dish.title,
+      minutes: dish.minutes,
+      instructions: {
+        position,
+        mealSlot: dish.mealSlot,
+        requiredAppliances: dish.requiredAppliances,
+        containsAllergens: dish.containsAllergens,
+        steps: dish.steps,
+        ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
+        replacements,
+      },
+      ingredients: {
+        create: dish.ingredients.map((ingredient) => {
+          const line = lineByIngredient.get(ingredient.ingredientId);
+          const match = line?.product;
+          return {
+            id: ingredient.ingredientId,
+            canonicalName: ingredient.canonicalName,
+            amount: ingredient.amount,
+            baseAmount: ingredient.baseAmount ?? null,
+            unit: toDbUnit(ingredient.unit),
+            optional: ingredient.optional,
+            ...(match && line
+              ? {
+                  productMatch: {
+                    create: {
+                      providerProductId: match.providerProductId,
+                      name: match.name,
+                      packageSize: match.packageSize,
+                      packageUnit: toDbUnit(match.packageUnit),
+                      quantity: line.quantity,
+                      price: match.price,
+                      // No nutrition data is invented: without product data the source is "unknown".
+                      ...(match.nutritionPer100g ? { nutritionJson: { ...match.nutritionPer100g } } : {}),
+                      nutritionSource: match.nutritionPer100g ? NutritionSource.PRODUCT : NutritionSource.UNKNOWN,
+                      composition: match.composition ?? null,
+                      checkedAt: new Date(match.checkedAt),
+                    },
+                  },
+                }
+              : {}),
+          };
+        }),
+      },
+    };
+  });
+}
+
+function scalars(plan: StoredMealPlan) {
+  return {
+    status: plan.status === "ready" ? DbStatus.READY : DbStatus.OVER_BUDGET,
+    budget: plan.budget,
+    servings: plan.servings,
+    goal: plan.goal,
+    totalPrice: plan.totalPrice,
+    branchId: plan.branchId,
+    catalogProvider: plan.catalogProvider,
+    portionScale: plan.portionScale,
+    allergens: plan.allergens,
+    exclusions: plan.exclusions,
+  };
+}
+
 export class PrismaMealPlanRepository implements MealPlanRepository {
-  constructor(private readonly client: Pick<PrismaClient, "mealPlan">) {}
+  constructor(private readonly client: Pick<PrismaClient, "mealPlan" | "$transaction">) {}
 
   async save(plan: StoredMealPlan): Promise<void> {
-    const lineByIngredient = new Map(plan.lines.map((line) => [line.ingredientId, line]));
     // A single nested create is one transaction: a plan is stored completely or not at all.
     await this.client.mealPlan.create({
       data: {
         id: plan.id,
         userId: plan.userId,
-        status: plan.status === "ready" ? DbStatus.READY : DbStatus.OVER_BUDGET,
-        budget: plan.budget,
-        servings: plan.servings,
-        goal: plan.goal,
-        totalPrice: plan.totalPrice,
+        ...scalars(plan),
         createdAt: plan.createdAt,
-        meals: {
-          create: plan.dishes.map((dish, position) => {
-            const replacements: Record<string, string> = {};
-            for (const ingredient of dish.ingredients) {
-              const original = lineByIngredient.get(ingredient.ingredientId)?.replacementOf;
-              if (original) replacements[ingredient.ingredientId] = original;
-            }
-            return {
-              id: dish.dishId,
-              title: dish.title,
-              minutes: dish.minutes,
-              instructions: {
-                position,
-                mealSlot: dish.mealSlot,
-                requiredAppliances: dish.requiredAppliances,
-                containsAllergens: dish.containsAllergens,
-                steps: dish.steps,
-                ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
-                replacements,
-              },
-              ingredients: {
-                create: dish.ingredients.map((ingredient) => {
-                  const product = lineByIngredient.get(ingredient.ingredientId);
-                  const match = product?.product;
-                  return {
-                    id: ingredient.ingredientId,
-                    canonicalName: ingredient.canonicalName,
-                    amount: ingredient.amount,
-                    unit: toDbUnit(ingredient.unit),
-                    optional: ingredient.optional,
-                    ...(match && product
-                      ? {
-                          productMatch: {
-                            create: {
-                              providerProductId: match.providerProductId,
-                              name: match.name,
-                              packageSize: match.packageSize,
-                              packageUnit: toDbUnit(match.packageUnit),
-                              quantity: product.quantity,
-                              price: match.price,
-                              // No nutrition data is invented: the source is explicitly "unknown".
-                              nutritionSource: NutritionSource.UNKNOWN,
-                              checkedAt: new Date(match.checkedAt),
-                            },
-                          },
-                        }
-                      : {}),
-                  };
-                }),
-              },
-            };
-          }),
-        },
+        updatedAt: plan.updatedAt,
+        meals: { create: mealsData(plan) },
       },
     });
   }
 
-  async findById(userId: string, id: string): Promise<StoredMealPlan | null> {
-    const row = await this.client.mealPlan.findFirst({
-      where: { id, userId },
-      include: { meals: { include: { ingredients: { include: { productMatch: true } } } } },
+  async update(plan: StoredMealPlan, expectedUpdatedAt: Date): Promise<UpdateResult> {
+    // Ownership and the expected version are part of the WHERE, and the old meals are removed in the same
+    // transaction as the new ones are created: a failed or concurrent update leaves the previous plan intact.
+    return this.client.$transaction(async (tx) => {
+      const claimed = await tx.mealPlan.updateMany({
+        where: { id: plan.id, userId: plan.userId, updatedAt: expectedUpdatedAt },
+        data: { ...scalars(plan), updatedAt: plan.updatedAt },
+      });
+      if (claimed.count === 0) {
+        const exists = await tx.mealPlan.findFirst({ where: { id: plan.id, userId: plan.userId }, select: { id: true } });
+        return exists ? "conflict" : "missing";
+      }
+      await tx.mealPlan.update({ where: { id: plan.id }, data: { meals: { deleteMany: {}, create: mealsData(plan) } } });
+      return "updated";
     });
+  }
+
+  async findById(userId: string, id: string): Promise<StoredMealPlan | null> {
+    const row = await this.client.mealPlan.findFirst({ where: { id, userId }, include: INCLUDE });
     return row ? toPlan(row) : null;
+  }
+
+  async list(userId: string, limit: number): Promise<MealPlanSummary[]> {
+    const rows = await this.client.mealPlan.findMany({
+      where: { userId, status: { in: [DbStatus.READY, DbStatus.OVER_BUDGET] } },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        budget: true,
+        totalPrice: true,
+        servings: true,
+        portionScale: true,
+        branchId: true,
+        catalogProvider: true,
+        meals: { select: { title: true, instructions: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      status: toStatus(row.status),
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      budget: row.budget.toNumber(),
+      totalPrice: row.totalPrice?.toNumber() ?? 0,
+      servings: row.servings,
+      portionScale: row.portionScale.toNumber(),
+      branchId: row.branchId,
+      catalogProvider: toProvider(row.catalogProvider),
+      dishTitles: row.meals
+        .map((meal) => ({ title: meal.title, position: InstructionsSchema.shape.position.safeParse((meal.instructions as { position?: unknown } | null)?.position).data ?? 0 }))
+        .sort((left, right) => left.position - right.position)
+        .map((meal) => meal.title),
+    }));
   }
 }

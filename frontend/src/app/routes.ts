@@ -8,11 +8,9 @@ export const routes = {
   results: "/plan/results",
   dish: "/plan/dishes/chicken-buckwheat",
   secondDish: "/plan/dishes/tuna-omelette",
-  replacement: "/plan/products/chicken/replacement",
   cart: "/plan/cart",
   success: "/plan/success",
   plans: "/plans",
-  savedPlan: "/plans/chicken-buckwheat",
   settings: "/settings",
   profile: "/settings/profile",
   systemStates: "/demo/system-states",
@@ -23,7 +21,10 @@ export const planRoutes = {
   resultPattern: "/plan/result/:planId",
   dishPattern: "/plan/result/:planId/dishes/:dishId",
   shoppingListPattern: "/plan/result/:planId/shopping-list",
+  replacementPattern: "/plan/result/:planId/products/:ingredientId/replacement",
   result: (planId: string) => `/plan/result/${encodeURIComponent(planId)}`,
   dish: (planId: string, dishId: string) => `/plan/result/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}`,
   shoppingList: (planId: string) => `/plan/result/${encodeURIComponent(planId)}/shopping-list`,
+  replacement: (planId: string, ingredientId: string) =>
+    `/plan/result/${encodeURIComponent(planId)}/products/${encodeURIComponent(ingredientId)}/replacement`,
 } as const;

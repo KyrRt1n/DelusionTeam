@@ -1,11 +1,13 @@
-export type StoreId = "vasylkivska" | "antonovycha";
-
 export type Goal = "Підтримання" | "Схуднення" | "Набір маси";
 
 export type Priority = "Збалансовано" | "Більше білка" | "Економія";
 
 export type MealPlanForm = {
-  storeId: StoreId;
+  /** branchId from GET /api/branches; empty until the user picks a store. */
+  storeId: string;
+  /** Display snapshot of the chosen branch for the review step. */
+  storeName: string;
+  storeMeta: string;
   appliances: string[];
   budget: number;
   servings: number;
@@ -15,15 +17,6 @@ export type MealPlanForm = {
   peanutExcluded: boolean;
   exclusions: string;
   wish: string;
-};
-
-export type Alternative = {
-  id: "turkey" | "thigh" | "organic";
-  name: string;
-  pack: string;
-  price: number;
-  protein: string;
-  note: string;
 };
 
 export type DemoProductIcon = "poultry" | "grain" | "vegetables" | "oil" | "egg" | "fish" | "greens" | "tomato" | "spices";

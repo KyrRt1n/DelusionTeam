@@ -1,25 +1,48 @@
-// POST /api/meal-plans and GET /api/meal-plans/:id (US-4.3, US-5.1, US-6.1, US-6.2, US-6.4).
+// /api/meal-plans routes: create (US-4.3, US-5.1, US-5.6, US-6.1, US-6.2, US-6.4), list and reopen (US-5.7),
+// product replacement (US-6.3) and portion resize (US-5.8).
 // The user comes only from the signed session cookie; a plan of another user behaves as missing.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { NoValidReplacementError, UnknownIngredientError } from "../../domain/catalog/ReplacementService.js";
+import { PortionLimitError } from "../../domain/nutrition/PortionEstimator.js";
 import { NoMatchingDishesError } from "../../domain/planning/MealPlanner.js";
-import type { MealPlanService } from "../../domain/planning/MealPlanService.js";
-import type { StoreCatalogPort } from "../../domain/ports/StoreCatalogPort.js";
+import { PlanCatalogUnavailableError, PlanUpdateConflictError, type MealPlanService } from "../../domain/planning/MealPlanService.js";
 import type { ProfileService } from "../../domain/profile/ProfileService.js";
 import { AuthExpiredError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
-import { CreateMealPlanBodySchema, toMealPlanResult } from "../schemas/mealPlans.js";
+import {
+  CreateMealPlanBodySchema,
+  ListMealPlansQuerySchema,
+  RecalculateBodySchema,
+  ResizeBodySchema,
+  toMealPlanListItem,
+  toMealPlanResult,
+} from "../schemas/mealPlans.js";
 
 export interface MealPlansRouteOptions {
   service: MealPlanService;
   profiles: ProfileService;
-  catalog: StoreCatalogPort;
   resolveUserId: (request: FastifyRequest) => Promise<string | null>;
 }
 
 function fail(reply: FastifyReply, status: number, code: string, message: string, details?: Record<string, unknown>) {
   return reply.code(status).send({ error: { code, message, ...(details ? { details } : {}) } });
 }
+
+/** Catalog failures shared by every route that talks to the store. Returns null for other errors. */
+function catalogFailure(reply: FastifyReply, error: unknown) {
+  if (error instanceof ProductNotFoundError) return fail(reply, 404, "PRODUCT_NOT_FOUND", "Catalog product not found");
+  if (error instanceof RateLimitedError) return fail(reply, 429, "RATE_LIMITED", "Catalog rate limit reached");
+  if (error instanceof UpstreamTimeoutError || error instanceof AuthExpiredError || error instanceof PlanCatalogUnavailableError) {
+    return fail(reply, 424, "PROVIDER_UNAVAILABLE", "Catalog is unavailable");
+  }
+  return null;
+}
+
+/** Validates the response BEFORE a change is stored, so a response error never leaves a changed plan. */
+const validateResponse = { validate: (plan: Parameters<typeof toMealPlanResult>[0]) => void toMealPlanResult(plan) };
+
+const planId = (request: FastifyRequest) => z.string().uuid().safeParse((request.params as { id?: unknown }).id);
 
 export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRouteOptions): Promise<void> {
   // Encapsulated in this plugin: every failure keeps the single error format and never leaks internals.
@@ -41,9 +64,10 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
     if (!profile) return fail(reply, 404, "PROFILE_NOT_FOUND", "Preferences not found");
 
     try {
-      const branches = await options.catalog.listBranches({ branchId: body.data.branchId });
+      const context = await options.service.catalogFor(userId);
+      const branches = await context.catalog.listBranches({ branchId: body.data.branchId });
       if (branches.length === 0) return fail(reply, 400, "VALIDATION_FAILED", "Unknown branch", { field: "branchId" });
-      const plan = await options.service.draft(profile, body.data.branchId);
+      const plan = await options.service.draft(profile, body.data.branchId, context);
       // Build (and validate) the response BEFORE saving, so a response error never leaves an orphan plan.
       const result = toMealPlanResult(plan);
       await options.service.save(plan);
@@ -52,22 +76,82 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       if (error instanceof NoMatchingDishesError) {
         return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions");
       }
-      if (error instanceof ProductNotFoundError) return fail(reply, 404, "PRODUCT_NOT_FOUND", "Catalog product not found");
-      if (error instanceof RateLimitedError) return fail(reply, 429, "RATE_LIMITED", "Catalog rate limit reached");
-      if (error instanceof UpstreamTimeoutError || error instanceof AuthExpiredError) {
-        return fail(reply, 424, "PROVIDER_UNAVAILABLE", "Catalog is unavailable");
-      }
+      if (catalogFailure(reply, error)) return reply;
       throw error;
     }
+  });
+
+  app.get("/api/meal-plans", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const query = ListMealPlansQuerySchema.safeParse(request.query ?? {});
+    if (!query.success) return fail(reply, 400, "VALIDATION_FAILED", "Invalid list request", { field: "limit" });
+    const plans = await options.service.list(userId, query.data.limit);
+    return reply.send(plans.map(toMealPlanListItem));
   });
 
   app.get("/api/meal-plans/:id", async (request, reply) => {
     const userId = await options.resolveUserId(request);
     if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
 
-    const id = z.string().uuid().safeParse((request.params as { id?: unknown }).id);
+    const id = planId(request);
     const plan = id.success ? await options.service.get(userId, id.data) : null;
     if (!plan) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
-    return reply.send(toMealPlanResult(plan));
+    // Allergen warnings also cover allergens the user selected after planning (and legacy plans).
+    const profile = await options.profiles.get(userId);
+    return reply.send(toMealPlanResult(plan, profile?.allergens ?? []));
+  });
+
+  app.post("/api/meal-plans/:id/recalculate", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const body = RecalculateBodySchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, "VALIDATION_FAILED", "Invalid recalculation request", { field: "ingredientId" });
+
+    try {
+      const profile = await options.profiles.get(userId);
+      const current = { allergens: profile?.allergens ?? [], exclusions: profile?.exclusions ?? [] };
+      const plan = await options.service.replaceProduct(userId, id.data, body.data.ingredientId, current, validateResponse);
+      if (!plan) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(toMealPlanResult(plan, current.allergens));
+    } catch (error) {
+      if (error instanceof UnknownIngredientError) {
+        return fail(reply, 400, "VALIDATION_FAILED", "Ingredient is not part of the plan", { field: "ingredientId" });
+      }
+      if (error instanceof PlanUpdateConflictError) return fail(reply, 409, "VALIDATION_FAILED", "The plan was changed concurrently, try again");
+      if (error instanceof NoValidReplacementError) {
+        return fail(reply, 404, "PRODUCT_NOT_FOUND", "No suitable replacement product", { ingredientId: error.ingredientId });
+      }
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
+  });
+
+  app.post("/api/meal-plans/:id/resize", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const body = ResizeBodySchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, "VALIDATION_FAILED", "Invalid resize request", { field: "direction" });
+
+    try {
+      const plan = await options.service.resize(userId, id.data, body.data.direction, validateResponse);
+      if (!plan) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      const profile = await options.profiles.get(userId);
+      return reply.send(toMealPlanResult(plan, profile?.allergens ?? []));
+    } catch (error) {
+      if (error instanceof PlanUpdateConflictError) return fail(reply, 409, "VALIDATION_FAILED", "The plan was changed concurrently, try again");
+      if (error instanceof PortionLimitError) {
+        return fail(reply, 400, "VALIDATION_FAILED", "Portion size limit reached", {
+          field: "direction",
+          reason: "limit",
+          portionScale: error.portionScale,
+        });
+      }
+      throw error;
+    }
   });
 }

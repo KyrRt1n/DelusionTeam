@@ -1,14 +1,9 @@
-import type { Alternative, MealPlanForm, StoreId } from "./types.js";
+import type { MealPlanForm } from "./types.js";
 
-export const stores: Record<StoreId, { name: string; meta: string }> = {
-  vasylkivska: {
-    name: "Сільпо, вул. Велика Васильківська",
-    meta: "Голосіївський район · Самовивіз",
-  },
-  antonovycha: {
-    name: "Сільпо, вул. Антоновича",
-    meta: "Печерський район · Самовивіз",
-  },
+/** Fixed store shown only by the frontend-only demo cart pages (not used for real plans). */
+export const demoStore = {
+  name: "Сільпо, вул. Велика Васильківська",
+  meta: "Голосіївський район · Самовивіз",
 };
 
 export const applianceOptions = ["Плита", "Духовка", "Мікрохвильовка", "Блендер"] as const;
@@ -31,7 +26,9 @@ export const progressLabels = ["Магазин", "Умови", "Обмеженн
 export const demoServings = 2;
 
 export const initialMealPlanForm: MealPlanForm = {
-  storeId: "vasylkivska",
+  storeId: "",
+  storeName: "",
+  storeMeta: "",
   appliances: ["Плита"],
   budget: 250,
   servings: 2,
@@ -42,35 +39,6 @@ export const initialMealPlanForm: MealPlanForm = {
   exclusions: "Гриби",
   wish: "",
 };
-
-export const turkeyAlternative: Alternative = {
-  id: "turkey",
-  name: "Філе індички охолоджене",
-  pack: "450 г · потрібно 400 г · залишок 50 г",
-  price: 105,
-  protein: "44 г білка*",
-  note: "Рекомендована demo-заміна",
-};
-
-export const alternatives: Alternative[] = [
-  turkeyAlternative,
-  {
-    id: "thigh",
-    name: "Стегно куряче без кістки",
-    pack: "450 г · потрібно 400 г · залишок 50 г",
-    price: 112,
-    protein: "38 г білка*",
-    note: "Доступність: demo",
-  },
-  {
-    id: "organic",
-    name: "Філе куряче органічне",
-    pack: "500 г · потрібно 400 г · залишок 100 г",
-    price: 135,
-    protein: "Немає даних",
-    note: "Доступність: demo",
-  },
-];
 
 export const recipeSteps = [
   ["Зваріть гречку", "Промийте крупу, залийте водою та варіть під кришкою приблизно 15 хвилин."],

@@ -89,3 +89,17 @@ MCP-клієнт у бекенді.
 - `Cookie: mcp-user` — запитати в підтримки або перевірити на `429`.
 - Формат `displayRatio` для всіх категорій (кг, л, шт, пакування з кількох одиниць).
 - Звідки брати контекст доставки в MVP без вибору магазину — рішення команди.
+
+## 6. Доповнення 2026-11-21: самовивіз із магазину за замовчуванням
+
+Перевірено живими викликами (лише читання) для рішення Етапу 1
+([planning-validation-decisions.md](planning-validation-decisions.md), розділ 11):
+
+- `silpo_list_branches` з `hasPickup: true` повертає 313 магазинів одним запитом (`limit: 500`).
+  Найближчий до НаУКМА — вул. Сагайдачного, 41 (`branchId` `1edb6b34-6894-674e-9198-bf2cac88bd3a`).
+- `silpo_get_time_slots` без `start` повертає і минулі слоти (`available: false`); з
+  `start` = поточний час — 58 доступних слотів `SelfPickup` на ~2 доби, `meta.mayHaveMore: true`.
+- Самовивіз: `serviceFee: 9`, `minOrderCost: 199`, `deliveryCost: null`.
+- `silpo_find_products_batch` з `branchId`, `deliveryType: "SelfPickup"`, `timeslotStart`,
+  `timeslotEnd` і `products: [...]` повертає товари з `price`, `displayRatio`, `available`.
+- `displayRatio` буває і з пробілом, і без: `"10 шт"` / `"10шт"` — парсер має приймати обидва.

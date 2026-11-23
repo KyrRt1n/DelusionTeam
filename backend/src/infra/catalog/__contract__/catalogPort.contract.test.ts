@@ -1,12 +1,14 @@
-// Contract tests for StoreCatalogPort. Every adapter must pass the same suite; today only the mock
-// adapter is implemented (SilpoMcpAdapter is a stub and joins this list when it gets a real body).
+// Contract tests for StoreCatalogPort. Every adapter must pass the same suite: the mock adapter and the
+// Silpo MCP adapter (on responses recorded during the spike, so the suite needs no network or token).
 
 import { describe, expect, it } from "vitest";
 import type { StoreCatalogPort } from "../../../domain/ports/StoreCatalogPort.js";
 import { ProductNotFoundError } from "../errors.js";
 import { MockCatalogAdapter } from "../MockCatalogAdapter.js";
+import { SilpoMcpAdapter, toProviderProductId } from "../SilpoMcpAdapter.js";
+import { FixtureSilpoCaller, SILPO_CHICKEN, SILPO_FIXTURE_BRANCH } from "../__fixtures__/silpo/fixtureCaller.js";
 
-function runCatalogPortContract(name: string, create: () => StoreCatalogPort, knownBranch: string): void {
+function runCatalogPortContract(name: string, create: () => StoreCatalogPort, knownBranch: string, knownProduct: string): void {
   describe(`StoreCatalogPort contract: ${name}`, () => {
     it("lists branches with the documented shape and filters by branch id", async () => {
       const all = await create().listBranches({});
@@ -37,12 +39,23 @@ function runCatalogPortContract(name: string, create: () => StoreCatalogPort, kn
       }
     });
 
-    it("returns in-stock replacements of the same kind, cheapest first, never the product itself", async () => {
-      const replacements = await create().findReplacements(knownBranch, "mock-chicken-fillet-500");
+    it("returns replacement candidates with the documented shape, never the product itself", async () => {
+      const replacements = await create().findReplacements(knownBranch, knownProduct);
       expect(replacements.length).toBeGreaterThan(0);
-      expect(replacements.every((product) => product.inStock && product.providerProductId !== "mock-chicken-fillet-500")).toBe(true);
-      const prices = replacements.map((product) => product.price);
-      expect(prices).toEqual([...prices].sort((left, right) => left - right));
+      for (const product of replacements) {
+        expect(product.providerProductId).not.toBe(knownProduct);
+        expect(product.packageSize).toBeGreaterThan(0);
+        expect(typeof product.inStock).toBe("boolean");
+      }
+    });
+
+    it("returns product details with nutrition and composition that are either real values or null", async () => {
+      const details = await create().getProductDetails(knownBranch, knownProduct);
+      expect(details.providerProductId).toBe(knownProduct);
+      if (details.nutritionPer100g) {
+        for (const value of Object.values(details.nutritionPer100g)) expect(value).toBeGreaterThanOrEqual(0);
+      }
+      expect(details.composition === null || typeof details.composition === "string").toBe(true);
     });
 
     it("throws ProductNotFoundError for an unknown product", async () => {
@@ -51,9 +64,38 @@ function runCatalogPortContract(name: string, create: () => StoreCatalogPort, kn
     });
 
     it("never writes to a cart in this version (Safe-Write is Post-MVP)", async () => {
-      await expect(create().addItemsToCart(knownBranch, null, [{ providerProductId: "mock-eggs-10", quantity: 1 }], true)).rejects.toThrow();
+      await expect(create().addItemsToCart(knownBranch, null, [{ providerProductId: knownProduct, quantity: 1 }], true)).rejects.toThrow();
     });
   });
 }
 
-runCatalogPortContract("MockCatalogAdapter", () => new MockCatalogAdapter(), "vasylkivska");
+runCatalogPortContract("MockCatalogAdapter", () => new MockCatalogAdapter(), "vasylkivska", "mock-chicken-fillet-500");
+runCatalogPortContract(
+  "SilpoMcpAdapter (recorded responses)",
+  () => new SilpoMcpAdapter(new FixtureSilpoCaller(), () => new Date("2026-11-21T05:00:00.000Z")),
+  SILPO_FIXTURE_BRANCH,
+  toProviderProductId(SILPO_CHICKEN),
+);
+
+describe("MockCatalogAdapter specifics", () => {
+  it("returns in-stock replacements of the same category, cheapest first", async () => {
+    const replacements = await new MockCatalogAdapter().findReplacements("vasylkivska", "mock-chicken-fillet-500");
+    expect(replacements.every((product) => product.inStock)).toBe(true);
+    const prices = replacements.map((product) => product.price);
+    expect(prices).toEqual([...prices].sort((left, right) => left - right));
+  });
+
+  it("filters branches by street or district text", async () => {
+    const adapter = new MockCatalogAdapter();
+    expect((await adapter.listBranches({ addressText: "Сагайдачного" })).map((branch) => branch.branchId)).toEqual(["sahaidachnoho"]);
+    expect((await adapter.listBranches({ cityOrDistrict: "печерський" })).map((branch) => branch.branchId)).toEqual(["antonovycha"]);
+  });
+
+  it("returns label nutrition and composition, or null when the store has none", async () => {
+    const adapter = new MockCatalogAdapter();
+    expect((await adapter.getProductDetails("vasylkivska", "mock-chicken-fillet-500")).nutritionPer100g).toEqual({ kcal: 110, proteinG: 23.1, fatG: 1.9, carbsG: 0 });
+    const herbs = await adapter.getProductDetails("vasylkivska", "mock-herbs-50");
+    expect(herbs.nutritionPer100g).toBeNull();
+    expect(herbs.composition).toBeNull();
+  });
+});

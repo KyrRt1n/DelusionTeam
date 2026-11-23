@@ -22,13 +22,20 @@ export class MockCatalogAdapter implements StoreCatalogPort {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  /** branchId: exact; cityOrDistrict: substring of the district; addressText: substring of name or district. */
   async listBranches(query: LocationQuery): Promise<Branch[]> {
-    const city = query.cityOrDistrict?.trim().toLocaleLowerCase("uk");
-    return this.branches.filter(
-      (branch) =>
+    const lower = (value: string | undefined) => value?.trim().toLocaleLowerCase("uk") || undefined;
+    const city = lower(query.cityOrDistrict);
+    const text = lower(query.addressText);
+    return this.branches.filter((branch) => {
+      const district = branch.cityOrDistrict.toLocaleLowerCase("uk");
+      const name = branch.displayName.toLocaleLowerCase("uk");
+      return (
         (query.branchId === undefined || branch.branchId === query.branchId) &&
-        (!city || branch.cityOrDistrict.toLocaleLowerCase("uk").includes(city)),
-    );
+        (!city || district.includes(city)) &&
+        (!text || name.includes(text) || district.includes(text))
+      );
+    });
   }
 
   async searchProducts(branchId: string, items: IngredientQuery[]): Promise<ProductMatch[]> {
@@ -44,7 +51,11 @@ export class MockCatalogAdapter implements StoreCatalogPort {
     this.assertBranch(branchId);
     const product = this.products.find((candidate) => candidate.providerProductId === providerProductId);
     if (!product || !this.isSold(product, branchId)) throw new ProductNotFoundError(providerProductId);
-    return { ...this.toMatch(product, ""), nutritionPer100g: null, composition: null };
+    return {
+      ...this.toMatch(product, ""),
+      nutritionPer100g: product.nutritionPer100g ? { ...product.nutritionPer100g } : null,
+      composition: product.composition,
+    };
   }
 
   /** Cheaper-first, in-stock products of the same category. `ingredientId` is "" — the caller owns it. */

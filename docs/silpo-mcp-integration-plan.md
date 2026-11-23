@@ -35,7 +35,7 @@
 | Деталі, склад, харчова цінність | `silpo_get_product_details` |
 | Заміни | `silpo_get_replacements`, `silpo_get_similar_products` |
 | Локація і магазин | `silpo_find_address`, `silpo_get_available_delivery_types`, `silpo_list_branches` |
-| Кошик (Post-MVP) | `silpo_get_my_shopping_cart`, `silpo_create_shopping_cart`, `silpo_add_or_update_cart_products` |
+| Кошик (Post-MVP) | `silpo_get_my_shopping_cart`, `silpo_create_shopping_cart`, `silpo_add_cart_products`, `silpo_update_cart_products` (старий `silpo_add_or_update_cart_products` — deprecated) |
 
 ### Правила використання
 

@@ -1,6 +1,5 @@
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
@@ -13,9 +12,8 @@ import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 
 export default function DishDetailsPage() {
-  const navigate = useNavigate();
   const [portionNotice, setPortionNotice] = useState("");
-  const { form, products, replacementApplied, total } = useMealPlan();
+  const { form, products, total } = useMealPlan();
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
   return (
@@ -73,11 +71,11 @@ export default function DishDetailsPage() {
           <aside className="basket-summary">
             <div className="basket-heading"><span><strong>Товари для страви</strong><small>Демо-каталог · 4 позиції</small></span><em>{formatMoney(total)}</em></div>
             <div className="product-list">
-              {products.map((product, index) => (
+              {products.map((product) => (
                 <article className="product-row" key={product.name}>
                   <span className="product-icon" aria-hidden="true"><AppIcon name={product.icon} /></span>
-                  <span><strong>{product.name}</strong><small>{product.meta}</small>{index === 0 && replacementApplied && <em>Заміна застосована</em>}</span>
-                  <span className="product-price"><strong>{formatMoney(product.price)}</strong>{index === 0 && <button type="button" onClick={() => navigate(routes.replacement)}>Замінити</button>}</span>
+                  <span><strong>{product.name}</strong><small>{product.meta}</small></span>
+                  <span className="product-price"><strong>{formatMoney(product.price)}</strong></span>
                 </article>
               ))}
             </div>

@@ -14,15 +14,15 @@ a policy. No conclusion below is taken from commit `edb1673`.
 
 The approved MVP taxonomy is:
 
-`peanuts | tree_nuts | milk | gluten | seafood | eggs | soy`
+`peanuts | tree_nuts | lactose | gluten | seafood | eggs | soy`
 
-The maintainer authorized the public-contract change on 2026-09-24.
-`docs/API_CONTRACTS.md` now uses this set; `lactose` and `other` were removed.
+Artem authorized replacing the former `milk` category with `lactose` on 2026-10-18.
+`docs/API_CONTRACTS.md` now uses this set; `other` remains outside the MVP taxonomy.
 
-### 2. Milk, seafood, and removal of `other` — DECIDED
+### 2. Lactose, seafood, and removal of `other` — DECIDED
 
-- `milk` is an umbrella product restriction covering milk, milk-derived components,
-  and lactose; the MVP does not offer a separate lactose-only selection.
+- `lactose` covers lactose; it does not mean all milk or milk-derived components.
+  This supersedes the former umbrella `milk` decision as requested by Artem on 2026-10-18.
 - `seafood` remains one coarse category; the MVP does not split fish, crustaceans, and
   molluscs.
 - `other` is removed because it cannot be validated deterministically without knowing
@@ -137,6 +137,49 @@ not authorize unrelated future public-contract changes.
 The maintainer authorized API-contract and cookbook alignment, but did not authorize
 reordering, replacing, or reprioritizing the existing Task Queue. The queue therefore
 remains unchanged pending explicit human direction.
+
+### 11. Silpo MCP integration, Stage 1 — DECIDED (2026-11-21)
+
+Decided by Artem (Database owner) on 2026-11-21 after the Stage 0 spike
+(`docs/silpo-mcp-spike.md`); recorded in [ADR-0009](adr/0009-silpo-account-linking.md),
+now Accepted. Plan: `docs/silpo-mcp-integration-plan.md`.
+
+1. **Delivery context in MVP:** one default store from the environment, `SelfPickup`.
+   The backend picks the first `available: true` slot from `silpo_get_time_slots`
+   called with `start` = now. Context from the user's Silpo cart and store selection
+   stay Post-MVP.
+   - Default store: «Сільпо», вул. Сагайдачного, 41 (Podil, ~0.2 km from NaUKMA),
+     `branchId` `1edb6b34-6894-674e-9198-bf2cac88bd3a`, `externalId` `2034`.
+   - Checked live 2026-11-21: 58 available pickup slots from now; `silpo_find_products_batch`
+     with this branch, `SelfPickup` and a slot returns products. Slots requested without
+     `start` include past slots with `available: false`.
+2. **`StoreCatalogPort`:** domain signatures unchanged. The adapter is created per
+   request (`catalogFor(userId)`) and keeps the token, delivery context and the
+   `id → slug / companyId` map from search results.
+3. **Schema:** one model `SilpoConnection` (unique `userId`, encrypted `accessTokenEnc`,
+   nullable encrypted `refreshTokenEnc`, `expiresAt`, timestamps, cascade on user
+   delete). `client_id` is registered once per environment and kept in env; PKCE
+   verifier and `state` in a short-lived signed cookie; AES-256-GCM with
+   `v1:iv:tag:ct` packing. Permission to change `schema.prisma` and add a migration:
+   GRANTED by Artem.
+4. **API:** `POST /api/silpo/connect`, `GET /api/silpo/callback`,
+   `GET /api/silpo/connection`, `DELETE /api/silpo/connection`; new error codes
+   `SILPO_NOT_CONNECTED`, `SILPO_REAUTH_REQUIRED`; MCP failure stays
+   `424 PROVIDER_UNAVAILABLE`. Permission to extend the public API contract: GRANTED.
+5. **Not connected / refresh failed:** fall back to the mock catalog with a
+   "demo data" label instead of an error.
+6. **Environment:** `SILPO_MCP_URL`, `SILPO_OAUTH_CLIENT_ID`, `SILPO_OAUTH_REDIRECT_URI`,
+   `SILPO_TOKEN_ENC_KEY`, `SILPO_DEFAULT_BRANCH_ID` in `.env.example`: GRANTED.
+7. **Dependency:** `@modelcontextprotocol/sdk`: GRANTED.
+8. **Safe-Write wording:** `CLAUDE.md` and `AGENTS.md` now name `silpo_add_cart_products`
+   and `silpo_update_cart_products` (the old `silpo_add_or_update_cart_products` is
+   deprecated). Cart writes remain Post-MVP.
+9. **Storage wording:** `docs/ARCHITECTURE.md` §6 clarified — a dedicated table with
+   application-level encryption inside the main Prisma schema is allowed.
+
+Open (not decided here): whether the pickup `serviceFee` (9 UAH) and `minOrderCost`
+(199 UAH) count toward the meal-plan budget; token TTL and refresh rotation (to be
+observed when the backend OAuth flow exists).
 
 ## Additional MVP scope decisions
 

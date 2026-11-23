@@ -1,9 +1,9 @@
-import { createContext, useCallback, useContext, useReducer, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-import { alternatives, stores, turkeyAlternative } from "./demoData.js";
-import type { Alternative, DemoProduct, MealPlanForm } from "./types.js";
-import { initialReplacementState, replacementReducer } from "./replacementState.js";
+import type { DemoProduct, MealPlanForm } from "./types.js";
 import { createPlanningDraft, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
+
+export type SelectedStore = { branchId: string; name: string; meta: string };
 
 type MealPlanContextValue = {
   form: MealPlanForm;
@@ -11,13 +11,9 @@ type MealPlanContextValue = {
   markPlanningStepReached: (step: PlanningStep) => void;
   startNewPlan: () => void;
   updateForm: <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => void;
+  selectStore: (store: SelectedStore) => void;
   toggleAppliance: (appliance: string) => void;
-  selectedStore: (typeof stores)[MealPlanForm["storeId"]];
-  replacementApplied: boolean;
-  selectedAlternative: Alternative;
-  selectedAlternativeId: Alternative["id"];
-  setSelectedAlternativeId: (id: Alternative["id"]) => void;
-  applyReplacement: () => void;
+  /** Fixed products of the frontend-only demo dish/cart pages. */
   products: DemoProduct[];
   total: number;
   remaining: number;
@@ -29,14 +25,22 @@ type MealPlanContextValue = {
 
 export type DemoCartId = "chicken" | "omelette";
 
+const demoProducts: DemoProduct[] = [
+  { icon: "poultry", name: "Філе куряче охолоджене", meta: "500 г · потрібно 400 г · залишок 100 г", price: 119.5 },
+  { icon: "grain", name: "Крупа гречана", meta: "800 г · потрібно 160 г · залишок 640 г", price: 42 },
+  { icon: "vegetables", name: "Суміш овочева заморожена", meta: "400 г · потрібно 300 г · залишок 100 г", price: 54.9 },
+  { icon: "oil", name: "Олія оливкова", meta: "25 мл із домашніх запасів", price: 0 },
+];
+const demoTotal = demoProducts.reduce((sum, product) => sum + product.price, 0);
+
 const MealPlanContext = createContext<MealPlanContextValue | null>(null);
 
-export function MealPlanProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState(createPlanningDraft);
+export function MealPlanProvider({ children, initialForm }: { children: ReactNode; initialForm?: Partial<MealPlanForm> }) {
+  const [draft, setDraft] = useState(() => {
+    const fresh = createPlanningDraft();
+    return initialForm ? { ...fresh, form: { ...fresh.form, ...initialForm } } : fresh;
+  });
   const { form, reachedStep } = draft;
-  const [replacement, dispatchReplacement] = useReducer(replacementReducer, initialReplacementState);
-  const selectedAlternativeId = replacement.selectedId;
-  const replacementApplied = replacement.appliedId !== null;
   const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
 
@@ -46,7 +50,6 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
 
   const startNewPlan = useCallback(() => {
     setDraft(createPlanningDraft());
-    dispatchReplacement({ type: "reset" });
     setConfirmedCartId(null);
     setShowPartial(false);
   }, []);
@@ -56,15 +59,10 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     setConfirmedCartId(null);
   };
 
-  const setSelectedAlternativeId = (id: Alternative["id"]) => {
-    dispatchReplacement({ type: "select", id });
-    setConfirmedCartId(null);
-  };
-
-  const applyReplacement = () => {
-    dispatchReplacement({ type: "apply" });
-    setConfirmedCartId(null);
-  };
+  // The chosen branch lives in the same in-memory draft as the other wizard answers; POST /api/meal-plans sends its id.
+  const selectStore = useCallback((store: SelectedStore) => {
+    setDraft((current) => ({ ...current, form: { ...current.form, storeId: store.branchId, storeName: store.name, storeMeta: store.meta } }));
+  }, []);
 
   const toggleAppliance = (appliance: string) => {
     updateForm(
@@ -75,24 +73,6 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const selectedAlternative = alternatives.find((item) => item.id === selectedAlternativeId) ?? turkeyAlternative;
-  const appliedAlternative = alternatives.find((item) => item.id === replacement.appliedId);
-  const proteinName = appliedAlternative?.name ?? "Філе куряче охолоджене";
-  const proteinPrice = appliedAlternative?.price ?? 119.5;
-  const total = proteinPrice + 42 + 54.9;
-  const remaining = form.budget - total;
-  const products: DemoProduct[] = [
-    {
-      icon: "poultry",
-      name: proteinName,
-      meta: appliedAlternative?.pack ?? "500 г · потрібно 400 г · залишок 100 г",
-      price: proteinPrice,
-    },
-    { icon: "grain", name: "Крупа гречана", meta: "800 г · потрібно 160 г · залишок 640 г", price: 42 },
-    { icon: "vegetables", name: "Суміш овочева заморожена", meta: "400 г · потрібно 300 г · залишок 100 г", price: 54.9 },
-    { icon: "oil", name: "Олія оливкова", meta: "25 мл із домашніх запасів", price: 0 },
-  ];
-
   return (
     <MealPlanContext.Provider
       value={{
@@ -101,16 +81,11 @@ export function MealPlanProvider({ children }: { children: ReactNode }) {
         markPlanningStepReached,
         startNewPlan,
         updateForm,
+        selectStore,
         toggleAppliance,
-        selectedStore: stores[form.storeId],
-        replacementApplied,
-        selectedAlternative,
-        selectedAlternativeId,
-        setSelectedAlternativeId,
-        applyReplacement,
-        products,
-        total,
-        remaining,
+        products: demoProducts,
+        total: demoTotal,
+        remaining: form.budget - demoTotal,
         confirmedCartId,
         setCartConfirmed: (cartId, confirmed) => setConfirmedCartId(confirmed ? cartId : null),
         showPartial,

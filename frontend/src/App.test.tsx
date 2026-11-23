@@ -7,7 +7,6 @@ import App from "./App.js";
 import { routes } from "./app/routes.js";
 import { formatDemoBudgetStatus, normalizeCookingTimeLimit } from "./features/mealPlan/demoData.js";
 import { initialProfile, type PreferencesResult } from "./features/preferences/preferencesClient.js";
-import { getSavedPlansEmptyState } from "./pages/SavedPlansPage.js";
 
 const loadedProfile = {
   ...initialProfile,
@@ -28,7 +27,6 @@ const renderRoute = (path: string, preferences?: PreferencesResult) => {
 describe("App routes", () => {
   it.each([
     [routes.plans, routes.plans],
-    [routes.savedPlan, routes.plans],
     [routes.dish, routes.store],
     [routes.profile, routes.settings],
   ])("marks only the matching navigation section at %s", (path, activeRoute) => {
@@ -67,11 +65,9 @@ describe("App routes", () => {
     [routes.results, "Ваші варіанти вечері"],
     [routes.dish, "Куряче філе з гречкою та овочами"],
     [routes.secondDish, "Омлет з тунцем та зеленню"],
-    [routes.replacement, "Оберіть заміну"],
     [routes.cart, "Перевірте кошик"],
     [routes.success, "Спочатку підтвердіть demo-кошик"],
     [routes.plans, "Мої плани"],
-    [routes.savedPlan, "Куряче філе з гречкою та овочами"],
     [routes.settings, "Налаштування"],
     [routes.profile, "Особисті параметри"],
     [routes.systemStates, "Системні стани Cooksi"],
@@ -138,7 +134,7 @@ describe("App routes", () => {
   });
 
   it("keeps secondary screens truthful about frontend-only data", () => {
-    const html = [routes.plans, routes.savedPlan, routes.systemStates]
+    const html = [routes.plans, routes.systemStates]
       .map((route) => renderRoute(route))
       .join("") + renderRoute(routes.settings, { status: "ready", profile: loadedProfile })
       + renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
@@ -240,8 +236,11 @@ describe("App routes", () => {
     expect(html).toMatch(new RegExp(`<a[^>]*class="secondary-button"[^>]*href="${routes.settings}"[^>]*>Скасувати зміни</a>`));
   });
 
-  it("distinguishes no saved plans from a search with no matches", () => {
-    expect(getSavedPlansEmptyState(0, false).title).toBe("У вас ще немає збережених планів");
-    expect(getSavedPlansEmptyState(2, true).title).toBe("Нічого не знайдено");
+  it("keeps no route to the removed demo saved-plan and demo replacement screens", () => {
+    expect(renderRoute("/plans/chicken-buckwheat")).not.toContain("Видалити зі збережених");
+    expect(renderRoute("/plan/products/chicken/replacement")).not.toContain("Оберіть заміну");
+    const linked = Object.values(routes).map((path) => renderRoute(path)).join("");
+    expect(linked).not.toContain("/plans/chicken-buckwheat");
+    expect(linked).not.toContain("/plan/products/chicken/replacement");
   });
 });

@@ -1,4 +1,4 @@
-import { initialMealPlanForm, stores } from "./demoData.js";
+import { initialMealPlanForm } from "./demoData.js";
 import type { MealPlanForm } from "./types.js";
 import { validateMealPlanConditions } from "./validation.js";
 
@@ -15,8 +15,13 @@ export function getAvailablePlanningStep(draft: PlanningDraft): PlanningStep {
     : draft.reachedStep;
 }
 
+/** A branch from GET /api/branches must be chosen before conditions and planning. */
+export function hasSelectedStore(form: Pick<MealPlanForm, "storeId">): boolean {
+  return form.storeId.trim().length > 0;
+}
+
 export function getNavigablePlanningStep(draft: PlanningDraft): PlanningStep {
-  if (!Object.prototype.hasOwnProperty.call(stores, draft.form.storeId)) return 1;
+  if (!hasSelectedStore(draft.form)) return 1;
   const frontier = Math.min(draft.reachedStep + 1, 4) as PlanningStep;
   return getAvailablePlanningStep({ ...draft, reachedStep: frontier });
 }

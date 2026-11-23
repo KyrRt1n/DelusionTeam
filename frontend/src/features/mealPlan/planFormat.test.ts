@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+
+import { MealPlanHttpError } from "./mealPlanClient.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale } from "./planFormat.js";
+
+describe("plan formatting", () => {
+  it("formats saved-plan dates in Ukrainian", () => {
+    expect(formatDateTime("2026-11-09T10:00:00.000Z", "Europe/Kyiv")).toMatch(/^9 листопада 2026 р\.(,| о) 12:00$/);
+  });
+
+  it("AC-US-5.8-01 labels the standard portion and scaled portions", () => {
+    expect(formatPortionScale(1)).toBe("стандартна порція");
+    expect(formatPortionScale(1.3)).toBe("×1,3");
+    expect(formatPortionScale(0.75)).toBe("×0,75");
+  });
+
+  it("AC-US-5.4-01 names every nutrition source distinctly", () => {
+    expect(formatNutritionSource("product")).toBe("з даних товару");
+    expect(formatNutritionSource("reference_estimate")).toBe("довідкова оцінка");
+    expect(formatNutritionSource("unknown")).toBe("невідомо");
+    expect(formatNutrient(309.6, "ккал")).toBe("310 ккал");
+    expect(formatNutrient(41.46, "г")).toBe("41,5 г");
+  });
+
+  it("AC-US-5.5-02 explains each allergen warning reason without claiming safety", () => {
+    expect(describeAllergenReason("possible_trace", ["lactose", "tree_nuts"])).toBe("може містити сліди: лактоза, горіхи");
+    expect(describeAllergenReason("possible_trace", [])).toBe("може містити сліди алергенів");
+    expect(describeAllergenReason("composition_missing", ["eggs"])).toBe("склад товару невідомий");
+    expect(describeAllergenReason("product_not_matched", ["eggs"])).toBe("товар не підібрано");
+    expect(describeAllergenReason("composition_unrecognized", ["eggs"])).toBe("склад не вдалося перевірити");
+  });
+
+  it("AC-US-5.8-03 tells the user the previous numbers were kept after a failed resize", () => {
+    expect(describePlanUpdateError(new Error("network"), "resize")).toContain("Попередні кількості й підсумок збережено");
+    expect(describePlanUpdateError(new MealPlanHttpError(400, "VALIDATION_FAILED", "resize", { field: "direction", reason: "limit" }), "resize")).toContain("межі");
+    expect(describePlanUpdateError(new MealPlanHttpError(424, "PROVIDER_UNAVAILABLE", "resize"), "resize")).toContain("тимчасово недоступний");
+    expect(describePlanUpdateError(new MealPlanHttpError(429, "RATE_LIMITED", "resize"), "resize")).toContain("Забагато запитів");
+    expect(describePlanUpdateError(new MealPlanHttpError(401, "AUTH_EXPIRED", "resize"), "resize")).toContain("Увійдіть");
+  });
+
+  it("AC-US-6.3-03 explains that the ingredient stays unchanged when no replacement exists", () => {
+    expect(describePlanUpdateError(new MealPlanHttpError(404, "PRODUCT_NOT_FOUND", "replace"), "replace")).toBe("Придатної заміни немає — інгредієнт лишається без змін.");
+    expect(describePlanUpdateError(new MealPlanHttpError(404, "MEAL_PLAN_NOT_FOUND", "replace"), "replace")).toBe("План не знайдено у вашому акаунті.");
+    expect(describePlanUpdateError(new Error("x"), "replace")).toBe("Не вдалося підібрати заміну. План лишився без змін.");
+  });
+});
