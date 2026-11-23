@@ -18,6 +18,9 @@ export const SilpoProductSchema = z
     ratio: z.string().nullable().optional(),
     companyId: z.string().min(1).nullable().optional(),
     stock: z.number().nullable().optional(),
+    oldPrice: z.number().nullable().optional(),
+    image: z.string().nullable().optional(),
+    url: z.string().nullable().optional(),
     hasOfferAtBranch: z.boolean().optional(),
     attributes: z.record(z.union([z.string(), z.number(), z.null()])).nullable().optional(),
   })
@@ -43,6 +46,8 @@ export const SilpoBranchSchema = z
     city: z.string().nullable().optional(),
     address: z.string().min(1),
     hasPickup: z.boolean().nullable().optional(),
+    latitude: z.union([z.string(), z.number()]).nullable().optional(),
+    longitude: z.union([z.string(), z.number()]).nullable().optional(),
   })
   .passthrough();
 export const ListBranchesSchema = z.object({
@@ -140,18 +145,61 @@ export function parseComposition(attributes: SilpoProduct["attributes"]): string
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/**
+ * A link from a provider response is rendered by the browser, so only https links on the expected Silpo
+ * hosts pass; anything else becomes null (no image / no link) rather than an arbitrary URL.
+ */
+export function safeSilpoUrl(value: string | null | undefined, hosts: readonly string[]): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && hosts.includes(url.hostname) && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const IMAGE_HOSTS = ["images.silpo.ua"] as const;
+const SHOP_HOSTS = ["silpo.ua"] as const;
+
 export function toProductDetails(product: SilpoProduct, checkedAt: string): ProductDetails | null {
   const match = toProductMatch(product, "", checkedAt);
   if (!match) return null;
-  return { ...match, nutritionPer100g: parseNutrition(product.attributes), composition: parseComposition(product.attributes) };
+  // Same package rule as the price: per-kg values of weighted goods are converted to one step.
+  const perPackage = (value: number) => (product.weighted && product.step ? Math.round(value * product.step * 100) / 100 : value);
+  const oldPrice = typeof product.oldPrice === "number" && product.oldPrice > product.price ? perPackage(product.oldPrice) : null;
+  const stock =
+    typeof product.stock === "number" && Number.isFinite(product.stock) && product.stock >= 0
+      ? { amount: product.stock, unit: product.weighted ? ("kg" as const) : ("pcs" as const) }
+      : null;
+  return {
+    ...match,
+    nutritionPer100g: parseNutrition(product.attributes),
+    composition: parseComposition(product.attributes),
+    imageUrl: safeSilpoUrl(product.image, IMAGE_HOSTS),
+    productUrl: safeSilpoUrl(product.url, SHOP_HOSTS),
+    oldPrice,
+    stock,
+  };
+}
+
+/** Coordinates come as decimal strings ("50.52022000"); anything outside the valid range is dropped. */
+function toLocation(branch: z.infer<typeof SilpoBranchSchema>): Branch["location"] {
+  const latitude = Number(branch.latitude);
+  const longitude = Number(branch.longitude);
+  if (branch.latitude == null || branch.longitude == null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || (latitude === 0 && longitude === 0)) return undefined;
+  return { latitude, longitude };
 }
 
 export function toBranch(branch: z.infer<typeof SilpoBranchSchema>): Branch {
+  const location = toLocation(branch);
   return {
     branchId: branch.branchId,
     displayName: `Сільпо, ${branch.address}`,
     cityOrDistrict: branch.city ?? "",
     deliveryTypes: branch.hasPickup === false ? [] : ["pickup"],
+    ...(location ? { location } : {}),
   };
 }
 

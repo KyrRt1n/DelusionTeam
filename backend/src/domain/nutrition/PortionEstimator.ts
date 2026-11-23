@@ -1,4 +1,4 @@
-// PortionEstimator — "Менше" / "Більше" for a ready plan (US-5.8).
+// PortionEstimator — "Менше" / "Більше" for a ready plan (US-5.8), in steps of 10% of the original portion.
 // Amounts scale from the ORIGINAL (portionScale = 1) amounts, so repeated presses never drift;
 // products stay the same, only whole packages, prices and leftovers are recomputed by the basket code.
 
@@ -7,9 +7,10 @@ import type { MatchedLine, PlannedDish } from "../planning/types.js";
 
 export type ResizeDirection = "smaller" | "larger";
 
-export const RESIZE_FACTORS: Readonly<Record<ResizeDirection, number>> = { smaller: 0.75, larger: 1.3 };
-export const MIN_PORTION_SCALE = 0.4;
-export const MAX_PORTION_SCALE = 2.9;
+/** One press of "Менше" / "Більше" changes the portion by 10% of the original: 0.9, 0.8 … or 1.1, 1.2 … */
+export const PORTION_STEP = 0.1;
+export const MIN_PORTION_SCALE = 0.5;
+export const MAX_PORTION_SCALE = 2;
 
 export class PortionLimitError extends Error {
   constructor(readonly direction: ResizeDirection, readonly portionScale: number) {
@@ -18,15 +19,21 @@ export class PortionLimitError extends Error {
   }
 }
 
+/** Snaps to the 0.1 grid, so float noise never accumulates (1.1 + 0.1 is exactly 1.2). */
+function step(current: number, direction: ResizeDirection): number {
+  const tenths = Math.round(current / PORTION_STEP) + (direction === "larger" ? 1 : -1);
+  return Math.round(tenths * PORTION_STEP * 10) / 10;
+}
+
 export function nextPortionScale(current: number, direction: ResizeDirection): number {
-  const next = round3(current * RESIZE_FACTORS[direction]);
+  const next = step(current, direction);
   if (next < MIN_PORTION_SCALE || next > MAX_PORTION_SCALE) throw new PortionLimitError(direction, current);
   return next;
 }
 
 /** Whether one more press in this direction is still allowed (the UI disables the button otherwise). */
 export function canResize(current: number, direction: ResizeDirection): boolean {
-  const next = round3(current * RESIZE_FACTORS[direction]);
+  const next = step(current, direction);
   return next >= MIN_PORTION_SCALE && next <= MAX_PORTION_SCALE;
 }
 

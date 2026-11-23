@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { Progress } from "../../components/flow/FlowNavigation.js";
@@ -7,10 +7,11 @@ import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
 import { InputField } from "../../components/ui/InputField.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
-import { BranchesHttpError, describeBranch, MAX_BRANCH_QUERY_LENGTH } from "../../features/branches/branchesClient.js";
+import { BranchesHttpError, describeBranch, MAX_BRANCH_QUERY_LENGTH, type Branch } from "../../features/branches/branchesClient.js";
 import { useBranches } from "../../features/branches/useBranches.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
+import { SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
 
 export function describeBranchesError(error: unknown): { message: string; signIn: boolean } {
   if (error instanceof BranchesHttpError) {
@@ -21,13 +22,28 @@ export function describeBranchesError(error: unknown): { message: string; signIn
   return { message: "Не вдалося завантажити магазини. Перевірте з'єднання й спробуйте ще раз.", signIn: false };
 }
 
+export type StoreChoice = { branchId: string; name: string; meta: string };
+
+/**
+ * Cards of the store step. Without a search the backend returns only the central stores; a store the
+ * user already picked (found earlier by search) stays on top so the choice is still visible.
+ */
+export function storeChoices(branches: readonly Branch[], selected: { storeId: string; storeName: string; storeMeta: string }, search: string): StoreChoice[] {
+  const choices = branches.map((branch) => ({ branchId: branch.branchId, name: branch.displayName, meta: describeBranch(branch) }));
+  const keepSelected = !search.trim() && selected.storeId !== "" && !choices.some((choice) => choice.branchId === selected.storeId);
+  return keepSelected
+    ? [{ branchId: selected.storeId, name: selected.storeName || selected.storeId, meta: selected.storeMeta }, ...choices]
+    : choices;
+}
+
 export default function StoreSelectionPage() {
   const navigate = useNavigate();
   const { form, selectStore } = useMealPlan();
   const [search, setSearch] = useState("");
   const [nextAttempted, setNextAttempted] = useState(false);
   const branches = useBranches(search);
-  const list = branches.data?.branches ?? [];
+  const isSearching = search.trim() !== "";
+  const list = storeChoices(branches.data?.branches ?? [], form, search);
   const failure = branches.isError ? describeBranchesError(branches.error) : null;
   const selected = hasSelectedStore(form);
 
@@ -38,13 +54,12 @@ export default function StoreSelectionPage() {
         <div className="flow-heading">
           <p className="eyebrow">Крок 1 із 4</p>
           <h1 id="store-title">Де будемо купувати продукти?</h1>
-          <p>Оберіть магазин: у його каталозі Cooksi шукатиме товари й рахуватиме вартість.</p>
         </div>
 
         {branches.data?.isDemoData && (
-          <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність не є актуальними даними магазину. Щоб працювати з реальним каталогом, підключіть Сільпо в налаштуваннях.</span></div>
+          <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність умовні.</span><Link className="demo-callout-link" to={`${routes.settings}#${SILPO_CARD_ID}`}><AppIcon name="catalog" size={16} /> Підключити Сільпо</Link></div>
         )}
-        <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Наприклад, Голосіївський район" help="Пошук іде за назвою магазину чи районом; точна адреса не зберігається." />
+        <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />
 
         {branches.isPending && <div className="info-callout" role="status">Завантажуємо магазини…</div>}
 
@@ -59,13 +74,12 @@ export default function StoreSelectionPage() {
 
         {list.length > 0 && (
           <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Магазини" aria-busy={branches.isFetching || undefined}>
-            {list.map((branch) => {
-              const isSelected = form.storeId === branch.branchId;
-              const meta = describeBranch(branch);
+            {list.map((store) => {
+              const isSelected = form.storeId === store.branchId;
               return (
-                <button className={`store-card${isSelected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={isSelected} onClick={() => { selectStore({ branchId: branch.branchId, name: branch.displayName, meta }); setNextAttempted(false); }} key={branch.branchId}>
+                <button className={`store-card${isSelected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={isSelected} onClick={() => { selectStore(store); setNextAttempted(false); }} key={store.branchId}>
                   <span className="store-pin" aria-hidden="true"><AppIcon name="pin" size={24} /></span>
-                  <span><strong>{branch.displayName}</strong><small>{meta}</small>{branches.data?.isDemoData && <em>Демо-дані</em>}</span>
+                  <span><strong>{store.name}</strong><small>{store.meta}</small>{branches.data?.isDemoData && <em>Демо-дані</em>}</span>
                   <span className="radio-mark" aria-hidden="true" />
                 </button>
               );
@@ -74,11 +88,10 @@ export default function StoreSelectionPage() {
         )}
         {branches.isSuccess && list.length === 0 && (
           <div className="info-callout" role="status">
-            Магазинів за цим запитом не знайдено. {search && <Button variant="text" onClick={() => setSearch("")}>Показати всі</Button>}
+            Магазинів за цим запитом не знайдено. {isSearching && <Button variant="text" onClick={() => setSearch("")}>Очистити пошук</Button>}
           </div>
         )}
 
-        {selected && <p className="field-help" role="status">Обрано: <strong>{form.storeName || form.storeId}</strong></p>}
         {nextAttempted && !selected && <p className="field-error" role="alert">Оберіть магазин зі списку, щоб продовжити.</p>}
 
         <div className="flow-actions">

@@ -1,6 +1,6 @@
 // PrismaMealPlanRepository — persists a plan into the MealPlan/Meal/Ingredient/ProductMatch tables.
 // Fields without a column — meal slot, appliances, allergens, steps, order and the "replaced from"
-// marker — live in Meal.instructions (JSON) and are validated with Zod on read. Nutrition per 100 g is
+// marker, product photos — live in Meal.instructions (JSON) and are validated with Zod on read. Nutrition per 100 g is
 // stored in ProductMatch.nutritionJson (validated on read; source "unknown" when absent).
 
 import {
@@ -29,6 +29,8 @@ const InstructionsSchema = z.object({
   ingredientOrder: z.array(z.string()),
   /** ingredientId -> providerProductId of the product it replaced */
   replacements: z.record(z.string()),
+  /** ingredientId -> https photo of its product; absent in plans saved before photos were stored */
+  images: z.record(z.string().url().startsWith("https://")).optional().default({}),
 });
 
 const NutritionSchema = z.object({
@@ -98,6 +100,7 @@ function toPlan(row: Row): StoredMealPlan {
               nutritionPer100g:
                 match.nutritionSource === NutritionSource.PRODUCT ? (NutritionSchema.safeParse(match.nutritionJson).data ?? null) : null,
               composition: match.composition,
+              imageUrl: instructions.images[ingredient.id] ?? null,
             }
           : null,
         quantity: match?.quantity ?? 0,
@@ -133,9 +136,11 @@ function mealsData(plan: StoredMealPlan) {
   const lineByIngredient = new Map(plan.lines.map((line) => [line.ingredientId, line]));
   return plan.dishes.map((dish, position) => {
     const replacements: Record<string, string> = {};
+    const images: Record<string, string> = {};
     for (const ingredient of dish.ingredients) {
-      const original = lineByIngredient.get(ingredient.ingredientId)?.replacementOf;
-      if (original) replacements[ingredient.ingredientId] = original;
+      const line = lineByIngredient.get(ingredient.ingredientId);
+      if (line?.replacementOf) replacements[ingredient.ingredientId] = line.replacementOf;
+      if (line?.product?.imageUrl) images[ingredient.ingredientId] = line.product.imageUrl;
     }
     return {
       id: dish.dishId,
@@ -149,6 +154,7 @@ function mealsData(plan: StoredMealPlan) {
         steps: dish.steps,
         ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
         replacements,
+        images,
       },
       ingredients: {
         create: dish.ingredients.map((ingredient) => {
@@ -234,6 +240,12 @@ export class PrismaMealPlanRepository implements MealPlanRepository {
       await tx.mealPlan.update({ where: { id: plan.id }, data: { meals: { deleteMany: {}, create: mealsData(plan) } } });
       return "updated";
     });
+  }
+
+  async delete(userId: string, id: string): Promise<boolean> {
+    // Ownership is part of the WHERE; meals, ingredients and product matches go with the plan (onDelete: Cascade).
+    const { count } = await this.client.mealPlan.deleteMany({ where: { id, userId } });
+    return count > 0;
   }
 
   async findById(userId: string, id: string): Promise<StoredMealPlan | null> {

@@ -49,9 +49,7 @@ export default function PlanningPage() {
       <section className="flow-panel planning-panel" aria-labelledby="planning-title">
         <div className="planning-orbit" aria-hidden="true"><AppIcon name="cooking" /></div>
         <div className="flow-heading">
-          <p className="eyebrow">Розрахунок плану</p>
           <h1 id="planning-title">Готуємо ваш план</h1>
-          <p>Зберігаємо умови, підбираємо страви та рахуємо цілі упаковки в каталозі обраного магазину.</p>
         </div>
         <ol className="planning-list">
           <li className="is-complete"><span><AppIcon name="check" size={16} /></span>Зберігаємо умови</li>

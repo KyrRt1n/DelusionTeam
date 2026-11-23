@@ -14,12 +14,11 @@ export default function HomePage() {
     <main id="top">
       <section className="hero" id="create" aria-labelledby="hero-title">
         <div className="hero-copy">
-          <p className="eyebrow">Розумний помічник для домашнього меню</p>
           <h1 id="hero-title">Що приготувати сьогодні?</h1>
           <p className="hero-lead">Складіть реалістичний план харчування з урахуванням бюджету, кухонної техніки та ваших уподобань.</p>
           <div className="hero-actions">
             <ButtonLink to={routes.store}>Підібрати страви <AppIcon name="arrow-right" /></ButtonLink>
-            <ButtonLink variant="secondary" to={routes.plans}><AppIcon name="plans" /> Переглянути останні плани</ButtonLink>
+            <ButtonLink variant="secondary" to={routes.plans}><AppIcon name="plans" /> Мої плани</ButtonLink>
           </div>
         </div>
 

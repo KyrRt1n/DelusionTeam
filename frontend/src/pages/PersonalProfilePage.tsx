@@ -63,16 +63,16 @@ export default function PersonalProfilePage() {
   if (preferences.isError || preferences.data?.status === "unauthorized") {
     return <main className="secondary-page profile-page" id="top"><h1>Особисті параметри</h1>
       {preferences.isError && <div role="alert">Не вдалося завантажити профіль. <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button></div>}
-      {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
+      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub.</p>}
     </main>;
   }
 
   return (
     <main className="secondary-page profile-page" id="top">
       <Link className="back-link" to={routes.settings}><AppIcon name="arrow-left" /> До налаштувань</Link>
-      <div className="profile-heading"><p className="eyebrow">Профіль користувача</p><h1>Особисті параметри</h1><p>Ці дані допомагають приблизно оцінити розмір порції. Вони не замінюють консультацію лікаря або дієтолога.</p></div>
+      <div className="profile-heading"><h1>Особисті параметри</h1></div>
       <AccountAvatarSettings />
-      {preferences.data?.status === "missing" && <div className="info-callout" role="status">Це ваш перший профіль. Перевірте початкові demo-значення перед збереженням.</div>}
+      {preferences.data?.status === "missing" && <div className="info-callout" role="status">Перевірте значення й збережіть профіль.</div>}
       {saved && <div className="success-banner" role="status">Параметри збережено у вашому профілі.</div>}
       {saveError && <div className="field-error" role="alert">{saveError}</div>}
 
@@ -89,9 +89,7 @@ export default function PersonalProfilePage() {
         </form>
 
         <aside className="profile-aside">
-          <section className="important-note"><strong>Важливе застереження</strong><span>Розрахунки поживності в Cooksi мають орієнтовний характер і не є медичними фактами або планом лікування.</span></section>
-          <section className="secondary-card"><h2>Як використовуються дані</h2><ul><li>Для приблизного розміру порцій.</li><li>Для порівняння demo-варіантів.</li><li>Без автоматичного медичного висновку.</li></ul></section>
-          <section className="secondary-card validation-preview"><h2>Приклад валідації</h2><p>Якщо значення виходить за допустимий UI-діапазон, поле отримує пояснення і збереження не підтверджується.</p><Button variant="text" onClick={() => { setProfile((current) => ({ ...current, ageYears: 12 })); setValidationAttempted(true); setSaved(false); ageRef.current?.focus(); }}>Показати помилку віку</Button></section>
+          <section className="important-note"><span>Розрахунки орієнтовні й не є медичною порадою.</span></section>
         </aside>
       </div>
     </main>

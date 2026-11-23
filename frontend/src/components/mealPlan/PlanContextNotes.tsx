@@ -4,7 +4,7 @@ import { isCreatedInThisSession } from "../../features/mealPlan/planSession.js";
 
 /** Small marker shown wherever plan data comes from the mock catalog. */
 export function DemoCatalogBadge({ catalog }: { catalog: CatalogInfo }) {
-  return catalog.isDemoData ? <span className="plan-demo-badge">демо-дані каталогу</span> : null;
+  return catalog.isDemoData ? <span className="plan-demo-badge">демо-дані</span> : null;
 }
 
 /**
@@ -16,8 +16,8 @@ export function PlanSavedNote({ plan }: { plan: Pick<MealPlanResult, "mealPlanId
   return (
     <div className="plan-saved-note" role="status">
       {fresh
-        ? <><strong>План збережено автоматично</strong><span>Його можна знову відкрити в розділі «Мої плани».</span></>
-        : <><strong>Ціни та наявність — на момент збереження {formatDateTime(plan.updatedAt)}</strong><span>Це збережений план; актуальні ціни й наявність у магазині можуть відрізнятися.</span></>}
+        ? <strong>План збережено</strong>
+        : <strong>Ціни на момент збереження: {formatDateTime(plan.updatedAt)}</strong>}
       <DemoCatalogBadge catalog={plan.catalog} />
     </div>
   );

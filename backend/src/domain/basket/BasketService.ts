@@ -36,6 +36,8 @@ export interface ShoppingItem {
   leftoverAmount: number;
   ingredientIds: string[];
   replacementOf: string | null;
+  /** https photo of the product; null when the store has none */
+  imageUrl: string | null;
 }
 
 export interface BasketSummary {
@@ -106,6 +108,7 @@ export class BasketService {
         leftoverAmount: calculateLeftover(required, baseUnit, product.packageSize, product.packageUnit, quantity),
         ingredientIds: ids,
         replacementOf,
+        imageUrl: product.imageUrl ?? null,
       };
     });
 

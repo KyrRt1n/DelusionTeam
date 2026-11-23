@@ -14,12 +14,17 @@ function runCatalogPortContract(name: string, create: () => StoreCatalogPort, kn
       const all = await create().listBranches({});
       expect(all.length).toBeGreaterThan(0);
       for (const branch of all) {
-        expect(branch).toEqual({
+        const { location, ...rest } = branch;
+        expect(rest).toEqual({
           branchId: expect.any(String),
           displayName: expect.any(String),
           cityOrDistrict: expect.any(String),
           deliveryTypes: expect.any(Array),
         });
+        if (location) {
+          expect(Math.abs(location.latitude)).toBeLessThanOrEqual(90);
+          expect(Math.abs(location.longitude)).toBeLessThanOrEqual(180);
+        }
       }
       expect(await create().listBranches({ branchId: knownBranch })).toHaveLength(1);
       expect(await create().listBranches({ branchId: "no-such-branch" })).toEqual([]);
@@ -56,6 +61,10 @@ function runCatalogPortContract(name: string, create: () => StoreCatalogPort, kn
         for (const value of Object.values(details.nutritionPer100g)) expect(value).toBeGreaterThanOrEqual(0);
       }
       expect(details.composition === null || typeof details.composition === "string").toBe(true);
+      expect(details.imageUrl === null || details.imageUrl.startsWith("https://")).toBe(true);
+      expect(details.productUrl === null || details.productUrl.startsWith("https://")).toBe(true);
+      expect(details.oldPrice === null || details.oldPrice > details.price).toBe(true);
+      if (details.stock) expect(details.stock.amount).toBeGreaterThanOrEqual(0);
     });
 
     it("throws ProductNotFoundError for an unknown product", async () => {

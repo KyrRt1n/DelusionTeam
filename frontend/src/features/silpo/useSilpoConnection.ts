@@ -4,8 +4,8 @@ import { disconnectSilpo, getSilpoConnection, startSilpoConnect } from "./silpoC
 
 export const silpoConnectionKey = ["silpo-connection"] as const;
 
-export function useSilpoConnection() {
-  return useQuery({ queryKey: silpoConnectionKey, queryFn: () => getSilpoConnection(), retry: false });
+export function useSilpoConnection(enabled = true) {
+  return useQuery({ queryKey: silpoConnectionKey, queryFn: () => getSilpoConnection(), retry: false, enabled });
 }
 
 /** Asks the backend for the authorize URL and leaves the app for the Silpo sign-in page. */

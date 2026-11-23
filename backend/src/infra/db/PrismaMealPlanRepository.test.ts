@@ -57,6 +57,7 @@ const plan: StoredMealPlan = {
         checkedAt,
         nutritionPer100g: null,
         composition: null,
+        imageUrl: "https://images.silpo.ua/v2/products/500x500/webp/thigh.png",
       },
     },
     { dishId: ids.meal, ingredientId: ids.herbs, quantity: 0, replacementOf: null, product: null },
@@ -90,6 +91,7 @@ describe("PrismaMealPlanRepository", () => {
       mealSlot: "dinner",
       ingredientOrder: [ids.chicken, ids.herbs],
       replacements: { [ids.chicken]: "mock-chicken-fillet-500" },
+      images: { [ids.chicken]: "https://images.silpo.ua/v2/products/500x500/webp/thigh.png" },
     });
     const [chicken, herbs] = meal.ingredients.create;
     expect(chicken.unit).toBe(Unit.G);
@@ -130,6 +132,7 @@ describe("PrismaMealPlanRepository", () => {
             steps: [{ order: 1, instruction: "Смажте" }],
             ingredientOrder: [ids.chicken, ids.herbs],
             replacements: { [ids.chicken]: "mock-chicken-fillet-500" },
+            images: { [ids.chicken]: "https://images.silpo.ua/v2/products/500x500/webp/thigh.png" },
           },
           // rows arrive in arbitrary order; ingredientOrder must win
           ingredients: [
@@ -172,6 +175,14 @@ describe("PrismaMealPlanRepository", () => {
     const findFirst = vi.fn().mockResolvedValue(null);
     const repository = new PrismaMealPlanRepository(client({ findFirst }));
     expect(await repository.findById(ids.user, ids.plan)).toBeNull();
+  });
+
+  it("deletes only the user's own plan and reports whether anything was deleted", async () => {
+    const deleteMany = vi.fn().mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    const repository = new PrismaMealPlanRepository(client({ deleteMany }));
+    expect(await repository.delete(ids.user, ids.plan)).toBe(true);
+    expect(deleteMany.mock.calls[0]?.[0]).toEqual({ where: { id: ids.plan, userId: ids.user } });
+    expect(await repository.delete(ids.user, ids.plan)).toBe(false);
   });
 
   it("stores product nutrition with source PRODUCT and the composition, and reads them back", async () => {

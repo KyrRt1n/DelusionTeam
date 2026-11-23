@@ -164,6 +164,28 @@
 
 .saved-plan-footer strong { font-size: 22px; }
 
+.saved-plan-footer > .saved-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.saved-plan-delete {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  color: #a83e36;
+}
+
+.saved-plan-delete:hover:not(:disabled),
+.saved-plan-delete:focus-visible { background: #fff4f2; }
+.saved-plan-delete:disabled { opacity: 0.5; cursor: progress; }
+
 .plans-empty {
   max-width: 600px;
   margin: 50px auto;

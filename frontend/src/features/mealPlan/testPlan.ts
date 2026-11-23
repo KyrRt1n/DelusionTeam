@@ -101,7 +101,7 @@ export const sampleListItem: MealPlanListItem = {
   budget: 150,
   totalPrice: 178,
   servings: 2,
-  portionScale: 1.3,
+  portionScale: 1.2,
   branchId: "vasylkivska",
   catalog: { provider: "mock", isDemoData: true },
   dishTitles: ["Куряче філе з гречкою та овочами"],

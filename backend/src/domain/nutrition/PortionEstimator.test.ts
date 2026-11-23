@@ -31,10 +31,10 @@ function resize(amount: number, quantity: number, direction: "smaller" | "larger
 }
 
 describe("PortionEstimator (US-5.8)", () => {
-  it("AC-US-5.8-01: a larger portion crosses the package boundary", () => {
-    const { original, dishes, list } = resize(400, 1, "larger");
-    expect(dishes[0]?.ingredients[0]?.amount).toBe(520);
-    expect(list.items[0]).toMatchObject({ quantity: 2, lineTotal: 80, requiredAmount: 520, leftoverAmount: 480 });
+  it("AC-US-5.8-01: a larger portion (+10%) crosses the package boundary", () => {
+    const { original, dishes, list } = resize(480, 1, "larger");
+    expect(dishes[0]?.ingredients[0]?.amount).toBe(528);
+    expect(list.items[0]).toMatchObject({ quantity: 2, lineTotal: 80, requiredAmount: 528, leftoverAmount: 472 });
     expect(list.summary).toMatchObject({ totalPrice: 80, isOverBudget: false });
     // composition, appliances and time are unchanged
     expect(dishes[0]?.requiredAppliances).toEqual(original[0]?.requiredAppliances);
@@ -42,15 +42,15 @@ describe("PortionEstimator (US-5.8)", () => {
     expect(dishes[0]?.ingredients.map((ingredient) => ingredient.canonicalName)).toEqual(["гречана крупа"]);
   });
 
-  it("AC-US-5.8-02: a smaller portion does not reduce whole packages and never multiplies the price by 0.75", () => {
+  it("AC-US-5.8-02: a smaller portion (-10%) does not reduce whole packages and never multiplies the price by 0.9", () => {
     const { dishes, list } = resize(700, 2, "smaller");
-    expect(dishes[0]?.ingredients[0]?.amount).toBe(525);
-    expect(list.items[0]).toMatchObject({ quantity: 2, lineTotal: 80, leftoverAmount: 475 });
+    expect(dishes[0]?.ingredients[0]?.amount).toBe(630);
+    expect(list.items[0]).toMatchObject({ quantity: 2, lineTotal: 80, leftoverAmount: 370 });
     expect(list.summary.totalPrice).toBe(80);
   });
 
   it("scales from the original amount, so repeated presses do not drift", () => {
-    const once = resizeDishes([dishWith(400)], 1.3);
+    const once = resizeDishes([dishWith(400)], 1.1);
     const back = resizeDishes(once, 1);
     expect(back[0]?.ingredients[0]?.amount).toBe(400);
     expect(back[0]?.ingredients[0]?.baseAmount).toBe(400);
@@ -63,18 +63,29 @@ describe("PortionEstimator (US-5.8)", () => {
   });
 
   it("re-evaluates the budget after a larger portion (US-6.2)", () => {
-    const dishes = resizeDishes([dishWith(900)], 1.3);
+    const dishes = resizeDishes([dishWith(900)], 1.2);
     const list = BasketService.buildShoppingList(dishes, resizeLines(dishes, [lineFor(2)]), 100);
     expect(list.items[0]?.quantity).toBe(3);
     expect(list.summary).toMatchObject({ totalPrice: 120, isOverBudget: true, overBudgetBy: 20 });
   });
 
-  it("bounds the cumulative scale", () => {
+  it("steps by exactly 0.1 in both directions without float noise", () => {
+    const smaller: number[] = [];
     let scale = 1;
-    for (let press = 0; press < 3; press += 1) scale = nextPortionScale(scale, "smaller");
-    expect(scale).toBeCloseTo(0.422, 3);
+    for (let press = 0; press < 5; press += 1) smaller.push((scale = nextPortionScale(scale, "smaller")));
+    expect(smaller).toEqual([0.9, 0.8, 0.7, 0.6, 0.5]);
     expect(canResize(scale, "smaller")).toBe(false);
     expect(() => nextPortionScale(scale, "smaller")).toThrow(PortionLimitError);
-    expect(canResize(scale, "larger")).toBe(true);
+    const larger: number[] = [];
+    scale = 1;
+    for (let press = 0; press < 10; press += 1) larger.push((scale = nextPortionScale(scale, "larger")));
+    expect(larger).toEqual([1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2]);
+    expect(canResize(scale, "larger")).toBe(false);
+    expect(nextPortionScale(nextPortionScale(1, "larger"), "smaller")).toBe(1);
+  });
+
+  it("snaps a legacy off-grid scale (0.75 from the old 0.75/1.3 factors) back onto the 0.1 grid", () => {
+    expect(nextPortionScale(0.75, "smaller")).toBe(0.7);
+    expect(nextPortionScale(1.69, "larger")).toBe(1.8);
   });
 });

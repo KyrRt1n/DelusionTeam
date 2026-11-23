@@ -15,7 +15,7 @@ export default function NutritionPanel({ nutrition, label = "Поживніст�
         <span className={`nutrition-source nutrition-source--${nutrition.source}`}>{formatNutritionSource(nutrition.source)}</span>
       </div>
       {unknown || !values ? (
-        <p className="source-note">Даних про поживність немає — значення не показуємо, щоб не вводити в оману.</p>
+        <p className="source-note">Даних про поживність немає.</p>
       ) : (
         <div className="nutrition-grid">
           <span><small>Калорії{nutrition.isComplete ? "" : "*"}</small><strong>{formatNutrient(values.kcal, "ккал")}</strong></span>
@@ -25,9 +25,9 @@ export default function NutritionPanel({ nutrition, label = "Поживніст�
         </div>
       )}
       {!nutrition.isComplete && !unknown && (
-        <p className="nutrition-incomplete" role="note">* дані неповні — враховано не всі інгредієнти ({nutrition.unknownIngredientIds.length} без даних). Фактичні значення можуть бути вищими.</p>
+        <p className="nutrition-incomplete" role="note">* без даних для {nutrition.unknownIngredientIds.length} інгр.</p>
       )}
-      <p className="source-note">Це орієнтовні значення, а не медична чи дієтологічна рекомендація.</p>
+      <p className="source-note">Орієнтовні значення, не медична порада.</p>
     </section>
   );
 }

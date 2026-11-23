@@ -768,3 +768,35 @@ h1 {
     transition: none;
   }
 }
+
+a.catalog-badge {
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+a.catalog-badge:hover,
+a.catalog-badge:focus-visible {
+  border-color: var(--color-primary);
+  background: #eef7f0;
+}
+
+.catalog-badge.is-connected {
+  border-color: #78b68c;
+  background: #e3f4e8;
+  color: #1f4d33;
+}
+
+a.drawer-catalog {
+  color: inherit;
+  text-decoration: none;
+}
+
+.demo-callout-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--color-primary);
+}

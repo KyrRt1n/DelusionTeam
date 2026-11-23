@@ -26,7 +26,10 @@ export default function PortionControls({ plan }: { plan: MealPlanResult }) {
   return (
     <>
       <div className="portion-row" aria-busy={resize.isPending || undefined}>
-        <span><small>Розмір порції</small><strong>{formatPortionScale(plan.portion.scale)} · {plan.servings} порції</strong></span>
+        <span>
+          <small>Порція</small>
+          <strong>{formatPortionScale(plan.portion.scale)} · {plan.servings} порції</strong>
+        </span>
         <div>
           <button type="button" disabled={smallerDisabled} onClick={() => run("smaller")}><AppIcon name="minus" size={16} /> Менше</button>
           <button type="button" disabled={largerDisabled} onClick={() => run("larger")}><AppIcon name="plus" size={16} /> Більше</button>

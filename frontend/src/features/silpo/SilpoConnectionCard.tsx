@@ -1,3 +1,4 @@
+import { SILPO_CARD_ID } from "./catalogStatus.js";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -37,10 +38,9 @@ export default function SilpoConnectionCard() {
   const actionError = connect.isError ? connect.error : disconnect.isError ? disconnect.error : null;
 
   return (
-    <section className="secondary-card silpo-card" aria-labelledby="silpo-title">
-      <p className="eyebrow">Каталог магазину</p>
+    <section className="secondary-card silpo-card" id={SILPO_CARD_ID} aria-labelledby="silpo-title">
       <h2 id="silpo-title">Підключення Сільпо</h2>
-      <p>Без підключення плани рахуються за демо-каталогом: ціни й наявність не є даними реального магазину. Cooksi не бачить ваш пароль, а кошик Сільпо без вашого підтвердження не змінюється.</p>
+      <p>Без підключення ціни беруться з демо-каталогу. Пароль Сільпо Cooksi не бачить.</p>
 
       {notice === "connected" && view !== "disconnected" && <div className="success-banner" role="status">Сільпо підключено. Нові плани використовуватимуть каталог магазину.</div>}
       {notice === "error" && <div className="field-error" role="alert">Не вдалося підключити Сільпо. Спробуйте ще раз.</div>}
@@ -50,11 +50,11 @@ export default function SilpoConnectionCard() {
       {view === "error" && (
         <div className="field-error" role="alert">Не вдалося перевірити підключення. <Button variant="text" onClick={() => void status.refetch()}><AppIcon name="refresh" size={16} /> Повторити</Button></div>
       )}
-      {view === "not_configured" && <p className="info-callout" role="status">Підключення Сільпо на цьому сервері не налаштоване, тому використовується демо-каталог.</p>}
+      {view === "not_configured" && <p className="info-callout" role="status">Підключення Сільпо на сервері не налаштоване.</p>}
 
       {view === "disconnected" && (
         <>
-          <p><strong>Не підключено</strong> · використовується демо-каталог</p>
+          <p><strong>Не підключено</strong></p>
           <Button fullWidth disabled={connect.isPending || connect.isSuccess} onClick={() => connect.mutate()}>
             <AppIcon name="catalog" /> {connect.isPending || connect.isSuccess ? "Переходимо до Сільпо…" : "Підключити Сільпо"}
           </Button>

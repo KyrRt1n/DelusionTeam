@@ -36,7 +36,6 @@ export default function RestrictionsPage() {
         <div className="flow-heading">
           <p className="eyebrow">Крок 3 із 4</p>
           <h1 id="restrictions-title">Ціль та харчові обмеження</h1>
-          <p>Демо-профіль допомагає оцінити порцію і не є універсальною рекомендацією.</p>
         </div>
 
         <div className="profile-card"><span className="profile-avatar" aria-hidden="true">25</span><span><strong>Швидкий demo-профіль</strong><small>25 років · 180 см · 73 кг · помірна активність</small></span><span className="selected-pill">Обрано</span></div>

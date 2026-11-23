@@ -55,6 +55,11 @@ export class MockCatalogAdapter implements StoreCatalogPort {
       ...this.toMatch(product, ""),
       nutritionPer100g: product.nutritionPer100g ? { ...product.nutritionPer100g } : null,
       composition: product.composition,
+      // The demo catalog has no photos, shop pages, discounts or stock counts: never invented.
+      imageUrl: null,
+      productUrl: null,
+      oldPrice: null,
+      stock: null,
     };
   }
 

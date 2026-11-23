@@ -46,7 +46,7 @@ describe.each(["settings", "profile"] as const)("%s page loading", (variant) => 
   it("replaces loading with the sign-in prompt for unauthorized access", () => {
     const html = renderPage(variant, "unauthorized");
     expect(html).not.toContain("page-skeleton");
-    expect(html).toContain("Спочатку увійдіть через GitHub");
+    expect(html).toContain("Увійдіть через GitHub");
     expect(html).not.toContain("<input");
   });
 

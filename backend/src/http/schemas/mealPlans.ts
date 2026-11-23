@@ -8,7 +8,7 @@ import { assessAllergenRisk } from "../../domain/allergens/allergenCheck.js";
 import { BasketService } from "../../domain/basket/BasketService.js";
 import { ingredientNutrition, NutritionCalculator, type NutritionTotals } from "../../domain/nutrition/NutritionCalculator.js";
 import { canResize } from "../../domain/nutrition/PortionEstimator.js";
-import type { MealPlanSummary } from "../../domain/planning/MealPlanService.js";
+import type { MealPlanSummary, PlanProductCard } from "../../domain/planning/MealPlanService.js";
 import type { StoredMealPlan } from "../../domain/planning/types.js";
 import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/profile/types.js";
 
@@ -85,6 +85,7 @@ const ShoppingItemSchema = z.object({
   leftoverAmount: z.number().nonnegative(),
   ingredientIds: z.array(z.string().min(1)),
   replacementOf: z.string().nullable(),
+  imageUrl: z.string().url().startsWith("https://").nullable(),
 });
 
 const CatalogSchema = z.object({ provider: z.enum(["mock", "silpo"]), isDemoData: z.boolean() });
@@ -140,6 +141,49 @@ export const MealPlanListItemSchema = z.object({
 });
 export const MealPlanListSchema = z.array(MealPlanListItemSchema);
 export type MealPlanListItem = z.infer<typeof MealPlanListItemSchema>;
+
+export const ProductIdParamSchema = z.string().min(1).max(256);
+
+/** Product card of a plan product: current store data at the plan's branch (photo, price, stock). */
+export const ProductCardSchema = z.object({
+  providerProductId: z.string().min(1),
+  name: z.string().min(1),
+  imageUrl: z.string().url().startsWith("https://").nullable(),
+  productUrl: z.string().url().startsWith("https://").nullable(),
+  packageSize: z.number().positive(),
+  packageUnit: UnitSchema,
+  price: z.number().nonnegative(),
+  oldPrice: z.number().nonnegative().nullable(),
+  inStock: z.boolean(),
+  stock: z.object({ amount: z.number().nonnegative(), unit: z.enum(["pcs", "kg"]) }).nullable(),
+  nutritionPer100g: NutritionInfoSchema.nullable(),
+  composition: z.string().nullable(),
+  branch: z.object({ branchId: z.string().min(1), displayName: z.string().min(1).nullable() }),
+  catalog: CatalogSchema,
+  checkedAt: z.string().datetime(),
+});
+export type ProductCard = z.infer<typeof ProductCardSchema>;
+
+export function toProductCard(card: PlanProductCard): ProductCard {
+  const { details } = card;
+  return ProductCardSchema.parse({
+    providerProductId: details.providerProductId,
+    name: details.name,
+    imageUrl: details.imageUrl,
+    productUrl: details.productUrl,
+    packageSize: details.packageSize,
+    packageUnit: details.packageUnit,
+    price: details.price,
+    oldPrice: details.oldPrice,
+    inStock: details.inStock,
+    stock: details.stock,
+    nutritionPer100g: details.nutritionPer100g,
+    composition: details.composition,
+    branch: { branchId: card.branchId, displayName: card.branchName },
+    catalog: catalogOf(card.plan.catalogProvider),
+    checkedAt: details.checkedAt,
+  });
+}
 
 const catalogOf = (provider: StoredMealPlan["catalogProvider"]) => ({ provider, isDemoData: provider === "mock" });
 

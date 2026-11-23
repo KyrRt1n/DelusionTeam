@@ -74,11 +74,9 @@ export default function PlanReplacementPage() {
             </div>
           )}
 
-          <div className="info-callout">
-            Заміну обирає система: найдешевший інший доступний товар, який повторно перевіряється на ваші алергени
-            {plan.allergens.length > 0 ? ` (${plan.allergens.map(formatAllergen).join(", ")})` : ""} і небажані продукти.
-            Упаковки, вартість, залишки й поживність перераховуються. Склад на етикетці все одно перевірте перед покупкою.
-          </div>
+          <p className="field-help">
+            Заміна перевіряється на {plan.allergens.length > 0 ? `ваші алергени (${plan.allergens.map(formatAllergen).join(", ")})` : "алергени"} і небажані продукти.
+          </p>
 
           {replace.isError && <div className="field-error" role="alert">{describePlanUpdateError(replace.error, "replace")}</div>}
 
