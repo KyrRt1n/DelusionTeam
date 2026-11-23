@@ -176,7 +176,6 @@ export default function AppHeader() {
               <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><AppIcon name="plans" />Мої плани</Link>
               <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><AppIcon name="settings" />Налаштування</Link>
               <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />Власні параметри</Link>
-              <Link to={routes.cart}><AppIcon name="cart" />Demo-кошик</Link>
             </nav>
             <Link className="drawer-states-link" to={routes.systemStates}><AppIcon name="info" size={16} /> Переглянути системні стани</Link>
           </aside>
