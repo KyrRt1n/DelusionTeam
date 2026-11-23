@@ -864,3 +864,118 @@
     flex-direction: column;
   }
 }
+
+/* Real-plan additions: saved-plan note, demo marker, nutrition source, replacement markers, Silpo card. */
+.plan-saved-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-mint-soft);
+}
+
+.plan-saved-note span:not(.plan-demo-badge) {
+  flex-basis: 100%;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.plan-demo-badge,
+.replacement-badge,
+.nutrition-source,
+.badge-danger {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid #e2cfac;
+  border-radius: 999px;
+  background: #fff9ed;
+  color: #6b5426;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.replacement-badge {
+  margin-left: 6px;
+  border-color: var(--color-line);
+  background: var(--color-mint-soft);
+  color: var(--color-primary);
+}
+
+.detail-badges span.badge-danger {
+  border-color: #e7b7ad;
+  background: #fdecea;
+  color: #8a2f1f;
+}
+
+.nutrition-panel {
+  margin: 18px 0;
+}
+
+.nutrition-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.nutrition-source--product {
+  border-color: var(--color-line);
+  background: var(--color-mint-soft);
+  color: var(--color-primary);
+}
+
+.nutrition-incomplete {
+  margin: 10px 0 0;
+  color: #6b5426;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.allergen-warning-list ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.replace-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
+.replace-links a,
+.ingredient-replace-link {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.ingredient-replace-link {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.saved-plan-card--real .saved-plan-footer small {
+  display: block;
+}
+
+.silpo-card .primary-button,
+.silpo-card .secondary-button {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .nutrition-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

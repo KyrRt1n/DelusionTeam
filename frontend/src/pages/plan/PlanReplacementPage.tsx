@@ -1,0 +1,103 @@
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+
+import { planRoutes } from "../../app/routes.js";
+import { DemoCatalogBadge } from "../../components/mealPlan/PlanContextNotes.js";
+import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
+import PlanSummary from "../../components/mealPlan/PlanSummary.js";
+import { AppIcon } from "../../components/ui/AppIcon.js";
+import { Button, ButtonLink } from "../../components/ui/Button.js";
+import { formatMoney } from "../../features/mealPlan/demoData.js";
+import type { MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
+import { describePlanUpdateError, describePurchase, formatAllergen, formatAmount } from "../../features/mealPlan/planFormat.js";
+import { useReplaceProduct, useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
+
+type ProductSnapshot = { name: string; providerProductId: string; totalPrice: number } | null;
+
+/** Everything the replacement screen needs about one ingredient of the plan, or null when it is not in the plan. */
+export function replacementContext(plan: MealPlanResult, ingredientId: string) {
+  const dish = plan.dishes.find((candidate) => candidate.ingredients.some((item) => item.ingredientId === ingredientId));
+  const ingredient = dish?.ingredients.find((item) => item.ingredientId === ingredientId);
+  const matched = plan.matchedIngredients.find((item) => item.ingredientId === ingredientId);
+  if (!dish || !ingredient || !matched) return null;
+  const item = matched.match ? plan.shoppingList.items.find((candidate) => candidate.providerProductId === matched.match?.providerProductId) ?? null : null;
+  return { dish, ingredient, matched, item };
+}
+
+export default function PlanReplacementPage() {
+  const { planId, ingredientId } = useParams();
+  const query = useMealPlanResult(planId);
+  const replace = useReplaceProduct(planId ?? "");
+  const [previous, setPrevious] = useState<ProductSnapshot>(null);
+  const message = planQueryMessage(query);
+  if (message || !query.data || !planId || !ingredientId) return message;
+
+  const plan = query.data;
+  const context = replacementContext(plan, ingredientId);
+  if (!context) return <PlanMessage title="Інгредієнт не знайдено" text="У цьому плані немає такого інгредієнта." />;
+  const { dish, ingredient, matched, item } = context;
+  const succeeded = replace.isSuccess && previous !== null;
+
+  const start = () => {
+    setPrevious({ name: matched.match?.name ?? "товар не підібрано", providerProductId: matched.match?.providerProductId ?? "", totalPrice: plan.summary.totalPrice });
+    replace.mutate(ingredientId);
+  };
+
+  return (
+    <main className="completion-flow-root" id="top">
+      <section className="replacement-screen" aria-labelledby="replacement-title">
+        <div className="replacement-panel">
+          <ButtonLink variant="text" className="completion-back" to={planRoutes.shoppingList(planId)}><AppIcon name="arrow-left" /> До списку покупок</ButtonLink>
+          <p className="eyebrow">Заміна товару · {dish.title}</p>
+          <h1 id="replacement-title">{succeeded ? "Заміну підібрано" : "Підібрати заміну"}</h1>
+          <p className="completion-lead">
+            Інгредієнт: <strong>{ingredient.canonicalName}</strong> · потрібно {formatAmount(ingredient.amount, ingredient.unit)}
+          </p>
+          <DemoCatalogBadge catalog={plan.catalog} />
+
+          <article className="current-product">
+            <span className="product-icon" aria-hidden="true"><AppIcon name="package" /></span>
+            <span>
+              <small>{succeeded ? "Новий товар" : "Поточний товар"}</small>
+              <strong>{matched.match?.name ?? "Товар не підібрано"}</strong>
+              {item && <p>{describePurchase(item)} · {formatMoney(item.lineTotal)} ({formatMoney(item.price)} за уп.)</p>}
+              {!matched.match && <p>Для цього інгредієнта в магазині поки немає товару.</p>}
+            </span>
+            {matched.replacementOf && <em className="replacement-badge">заміна</em>}
+          </article>
+
+          {succeeded && previous && (
+            <div className="success-banner" role="status">
+              {previous.providerProductId === (matched.match?.providerProductId ?? "")
+                ? "Каталог повернув той самий товар — інгредієнт лишився без змін."
+                : <>Замість «{previous.name}» тепер «{matched.match?.name ?? "—"}». Сума товарів: {formatMoney(previous.totalPrice)} → {formatMoney(plan.summary.totalPrice)}.</>}
+            </div>
+          )}
+
+          <div className="info-callout">
+            Заміну обирає система: найдешевший інший доступний товар, який повторно перевіряється на ваші алергени
+            {plan.allergens.length > 0 ? ` (${plan.allergens.map(formatAllergen).join(", ")})` : ""} і небажані продукти.
+            Упаковки, вартість, залишки й поживність перераховуються. Склад на етикетці все одно перевірте перед покупкою.
+          </div>
+
+          {replace.isError && <div className="field-error" role="alert">{describePlanUpdateError(replace.error, "replace")}</div>}
+
+          {succeeded && (
+            <section className="content-card">
+              <h2>Оновлений підсумок</h2>
+              <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} />
+            </section>
+          )}
+
+          <div className="replacement-actions">
+            <ButtonLink variant="text" to={planRoutes.shoppingList(planId)}>{succeeded ? "До списку покупок" : "Повернутися без змін"}</ButtonLink>
+            <ButtonLink variant="text" to={planRoutes.dish(planId, dish.dishId)}>До страви</ButtonLink>
+            <Button disabled={replace.isPending} onClick={start}>
+              <AppIcon name="refresh" /> {replace.isPending ? "Підбираємо…" : succeeded ? "Підібрати іншу заміну" : "Підібрати заміну"}
+            </Button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

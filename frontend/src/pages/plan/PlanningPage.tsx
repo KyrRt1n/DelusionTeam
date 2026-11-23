@@ -6,6 +6,7 @@ import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
+import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 
 export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string };
@@ -26,6 +27,11 @@ export default function PlanningPage() {
   const startedRef = useRef(false);
 
   const start = useCallback(() => {
+    // Without a branch from GET /api/branches there is nothing to plan against: back to the store step.
+    if (!hasSelectedStore(form)) {
+      navigate(routes.store, { replace: true });
+      return;
+    }
     mutate(form, { onSuccess: (plan) => navigate(planRoutes.result(plan.mealPlanId), { replace: true }) });
   }, [form, mutate, navigate]);
 
@@ -45,7 +51,7 @@ export default function PlanningPage() {
         <div className="flow-heading">
           <p className="eyebrow">Розрахунок плану</p>
           <h1 id="planning-title">Готуємо ваш план</h1>
-          <p>Зберігаємо умови, підбираємо страви та рахуємо цілі упаковки в тестовому каталозі магазину.</p>
+          <p>Зберігаємо умови, підбираємо страви та рахуємо цілі упаковки в каталозі обраного магазину.</p>
         </div>
         <ol className="planning-list">
           <li className="is-complete"><span><AppIcon name="check" size={16} /></span>Зберігаємо умови</li>

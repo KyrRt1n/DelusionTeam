@@ -14,6 +14,7 @@ import { editableProfile, initialProfile, type ProfileUpdate } from "../features
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 import PageSkeleton from "../components/ui/PageSkeleton.js";
+import SilpoConnectionCard from "../features/silpo/SilpoConnectionCard.js";
 
 function settingsDraft(profile: ProfileUpdate): ProfileUpdate {
   const draft = editableProfile(profile);
@@ -141,6 +142,7 @@ export default function SettingsPage() {
 
         <aside className="settings-aside">
           <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
+          <SilpoConnectionCard />
           <section className="secondary-card privacy-card"><h2>Приватність та дані</h2><ul><li>Точна адреса не зберігається.</li><li>Поживність є приблизною оцінкою.</li><li>Зовнішні дії потребують підтвердження.</li></ul></section>
           <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}><AppIcon name="save" /> {saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaveError(""); }}>Скасувати зміни</Button></section>
         </aside>

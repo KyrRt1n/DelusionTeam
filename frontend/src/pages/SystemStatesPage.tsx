@@ -30,7 +30,7 @@ export default function SystemStatesPage() {
         </section>
 
         <section className="states-group"><h2>Товари та безпека</h2>
-          <SystemState icon="package" title="Товар став недоступним" description="Оберіть демонстраційну заміну перед підтвердженням." tone="warning"><ButtonLink to={routes.replacement}>Обрати заміну</ButtonLink></SystemState>
+          <SystemState icon="package" title="Товар став недоступним" description="Відкрийте збережений план і натисніть «Замінити» біля товару в списку покупок." tone="warning"><ButtonLink to={routes.plans}>Мої плани</ButtonLink></SystemState>
           <SystemState icon="info" title="Немає перевірених даних про поживність" description="Невідоме значення не прирівнюється до нуля." />
           <SystemState icon="blocked" title="Заблоковано перевіркою алергенів" description="Не вдалося надійно перевірити склад. Варіант не можна додати до кошика." tone="danger"><Button variant="secondary" disabled>Додати до кошика</Button></SystemState>
         </section>

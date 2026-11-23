@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { initialMealPlanForm } from "./demoData.js";
-import { createPlanningDraft, getAvailablePlanningStep, getNavigablePlanningStep, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
+import { createPlanningDraft as freshDraft, getAvailablePlanningStep, getNavigablePlanningStep, hasSelectedStore, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
+
+// A draft after the store step: the branch id comes from GET /api/branches.
+const createPlanningDraft = () => {
+  const draft = freshDraft();
+  return { ...draft, form: { ...draft.form, storeId: "vasylkivska", storeName: "Сільпо", storeMeta: "" } };
+};
 
 describe("planning draft progress", () => {
   it("opens only the next step while valid defaults keep reached progress unchanged", () => {
@@ -9,7 +15,7 @@ describe("planning draft progress", () => {
     expect(getAvailablePlanningStep(draft)).toBe(1);
     expect(getNavigablePlanningStep(draft)).toBe(2);
     expect(draft.reachedStep).toBe(1);
-    expect(draft.form).toEqual(initialMealPlanForm);
+    expect(freshDraft().form).toEqual(initialMealPlanForm);
   });
 
   it.each([[1, 2], [2, 3], [3, 4], [4, 4]] as const)("opens the nearest frontier after reached step %i", (reached, frontier) => {
@@ -77,10 +83,11 @@ describe("planning draft progress", () => {
 
   it("starts a new plan with fresh defaults and no reached future steps", () => {
     const previous = updatePlanningDraft(reachPlanningStep(createPlanningDraft(), 4), "goal", "Схуднення");
-    const fresh = createPlanningDraft();
+    const fresh = freshDraft();
     expect(getAvailablePlanningStep(fresh)).toBe(1);
-    expect(getNavigablePlanningStep(fresh)).toBe(2);
+    expect(getNavigablePlanningStep(fresh)).toBe(1);
     expect(fresh.form).toEqual(initialMealPlanForm);
+    expect(fresh.form.storeId).toBe("");
     expect(fresh.form.appliances).not.toBe(initialMealPlanForm.appliances);
     expect(previous.form.goal).toBe("Схуднення");
     expect(previous.reachedStep).toBe(4);
@@ -92,9 +99,10 @@ describe("planning draft progress", () => {
     expect(draft.reachedStep).toBe(1);
   });
 
-  it("requires a known selected store before opening the next step", () => {
+  it("requires a selected store before opening the next step", () => {
     const draft = reachPlanningStep(createPlanningDraft(), 4);
-    const invalid = { ...draft, form: { ...draft.form, storeId: "missing" as typeof draft.form.storeId } };
+    expect(hasSelectedStore(draft.form)).toBe(true);
+    const invalid = { ...draft, form: { ...draft.form, storeId: "  " } };
     expect(getNavigablePlanningStep(invalid)).toBe(1);
     expect(invalid.reachedStep).toBe(4);
     expect(invalid.form.budget).toBe(draft.form.budget);

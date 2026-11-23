@@ -1,10 +1,14 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { planRoutes } from "../../app/routes.js";
+import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
+import NutritionPanel from "../../components/mealPlan/NutritionPanel.js";
+import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
+import PortionControls from "../../components/mealPlan/PortionControls.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
-import { formatAllergen, formatAmount, formatAppliance, formatSlot } from "../../features/mealPlan/planFormat.js";
+import { formatAllergen, formatAmount, formatAppliance, formatNutrient, formatNutritionSource, formatSlot } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
 export default function PlanDishPage() {
@@ -16,7 +20,7 @@ export default function PlanDishPage() {
   const plan = query.data;
   const dish = plan.dishes.find((candidate) => candidate.dishId === dishId);
   if (!dish) return <PlanMessage title="Страву не знайдено" text="У цьому плані немає такої страви." />;
-  const matches = new Map(plan.matchedIngredients.map((item) => [item.ingredientId, item]));
+  const matches = new Map(plan.matchedIngredients.filter((item) => item.dishId === dish.dishId).map((item) => [item.ingredientId, item]));
 
   return (
     <main className="completion-flow-root" id="top">
@@ -26,6 +30,9 @@ export default function PlanDishPage() {
           <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span><span>{dish.minutes} хв</span><span>{dish.requiredAppliances.map(formatAppliance).join(", ")}</span></div>
           <h1 id="dish-title">{dish.title}</h1>
           <p className="completion-lead">Кількості розраховано на {plan.servings} порції.</p>
+          <PlanSavedNote plan={plan} />
+
+          <PortionControls plan={plan} />
 
           {dish.containsAllergens.length > 0 && (
             <div className="constraint-reminder">
@@ -33,16 +40,34 @@ export default function PlanDishPage() {
               <span>Підбір враховує обрані вами алергени, але перевіряйте склад на етикетці перед покупкою.</span>
             </div>
           )}
+          <AllergenWarnings plan={plan} dishId={dish.dishId} />
+
+          <NutritionPanel nutrition={dish.nutrition} />
 
           <section className="content-card">
             <h2>Інгредієнти</h2>
             <ul className="ingredient-list">
               {dish.ingredients.map((ingredient) => {
                 const found = matches.get(ingredient.ingredientId);
+                const perServing = found?.nutrition.perServing ?? null;
                 return (
                   <li key={ingredient.ingredientId}>
-                    <span>{ingredient.canonicalName}{ingredient.optional ? " (за бажанням)" : ""}<small>{found?.match ? found.match.name : "немає в магазині"}</small></span>
-                    <strong>{formatAmount(ingredient.amount, ingredient.unit)}</strong>
+                    <span>
+                      {ingredient.canonicalName}{ingredient.optional ? " (за бажанням)" : ""}
+                      <small>
+                        {found?.match ? found.match.name : "немає в магазині"}
+                        {found?.replacementOf && <em className="replacement-badge">заміна</em>}
+                      </small>
+                      <small>
+                        {perServing && found?.nutrition.source !== "unknown"
+                          ? `${formatNutrient(perServing.kcal, "ккал")} · Б ${formatNutrient(perServing.proteinG, "г")} на порцію · ${formatNutritionSource(found?.nutrition.source ?? "unknown")}`
+                          : "поживність: невідомо"}
+                      </small>
+                    </span>
+                    <strong>
+                      {formatAmount(ingredient.amount, ingredient.unit)}
+                      {found && <Link className="ingredient-replace-link" to={planRoutes.replacement(planId, ingredient.ingredientId)}>{found.match ? "Замінити" : "Підібрати товар"}</Link>}
+                    </strong>
                   </li>
                 );
               })}
@@ -58,7 +83,6 @@ export default function PlanDishPage() {
             </ol>
           </section>
 
-          <p className="source-note">Поживність не показана: перевірених даних каталог не надає.</p>
           <ButtonLink fullWidth to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>
         </div>
       </section>

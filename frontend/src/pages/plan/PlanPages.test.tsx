@@ -1,23 +1,33 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import App from "../../App.js";
-import { planRoutes } from "../../app/routes.js";
-import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
-import { dishId, planId, samplePlan } from "../../features/mealPlan/testPlan.js";
-import { mealPlanKey } from "../../features/mealPlan/useMealPlanApi.js";
+import { planRoutes, routes } from "../../app/routes.js";
+import { MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
+import { forgetCreatedPlans, rememberCreatedPlan } from "../../features/mealPlan/planSession.js";
+import { chickenIngredientId, dishId, herbsIngredientId, planId, sampleListItem, samplePlan } from "../../features/mealPlan/testPlan.js";
+import { mealPlanKey, mealPlanListKey } from "../../features/mealPlan/useMealPlanApi.js";
+import { branchesKey } from "../../features/branches/useBranches.js";
+import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
+import { initialProfile } from "../../features/preferences/preferencesClient.js";
 import { describePlanningFailure } from "./PlanningPage.js";
+import { replacementContext } from "./PlanReplacementPage.js";
+import { describeBranchesError } from "./StoreSelectionPage.js";
+import { BranchesHttpError } from "../../features/branches/branchesClient.js";
 
-const render = (path: string, plan: unknown = samplePlan) => {
+const render = (path: string, plan: unknown = samplePlan, seed?: (client: QueryClient) => void) => {
   const client = new QueryClient();
   client.setQueryData(mealPlanKey(planId), plan);
+  seed?.(client);
   return renderToStaticMarkup(
     <QueryClientProvider client={client}><StaticRouter location={path}><App /></StaticRouter></QueryClientProvider>,
   );
 };
-const text = (html: string) => html.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const text = (html: string) => html.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+afterEach(() => forgetCreatedPlans());
 
 describe("real plan pages", () => {
   it("shows the stored dishes with a link to each dish and to the shopping list", () => {
@@ -34,7 +44,6 @@ describe("real plan pages", () => {
     expect(plain).toContain("178,00 грн");
     expect(plain).toContain("Перевищення");
     expect(plain).toContain("Набір перевищує бюджет на 28,00 грн");
-    expect(plain).toContain("Замінено на дешевший товар");
   });
 
   it("flags a missing product and does not call the sum a full receipt", () => {
@@ -72,6 +81,240 @@ describe("real plan pages", () => {
       <QueryClientProvider client={new QueryClient()}><StaticRouter location={planRoutes.result(planId)}><App /></StaticRouter></QueryClientProvider>,
     );
     expect(text(html)).toContain("Завантажуємо план");
+  });
+
+  it("marks demo catalog data on every plan page", () => {
+    for (const path of [planRoutes.result(planId), planRoutes.dish(planId, dishId), planRoutes.shoppingList(planId), planRoutes.replacement(planId, chickenIngredientId)]) {
+      expect(text(render(path))).toContain("демо-дані каталогу");
+    }
+    const real = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
+    expect(text(render(planRoutes.result(planId), real))).not.toContain("демо-дані каталогу");
+  });
+});
+
+describe("saved plans (US-5.6, US-5.7)", () => {
+  it("AC-US-5.6-01 says a plan created in this session was saved automatically", () => {
+    rememberCreatedPlan(planId);
+    const plain = text(render(planRoutes.result(planId)));
+    expect(plain).toContain("План збережено автоматично");
+    expect(plain).not.toContain("на момент збереження");
+  });
+
+  it("AC-US-5.7-01 marks prices and availability of an opened saved plan as historical on all plan pages", () => {
+    for (const path of [planRoutes.result(planId), planRoutes.dish(planId, dishId), planRoutes.shoppingList(planId)]) {
+      const plain = text(render(path));
+      expect(plain).toContain("Ціни та наявність — на момент збереження 9 листопада 2026");
+      expect(plain).not.toContain("План збережено автоматично");
+    }
+  });
+
+  it("AC-US-5.7-01 lists own saved plans with date, dishes, total vs budget, badges and a link to the plan", () => {
+    const plain = text(render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [sampleListItem])));
+    const html = render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [sampleListItem]));
+    expect(plain).toContain("Збережено 9 листопада 2026");
+    expect(plain).toContain("Куряче філе з гречкою та овочами");
+    expect(plain).toContain("178,00 грн");
+    expect(plain).toContain("бюджет 150,00 грн");
+    expect(plain).toContain("більше за бюджет на 28,00 грн");
+    expect(plain).toContain("Перевищує бюджет");
+    expect(plain).toContain("демо-дані");
+    expect(plain).toContain("порція ×1,3");
+    expect(html).toContain(`href="${planRoutes.result(planId)}"`);
+  });
+
+  it("AC-US-5.7-01 hides the portion badge for the standard portion and the demo badge for real catalog data", () => {
+    const item = { ...sampleListItem, portionScale: 1, status: "ready" as const, totalPrice: 120, catalog: { provider: "silpo" as const, isDemoData: false } };
+    const plain = text(render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [item])));
+    expect(plain).not.toContain("порція ×");
+    expect(plain).not.toContain("демо-дані");
+    expect(plain).not.toContain("Перевищує бюджет");
+    expect(plain).toContain("у межах бюджету, залишок 30,00 грн");
+  });
+
+  it("AC-US-5.7-02 shows an honest empty state with a planning CTA and no invented entries", () => {
+    const html = render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, []));
+    const plain = text(html);
+    expect(plain).toContain("Збережених планів ще немає");
+    expect(plain).toContain("Підібрати страви");
+    expect(html).toContain(`href="${routes.store}"`);
+    expect(plain).not.toContain("Куряче філе");
+    expect(html).not.toContain("saved-plan-card");
+  });
+
+  it("shows a loading state while the list is read", () => {
+    expect(text(render(routes.plans))).toContain("Завантажуємо збережені плани");
+  });
+});
+
+describe("nutrition and allergens (US-5.4, US-5.5)", () => {
+  it("AC-US-5.4-01 shows per-serving kcal and macros with the product source", () => {
+    const complete = { ...samplePlan.nutrition, isComplete: true, unknownIngredientIds: [] };
+    const plan: MealPlanResult = { ...samplePlan, nutrition: complete, dishes: [{ ...samplePlan.dishes[0]!, nutrition: complete }] };
+    const plain = text(render(planRoutes.dish(planId, dishId), plan));
+    expect(plain).toContain("310 ккал");
+    expect(plain).toContain("41,5 г");
+    expect(plain).toContain("з даних товару");
+    expect(plain).not.toContain("дані неповні");
+  });
+
+  it("AC-US-5.4-01 labels a reference estimate as such, never as product data", () => {
+    const estimate = { ...samplePlan.nutrition, isComplete: true, unknownIngredientIds: [], source: "reference_estimate" as const };
+    const plan: MealPlanResult = { ...samplePlan, nutrition: estimate, dishes: [{ ...samplePlan.dishes[0]!, nutrition: estimate }] };
+    const plain = text(render(planRoutes.dish(planId, dishId), plan));
+    expect(plain).toContain("довідкова оцінка");
+  });
+
+  it("AC-US-5.4-02 marks incomplete sums and per-ingredient unknown data without substituting zeros", () => {
+    const plain = text(render(planRoutes.dish(planId, dishId)));
+    expect(plain).toContain("дані неповні — враховано не всі інгредієнти");
+    expect(plain).toContain("поживність: невідомо");
+    expect(text(render(planRoutes.result(planId)))).toContain("дані неповні");
+  });
+
+  it("AC-US-5.4-02 shows no numbers at all when the nutrition source is unknown", () => {
+    const unknown = { perServing: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 }, total: { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 }, isComplete: false, source: "unknown" as const, unknownIngredientIds: [chickenIngredientId, herbsIngredientId] };
+    const plan: MealPlanResult = { ...samplePlan, nutrition: unknown, dishes: [{ ...samplePlan.dishes[0]!, nutrition: unknown }] };
+    const plain = text(render(planRoutes.dish(planId, dishId), plan));
+    expect(plain).toContain("невідомо");
+    expect(plain).not.toMatch(/(^|\s)0 ккал/);
+    expect(text(render(planRoutes.result(planId), plan))).toContain("Поживність: невідомо");
+  });
+
+  it("AC-US-5.5-01 warns per ingredient when the product is missing and asks to check the label", () => {
+    const plain = text(render(planRoutes.dish(planId, dishId)));
+    expect(plain).toContain("Перевірте етикетку перед покупкою");
+    expect(plain).toContain("зелень: товар не підібрано");
+    expect(plain).not.toMatch(/безпечн(ий|о)\b/);
+  });
+
+  it("AC-US-5.5-02 shows possible traces and unrecognised composition without a safety guarantee", () => {
+    const risk = { status: "warning" as const, relevantAllergens: ["eggs" as const], warningReasons: ["possible_trace" as const, "composition_unrecognized" as const, "composition_missing" as const] };
+    const plan: MealPlanResult = { ...samplePlan, matchedIngredients: samplePlan.matchedIngredients.map((item, index) => index === 0 ? { ...item, allergenRisk: risk } : item) };
+    const plain = text(render(planRoutes.shoppingList(planId), plan));
+    expect(plain).toContain("може містити сліди: яйця");
+    expect(plain).toContain("склад не вдалося перевірити");
+    expect(plain).toContain("склад товару невідомий");
+    expect(plain).toContain("не гарантує безпеки");
+  });
+});
+
+describe("product replacement (US-6.3)", () => {
+  it("AC-US-6.3-01 marks substituted products, including automatic ones, on the shopping list and dish page", () => {
+    expect(text(render(planRoutes.shoppingList(planId)))).toContain("заміна");
+    expect(text(render(planRoutes.dish(planId, dishId)))).toContain("заміна");
+  });
+
+  it("AC-US-6.3-01 links every shopping-list item and dish ingredient to its replacement page", () => {
+    const list = render(planRoutes.shoppingList(planId));
+    const dish = render(planRoutes.dish(planId, dishId));
+    const target = planRoutes.replacement(planId, chickenIngredientId);
+    expect(list).toContain(`href="${target}"`);
+    expect(dish).toContain(`href="${target}"`);
+    expect(list).toContain(`href="${planRoutes.replacement(planId, herbsIngredientId)}"`);
+  });
+
+  it("AC-US-6.3-01 shows the ingredient, current product, packages and the re-check explanation", () => {
+    const plain = text(render(planRoutes.replacement(planId, chickenIngredientId)));
+    expect(plain).toContain("Підібрати заміну");
+    expect(plain).toContain("куряче філе");
+    expect(plain).toContain("Стегно куряче без кістки, 450 г");
+    expect(plain).toContain("2 × 450 г · потрібно 750 г · залишок 150 г · 178,00 грн");
+    expect(plain).toContain("повторно перевіряється на ваші алергени (яйця) і небажані продукти");
+  });
+
+  it("AC-US-6.3-03 shows an ingredient without a product honestly, without inventing one", () => {
+    const plain = text(render(planRoutes.replacement(planId, herbsIngredientId)));
+    expect(plain).toContain("Товар не підібрано");
+    expect(plain).not.toContain("грн за уп.");
+  });
+
+  it("renders a not-found state for an ingredient outside the plan", () => {
+    expect(text(render(planRoutes.replacement(planId, "unknown")))).toContain("Інгредієнт не знайдено");
+    expect(replacementContext(samplePlan, "unknown")).toBeNull();
+    expect(replacementContext(samplePlan, chickenIngredientId)?.item?.lineTotal).toBe(178);
+    expect(replacementContext(samplePlan, herbsIngredientId)?.item).toBeNull();
+  });
+});
+
+describe("portion resize controls (US-5.8)", () => {
+  it("AC-US-5.8-01 shows Менше/Більше with the current portion label on result and dish pages", () => {
+    for (const path of [planRoutes.result(planId), planRoutes.dish(planId, dishId)]) {
+      const plain = text(render(path));
+      expect(plain).toContain("Менше");
+      expect(plain).toContain("Більше");
+      expect(plain).toContain("стандартна порція");
+    }
+    expect(text(render(planRoutes.result(planId), { ...samplePlan, portion: { scale: 1.3, canMakeSmaller: true, canMakeLarger: true } }))).toContain("×1,3");
+  });
+
+  it("AC-US-5.8-02 disables a direction the backend reports as unavailable", () => {
+    const html = render(planRoutes.result(planId), { ...samplePlan, portion: { scale: 0.75, canMakeSmaller: false, canMakeLarger: true } });
+    const buttons = html.match(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/g) ?? [];
+    expect(buttons.find((button) => button.includes("Менше"))).toContain('disabled=""');
+    expect(buttons.find((button) => button.includes("Більше"))).not.toContain('disabled=""');
+    expect(text(html)).toContain("Це найменша доступна порція");
+  });
+});
+
+describe("store selection (branches)", () => {
+  const branches = [
+    { branchId: "vasylkivska", displayName: "Сільпо, вул. Велика Васильківська", cityOrDistrict: "Голосіївський район", deliveryTypes: ["pickup" as const] },
+    { branchId: "antonovycha", displayName: "Сільпо, вул. Антоновича", cityOrDistrict: "Печерський район", deliveryTypes: ["pickup" as const, "courier" as const] },
+  ];
+
+  it("lists branches from the backend with the demo-catalog note", () => {
+    const plain = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches, provider: "mock", isDemoData: true })));
+    expect(plain).toContain("Сільпо, вул. Антоновича");
+    expect(plain).toContain("Печерський район · Самовивіз, Кур'єр");
+    expect(plain).toContain("Демо-каталог");
+  });
+
+  it("hides the demo note for a real catalog and shows an empty state for no matches", () => {
+    const real = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches, provider: "silpo", isDemoData: false })));
+    expect(real).not.toContain("Демо-каталог Ціни");
+    const empty = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches: [], provider: "mock", isDemoData: true })));
+    expect(empty).toContain("Магазинів за цим запитом не знайдено");
+  });
+
+  it("shows a loading state and explains failures", () => {
+    expect(text(render(routes.store))).toContain("Завантажуємо магазини");
+    expect(describeBranchesError(new BranchesHttpError(401, "AUTH_EXPIRED")).signIn).toBe(true);
+    expect(describeBranchesError(new BranchesHttpError(424, "PROVIDER_UNAVAILABLE")).message).toContain("тимчасово недоступний");
+    expect(describeBranchesError(new BranchesHttpError(429, "RATE_LIMITED")).message).toContain("Забагато запитів");
+    expect(describeBranchesError(new Error("x")).signIn).toBe(false);
+  });
+});
+
+describe("settings: Silpo connection card", () => {
+  const profile = { ...initialProfile, userId: "11111111-1111-4111-8111-111111111111", updatedAt: "2026-09-27T12:00:00.000Z" };
+  const settings = (connection: unknown, path: string = routes.settings) => text(render(path, samplePlan, (client) => {
+    client.setQueryData(["preferences"], { status: "ready", profile });
+    client.setQueryData(silpoConnectionKey, connection);
+  }));
+
+  it("offers to connect and explains the demo catalog when not connected", () => {
+    const plain = settings({ configured: true, connected: false, expiresAt: null });
+    expect(plain).toContain("Підключення Сільпо");
+    expect(plain).toContain("Підключити Сільпо");
+    expect(plain).toContain("Без підключення плани рахуються за демо-каталогом");
+  });
+
+  it("shows the connected state with a disconnect action", () => {
+    const plain = settings({ configured: true, connected: true, expiresAt: "2026-12-01T10:00:00.000Z" });
+    expect(plain).toContain("Підключено");
+    expect(plain).toContain("Відключити");
+    expect(plain).not.toContain("Підключити Сільпо");
+  });
+
+  it("hides connecting when linking is not configured on the server", () => {
+    const plain = settings({ configured: false, connected: false, expiresAt: null });
+    expect(plain).toContain("не налаштоване");
+    expect(plain).not.toContain("Підключити Сільпо");
+  });
+
+  it("shows the OAuth round-trip outcome from the query string", () => {
+    expect(settings({ configured: true, connected: true, expiresAt: null }, `${routes.settings}?silpo=connected`)).toContain("Сільпо підключено");
+    expect(settings({ configured: true, connected: false, expiresAt: null }, `${routes.settings}?silpo=error`)).toContain("Не вдалося підключити Сільпо");
   });
 });
 

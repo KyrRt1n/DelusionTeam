@@ -28,3 +28,12 @@ describe("review summaries", () => {
     expect(summary.errors).toEqual([]);
   });
 });
+
+describe("review store requirement", () => {
+  it("asks to choose a store before planning when no branch is selected", () => {
+    const summary = getReviewSummary({ appliances: ["Плита"], budget: 250, maxMinutes: 30, storeId: "" });
+    expect(summary.storeMissing).toBe(true);
+    expect(summary.errors).toEqual(["Оберіть магазин"]);
+    expect(getReviewSummary({ appliances: ["Плита"], budget: 250, maxMinutes: 30, storeId: "vasylkivska" }).storeMissing).toBe(false);
+  });
+});

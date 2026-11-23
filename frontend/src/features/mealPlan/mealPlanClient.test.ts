@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createMealPlan, getMealPlan, isMealPlanResult, MealPlanHttpError } from "./mealPlanClient.js";
-import { planId, samplePlan } from "./testPlan.js";
+import { createMealPlan, getMealPlan, isMealPlanListItem, isMealPlanResult, listMealPlans, MealPlanHttpError, replaceProduct, resizeMealPlan } from "./mealPlanClient.js";
+import { chickenIngredientId, planId, sampleListItem, samplePlan } from "./testPlan.js";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -39,5 +39,69 @@ describe("mealPlanClient", () => {
     expect(request).toHaveBeenCalledWith(`/api/meal-plans/${planId}`, { credentials: "include" });
     expect(await getMealPlan(planId, vi.fn().mockResolvedValue(json({ error: { code: "MEAL_PLAN_NOT_FOUND" } }, 404)))).toBeNull();
     await expect(getMealPlan(planId, vi.fn().mockResolvedValue(json({}, 401)))).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("AC-US-5.4-02 rejects nutrition without a source or with negative values instead of rendering zeros", () => {
+    const withoutSource: Partial<typeof samplePlan.nutrition> = { ...samplePlan.nutrition };
+    delete withoutSource.source;
+    expect(isMealPlanResult({ ...samplePlan, nutrition: withoutSource })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, nutrition: { ...samplePlan.nutrition, source: "llm" } })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, nutrition: { ...samplePlan.nutrition, perServing: { ...samplePlan.nutrition.perServing, kcal: -1 } } })).toBe(false);
+  });
+
+  it("AC-US-5.5-01 rejects an unknown allergen warning reason or allergen value", () => {
+    const [first, second] = samplePlan.matchedIngredients;
+    const bad = { ...first!, allergenRisk: { status: "warning", relevantAllergens: ["eggs"], warningReasons: ["looks_safe"] } };
+    expect(isMealPlanResult({ ...samplePlan, matchedIngredients: [bad, second] })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, allergens: ["mushrooms"] })).toBe(false);
+  });
+
+  it("requires catalog, portion and timestamps of the extended result", () => {
+    expect(isMealPlanResult({ ...samplePlan, catalog: { provider: "atb", isDemoData: false } })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, portion: { scale: 1, canMakeSmaller: "yes", canMakeLarger: true } })).toBe(false);
+    expect(isMealPlanResult({ ...samplePlan, updatedAt: "yesterday" })).toBe(false);
+  });
+
+  it("AC-US-5.7-01 lists own saved plans with a credentialed GET and validates every item", async () => {
+    const request = vi.fn().mockResolvedValue(json([sampleListItem]));
+    expect(await listMealPlans(50, request)).toEqual([sampleListItem]);
+    expect(request).toHaveBeenCalledWith("/api/meal-plans?limit=50", { credentials: "include" });
+    expect(isMealPlanListItem({ ...sampleListItem, dishTitles: "x" })).toBe(false);
+    await expect(listMealPlans(50, vi.fn().mockResolvedValue(json([{ ...sampleListItem, totalPrice: "1" }])))).rejects.toThrow("Invalid meal plan list response");
+  });
+
+  it("AC-US-5.7-02 returns an empty list as-is and maps 401 to an auth error", async () => {
+    expect(await listMealPlans(10, vi.fn().mockResolvedValue(json([])))).toEqual([]);
+    await expect(listMealPlans(10, vi.fn().mockResolvedValue(json({ error: { code: "AUTH_EXPIRED", message: "x" } }, 401)))).rejects.toMatchObject({ status: 401, code: "AUTH_EXPIRED" });
+  });
+
+  it("AC-US-6.3-01 asks for a replacement with ingredientId and action=replace", async () => {
+    const replaced = { ...samplePlan, updatedAt: "2026-11-10T10:00:00.000Z" };
+    const request = vi.fn().mockResolvedValue(json(replaced));
+    expect(await replaceProduct(planId, chickenIngredientId, request)).toEqual(replaced);
+    expect(request).toHaveBeenCalledWith(`/api/meal-plans/${planId}/recalculate`, expect.objectContaining({
+      method: "POST", credentials: "include", body: JSON.stringify({ ingredientId: chickenIngredientId, action: "replace" }),
+    }));
+  });
+
+  it("AC-US-6.3-03 surfaces PRODUCT_NOT_FOUND with its details when no replacement is suitable", async () => {
+    const request = vi.fn().mockResolvedValue(json({ error: { code: "PRODUCT_NOT_FOUND", message: "x", details: { ingredientId: chickenIngredientId } } }, 404));
+    const error = await replaceProduct(planId, chickenIngredientId, request).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(MealPlanHttpError);
+    expect(error).toMatchObject({ status: 404, code: "PRODUCT_NOT_FOUND", details: { ingredientId: chickenIngredientId } });
+  });
+
+  it("AC-US-5.8-01 resizes with the direction only and returns the recomputed plan", async () => {
+    const larger = { ...samplePlan, portion: { scale: 1.3, canMakeSmaller: true, canMakeLarger: true } };
+    const request = vi.fn().mockResolvedValue(json(larger));
+    expect(await resizeMealPlan(planId, "larger", request)).toEqual(larger);
+    expect(request).toHaveBeenCalledWith(`/api/meal-plans/${planId}/resize`, expect.objectContaining({ method: "POST", body: JSON.stringify({ direction: "larger" }) }));
+  });
+
+  it("AC-US-5.8-03 rejects a failed or partial resize instead of returning numbers", async () => {
+    const limit = vi.fn().mockResolvedValue(json({ error: { code: "VALIDATION_FAILED", message: "x", details: { field: "direction", reason: "limit" } } }, 400));
+    await expect(resizeMealPlan(planId, "smaller", limit)).rejects.toMatchObject({ status: 400, details: { reason: "limit" } });
+    const partial = vi.fn().mockResolvedValue(json({ ...samplePlan, shoppingList: undefined }));
+    await expect(resizeMealPlan(planId, "smaller", partial)).rejects.toThrow("Invalid meal plan response");
   });
 });

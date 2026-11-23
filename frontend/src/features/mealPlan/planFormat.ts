@@ -1,5 +1,5 @@
 import { preferenceAppliances } from "../preferences/demoPreferences.js";
-import type { MealSlot, PlanUnit, ShoppingItem } from "./mealPlanClient.js";
+import { MealPlanHttpError, type AllergenWarningReason, type MealSlot, type NutritionSource, type PlanUnit, type ShoppingItem } from "./mealPlanClient.js";
 
 const unitLabel: Record<PlanUnit, string> = { g: "г", kg: "кг", ml: "мл", l: "л", pcs: "шт" };
 const slotLabel: Record<MealSlot, string> = { breakfast: "Сніданок", lunch: "Обід", dinner: "Вечеря", snack: "Перекус" };
@@ -28,4 +28,53 @@ export function describePurchase(item: ShoppingItem): string {
     `потрібно ${formatAmount(item.requiredAmount, item.baseUnit)}`,
     `залишок ${formatAmount(item.leftoverAmount, item.baseUnit)}`,
   ].join(" · ");
+}
+
+/** "9 листопада 2026 р., 12:00" in the user's local time zone. */
+export function formatDateTime(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) })
+    .format(new Date(iso));
+}
+
+/** "стандартна порція" for ×1, otherwise "×1,3" / "×0,75". */
+export function formatPortionScale(scale: number): string {
+  return Math.abs(scale - 1) < 1e-9 ? "стандартна порція" : `×${formatNumber(scale)}`;
+}
+
+const sourceLabel: Record<NutritionSource, string> = {
+  product: "з даних товару",
+  reference_estimate: "довідкова оцінка",
+  unknown: "невідомо",
+};
+export const formatNutritionSource = (source: NutritionSource): string => sourceLabel[source];
+
+/** Rounded nutrient value; kcal without decimals, grams with one. */
+export function formatNutrient(value: number, unit: "ккал" | "г"): string {
+  return `${unit === "ккал" ? Math.round(value) : formatNumber(Math.round(value * 10) / 10)} ${unit}`;
+}
+
+/** Reason-specific allergen warning text (US-5.5); it never claims that a product is safe. */
+export function describeAllergenReason(reason: AllergenWarningReason, allergens: string[]): string {
+  const names = allergens.map(formatAllergen).join(", ");
+  switch (reason) {
+    case "possible_trace": return names ? `може містити сліди: ${names}` : "може містити сліди алергенів";
+    case "composition_missing": return "склад товару невідомий";
+    case "product_not_matched": return "товар не підібрано";
+    case "composition_unrecognized": return "склад не вдалося перевірити";
+  }
+}
+
+/** User-facing text for a failed resize (US-5.8) or replacement (US-6.3); the plan on screen stays unchanged. */
+export function describePlanUpdateError(error: unknown, operation: "resize" | "replace"): string {
+  if (error instanceof MealPlanHttpError) {
+    if (error.status === 401) return "Сесія завершилася. Увійдіть через GitHub і спробуйте ще раз.";
+    if (operation === "replace" && error.code === "PRODUCT_NOT_FOUND") return "Придатної заміни немає — інгредієнт лишається без змін.";
+    if (error.code === "MEAL_PLAN_NOT_FOUND" || (error.status === 404 && operation === "resize")) return "План не знайдено у вашому акаунті.";
+    if (operation === "resize" && error.status === 400 && error.details?.["reason"] === "limit") return "Досягнуто межі зміни порції. Попередні кількості збережено.";
+    if (error.status === 424) return "Каталог магазину тимчасово недоступний. Попередні дані збережено, спробуйте пізніше.";
+    if (error.status === 429) return "Забагато запитів до каталогу. Зачекайте хвилину й спробуйте ще раз.";
+  }
+  return operation === "resize"
+    ? "Не вдалося перерахувати порцію. Попередні кількості й підсумок збережено."
+    : "Не вдалося підібрати заміну. План лишився без змін.";
 }
