@@ -228,6 +228,24 @@ describe("product replacement (US-6.3)", () => {
     expect(plain).not.toContain("грн за уп.");
   });
 
+  it("shows the store photo and opens the product card from the dish and replacement pages", () => {
+    const photo = "https://images.silpo.ua/products/thigh.png";
+    const item = samplePlan.shoppingList.items[0];
+    if (!item) throw new Error("sample plan has no shopping items");
+    const plan = { ...samplePlan, shoppingList: { ...samplePlan.shoppingList, items: [{ ...item, imageUrl: photo }] } };
+    for (const path of [planRoutes.dish(planId, dishId), planRoutes.replacement(planId, chickenIngredientId)]) {
+      const html = render(path, plan);
+      expect(html).toContain(`src="${photo}"`);
+      expect(html).toContain('aria-haspopup="dialog"');
+    }
+  });
+
+  it("falls back to the package icon when a product has no photo", () => {
+    const html = render(planRoutes.dish(planId, dishId));
+    expect(html).toContain("ingredient-photo--empty");
+    expect(html).not.toContain("<img");
+  });
+
   it("renders a not-found state for an ingredient outside the plan", () => {
     expect(text(render(planRoutes.replacement(planId, "unknown")))).toContain("Інгредієнт не знайдено");
     expect(replacementContext(samplePlan, "unknown")).toBeNull();
