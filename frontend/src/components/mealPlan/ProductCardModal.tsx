@@ -61,7 +61,13 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
             <small>за упаковку</small>
           </div>
 
-          {query.isPending && <p className="product-card-status" role="status">Перевіряємо ціну й наявність у магазині…</p>}
+          {query.isPending && (
+            <div className="product-card-skeleton">
+              <span className="skeleton-status" role="status">Перевіряємо ціну й наявність у магазині…</span>
+              <span className="skeleton-block skeleton-line" aria-hidden="true" />
+              <span className="skeleton-block skeleton-line skeleton-line--short" aria-hidden="true" />
+            </div>
+          )}
 
           {query.isError && (
             <div className="product-card-status product-card-status--error" role="alert">

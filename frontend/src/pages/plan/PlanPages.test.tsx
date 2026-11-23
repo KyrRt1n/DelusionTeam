@@ -12,7 +12,7 @@ import { mealPlanKey, mealPlanListKey } from "../../features/mealPlan/useMealPla
 import { branchesKey } from "../../features/branches/useBranches.js";
 import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
-import { describePlanningFailure } from "./PlanningPage.js";
+import { activePlanningStep, describePlanningFailure, PLANNING_STEPS } from "./PlanningPage.js";
 import { replacementContext } from "./PlanReplacementPage.js";
 import { describeBranchesError, storeChoices } from "./StoreSelectionPage.js";
 import { BranchesHttpError } from "../../features/branches/branchesClient.js";
@@ -295,7 +295,9 @@ describe("store selection (branches)", () => {
   });
 
   it("shows a loading state and explains failures", () => {
-    expect(text(render(routes.store))).toContain("Завантажуємо магазини");
+    const loading = render(routes.store);
+    expect(text(loading)).toContain("Завантажуємо магазини");
+    expect(loading.match(/store-card--skeleton/g)).toHaveLength(3);
     expect(describeBranchesError(new BranchesHttpError(401, "AUTH_EXPIRED")).signIn).toBe(true);
     expect(describeBranchesError(new BranchesHttpError(424, "PROVIDER_UNAVAILABLE")).message).toContain("тимчасово недоступний");
     expect(describeBranchesError(new BranchesHttpError(429, "RATE_LIMITED")).message).toContain("Забагато запитів");
@@ -333,6 +335,15 @@ describe("settings: Silpo connection card", () => {
   it("shows the OAuth round-trip outcome from the query string", () => {
     expect(settings({ configured: true, connected: true, expiresAt: null }, `${routes.settings}?silpo=connected`)).toContain("Сільпо підключено");
     expect(settings({ configured: true, connected: false, expiresAt: null }, `${routes.settings}?silpo=error`)).toContain("Не вдалося підключити Сільпо");
+  });
+});
+
+describe("planning progress", () => {
+  it("advances the steps with elapsed time and keeps the last one active until the plan arrives", () => {
+    expect(activePlanningStep(0)).toBe(0);
+    expect(activePlanningStep(1000)).toBe(1);
+    expect(activePlanningStep(2000)).toBe(2);
+    expect(activePlanningStep(60_000)).toBe(PLANNING_STEPS.length - 1);
   });
 });
 

@@ -61,7 +61,17 @@ export default function StoreSelectionPage() {
         )}
         <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />
 
-        {branches.isPending && <div className="info-callout" role="status">Завантажуємо магазини…</div>}
+        {branches.isPending && (
+          <div className="store-list" aria-busy="true">
+            <span className="skeleton-status" role="status">Завантажуємо магазини…</span>
+            {[0, 1, 2].map((index) => (
+              <div className="store-card store-card--skeleton" aria-hidden="true" key={index}>
+                <span className="skeleton-block skeleton-store-pin" />
+                <span className="skeleton-lines"><span className="skeleton-block skeleton-line" /><span className="skeleton-block skeleton-line skeleton-line--short" /></span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {failure && (
           <div className="field-error" role="alert">

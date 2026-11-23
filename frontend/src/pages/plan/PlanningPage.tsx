@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { planRoutes, routes } from "../../app/routes.js";
@@ -20,10 +20,44 @@ export function describePlanningFailure(error: unknown): PlanningFailure {
   return { kind: "retry", message: "Не вдалося створити план. Перевірте з'єднання й спробуйте ще раз." };
 }
 
+export const PLANNING_STEPS = [
+  "Зберігаємо умови",
+  "Підбираємо страви під техніку й обмеження",
+  "Шукаємо товари в магазині",
+  "Рахуємо упаковки та бюджет",
+] as const;
+
+/**
+ * The backend answers once, so the steps are paced by elapsed time: an approximation that keeps the screen
+ * alive while the store catalog responds. The last step stays active until the plan arrives.
+ */
+const STEP_STARTS_MS = [0, 700, 1800, 4000] as const;
+
+export function activePlanningStep(elapsedMs: number): number {
+  let active = 0;
+  STEP_STARTS_MS.forEach((start, index) => { if (elapsedMs >= start) active = index; });
+  return active;
+}
+
+function usePlanningStep(running: boolean): number {
+  const [elapsed, setElapsed] = useState(0);
+  const startedAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!running) return;
+    // A retry continues from the step already reached instead of starting the list over.
+    const base = startedAt.current ?? Date.now();
+    startedAt.current = base;
+    const timer = setInterval(() => setElapsed(Date.now() - base), 250);
+    return () => clearInterval(timer);
+  }, [running]);
+  return activePlanningStep(elapsed);
+}
+
 export default function PlanningPage() {
   const navigate = useNavigate();
   const { form } = useMealPlan();
-  const { mutate, isError, error } = useCreatePlan();
+  const { mutate, isError, isPending, error } = useCreatePlan();
+  const step = usePlanningStep(isPending);
   const startedRef = useRef(false);
 
   const start = useCallback(() => {
@@ -52,10 +86,14 @@ export default function PlanningPage() {
           <h1 id="planning-title">Готуємо ваш план</h1>
         </div>
         <ol className="planning-list">
-          <li className="is-complete"><span><AppIcon name="check" size={16} /></span>Зберігаємо умови</li>
-          <li className="is-complete"><span><AppIcon name="check" size={16} /></span>Підбираємо страви під техніку й обмеження</li>
-          <li className="is-complete"><span><AppIcon name="check" size={16} /></span>Зіставляємо з каталогом</li>
-          <li className="is-active"><span>4</span>Рахуємо упаковки та бюджет</li>
+          {PLANNING_STEPS.map((label, index) => {
+            const state = index < step ? "is-complete" : index === step ? "is-active" : "";
+            return (
+              <li className={state} key={label} aria-current={index === step ? "step" : undefined}>
+                <span>{index < step ? <AppIcon name="check" size={16} /> : index + 1}</span>{label}
+              </li>
+            );
+          })}
         </ol>
         {failure && (
           <>
