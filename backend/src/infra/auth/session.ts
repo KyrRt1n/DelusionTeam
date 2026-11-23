@@ -59,3 +59,19 @@ export function readOAuthState(request: FastifyRequest, secret: string): { state
     ? { state: parsed.data.state, verifier: parsed.data.verifier }
     : null;
 }
+
+// Silpo account linking (ADR-0009): PKCE verifier and state live in a short-lived signed cookie that is
+// also bound to the Cooksi user who started the flow, so a callback can never link another account.
+export const SILPO_OAUTH_COOKIE = "cooksi_silpo_oauth";
+const SilpoOAuthStateSchema = z.object({ userId: z.string().uuid(), state: z.string().min(16), verifier: z.string().min(43), expiresAt: z.number() });
+
+export function createSilpoOAuthState(userId: string, state: string, verifier: string, secret: string): string {
+  return seal({ userId, state, verifier, expiresAt: Date.now() + 10 * 60 * 1000 }, secret);
+}
+
+export function readSilpoOAuthState(request: FastifyRequest, secret: string): { userId: string; state: string; verifier: string } | null {
+  const parsed = SilpoOAuthStateSchema.safeParse(unseal(readCookie(request, SILPO_OAUTH_COOKIE), secret));
+  return parsed.success && parsed.data.expiresAt > Date.now()
+    ? { userId: parsed.data.userId, state: parsed.data.state, verifier: parsed.data.verifier }
+    : null;
+}
