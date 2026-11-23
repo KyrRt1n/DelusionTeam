@@ -8,6 +8,7 @@ import {
   type ProductCard,
   type ShoppingItem,
 } from "./mealPlanClient.js";
+import { catalogErrorMessage } from "../silpo/catalogErrors.js";
 
 const unitLabel: Record<PlanUnit, string> = { g: "г", kg: "кг", ml: "мл", l: "л", pcs: "шт" };
 const slotLabel: Record<MealSlot, string> = { breakfast: "Сніданок", lunch: "Обід", dinner: "Вечеря", snack: "Перекус" };
@@ -103,8 +104,8 @@ export function describePlanUpdateError(error: unknown, operation: "resize" | "r
     if (operation === "replace" && error.code === "PRODUCT_NOT_FOUND") return "Придатної заміни немає — інгредієнт лишається без змін.";
     if (error.code === "MEAL_PLAN_NOT_FOUND" || (error.status === 404 && operation === "resize")) return "План не знайдено у вашому акаунті.";
     if (operation === "resize" && error.status === 400 && error.details?.["reason"] === "limit") return "Досягнуто межі зміни порції. Попередні кількості збережено.";
-    if (error.status === 424) return "Каталог магазину тимчасово недоступний. Попередні дані збережено, спробуйте пізніше.";
-    if (error.status === 429) return "Забагато запитів до каталогу. Зачекайте хвилину й спробуйте ще раз.";
+    const catalog = catalogErrorMessage(error.status, true);
+    if (catalog) return catalog;
   }
   return operation === "resize"
     ? "Не вдалося перерахувати порцію. Попередні кількості й підсумок збережено."

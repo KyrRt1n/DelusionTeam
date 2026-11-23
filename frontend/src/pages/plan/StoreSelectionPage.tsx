@@ -11,13 +11,14 @@ import { BranchesHttpError, describeBranch, MAX_BRANCH_QUERY_LENGTH, type Branch
 import { useBranches } from "../../features/branches/useBranches.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
+import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import { SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
 
 export function describeBranchesError(error: unknown): { message: string; signIn: boolean } {
   if (error instanceof BranchesHttpError) {
     if (error.status === 401) return { message: "Щоб обрати магазин, увійдіть через GitHub.", signIn: true };
-    if (error.status === 424) return { message: "Каталог магазину тимчасово недоступний. Спробуйте за хвилину.", signIn: false };
-    if (error.status === 429) return { message: "Забагато запитів до каталогу. Зачекайте хвилину й спробуйте ще раз.", signIn: false };
+    const catalog = catalogErrorMessage(error.status);
+    if (catalog) return { message: catalog, signIn: false };
   }
   return { message: "Не вдалося завантажити магазини. Перевірте з'єднання й спробуйте ще раз.", signIn: false };
 }

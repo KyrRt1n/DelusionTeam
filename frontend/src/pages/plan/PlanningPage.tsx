@@ -8,6 +8,7 @@ import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
+import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 
 export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string };
 
@@ -15,7 +16,8 @@ export function describePlanningFailure(error: unknown): PlanningFailure {
   if (error instanceof MealPlanHttpError) {
     if (error.status === 401) return { kind: "auth", message: "Щоб створити й зберегти план, увійдіть через GitHub. Після входу умови доведеться вказати ще раз." };
     if (error.code === "NO_MATCHING_DISHES") return { kind: "conditions", message: "Жодна страва не підходить під обрані техніку, час і обмеження. Змініть умови й спробуйте ще раз." };
-    if (error.status === 424 || error.status === 429) return { kind: "retry", message: "Каталог магазину тимчасово недоступний. Спробуйте за хвилину." };
+    const catalog = catalogErrorMessage(error.status);
+    if (catalog) return { kind: "retry", message: catalog };
   }
   return { kind: "retry", message: "Не вдалося створити план. Перевірте з'єднання й спробуйте ще раз." };
 }
