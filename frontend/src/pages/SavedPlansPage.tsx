@@ -7,7 +7,7 @@ import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { formatMoney } from "../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type MealPlanListItem } from "../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
-import { formatDateTime, formatPortionScale } from "../features/mealPlan/planFormat.js";
+import { formatDateTime, formatPortionScale, isPriceStale } from "../features/mealPlan/planFormat.js";
 import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
 
 export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "list";
@@ -31,6 +31,7 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
         <div className="detail-badges">
           {plan.status === "over_budget" && <span className="badge-danger">Перевищує бюджет</span>}
           {plan.catalog.isDemoData && <span>демо-дані</span>}
+          {!plan.catalog.isDemoData && isPriceStale(plan.updatedAt) && <span title={`Ціни на ${formatDateTime(plan.updatedAt)}`}>ціни могли змінитися</span>}
           {Math.abs(plan.portionScale - 1) > 1e-9 && <span>порція {formatPortionScale(plan.portionScale)}</span>}
         </div>
         <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>

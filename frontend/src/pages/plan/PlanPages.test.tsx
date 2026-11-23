@@ -108,6 +108,14 @@ describe("saved plans (US-5.6, US-5.7)", () => {
     }
   });
 
+  it("warns that real store prices of an old plan may have changed, but not for demo data", () => {
+    const real = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
+    expect(text(render(planRoutes.shoppingList(planId), real))).toContain("Ціни могли змінитися");
+    expect(text(render(planRoutes.shoppingList(planId)))).not.toContain("Ціни могли змінитися");
+    const listItem = { ...sampleListItem, catalog: { provider: "silpo" as const, isDemoData: false } };
+    expect(text(render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [listItem])))).toContain("ціни могли змінитися");
+  });
+
   it("AC-US-5.7-01 lists own saved plans with date, dishes, total vs budget, badges and a link to the plan", () => {
     const plain = text(render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [sampleListItem])));
     const html = render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [sampleListItem]));

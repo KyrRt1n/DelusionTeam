@@ -51,6 +51,20 @@ export function formatDateTime(iso: string, timeZone?: string): string {
     .format(new Date(iso));
 }
 
+/** Store prices older than this are flagged: Silpo prices and promotions change daily. */
+export const PRICE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** When the plan's store prices were read: the oldest product check, or the plan's update time without products. */
+export function pricesCheckedAt(plan: { updatedAt: string; matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string {
+  const checks = plan.matchedIngredients.flatMap((item) => (item.match ? [Date.parse(item.match.checkedAt)] : [])).filter((time) => !Number.isNaN(time));
+  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : plan.updatedAt;
+}
+
+export function isPriceStale(checkedAt: string, now: number = Date.now()): boolean {
+  const time = Date.parse(checkedAt);
+  return !Number.isNaN(time) && now - time > PRICE_STALE_AFTER_MS;
+}
+
 /** "стандартна порція" for ×1, otherwise "×1,3" / "×0,75". */
 export function formatPortionScale(scale: number): string {
   if (Math.abs(scale - 1) < 1e-9) return "стандартна порція";

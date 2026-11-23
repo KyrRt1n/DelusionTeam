@@ -1160,3 +1160,8 @@
 }
 
 .current-product--previous strong { text-decoration: line-through; }
+
+.plan-saved-note--stale {
+  border-color: #e2cfac;
+  background: #fff7ee;
+}
