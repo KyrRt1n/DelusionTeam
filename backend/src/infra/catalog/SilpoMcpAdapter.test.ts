@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ProductNotFoundError, UpstreamTimeoutError } from "./errors.js";
 import { FixtureSilpoCaller, SILPO_CHICKEN, SILPO_FIXTURE_BRANCH, SILPO_MILK } from "./__fixtures__/silpo/fixtureCaller.js";
 import { parseProviderProductId, resetSilpoBranchCache, SilpoMcpAdapter, toProviderProductId } from "./SilpoMcpAdapter.js";
-import { isRelevant, parseComposition, parseDisplayRatio, parseNutrition, toPackage } from "./silpo/silpoData.js";
+import { isRelevant, parseComposition, safeSilpoUrl, toBranch, parseDisplayRatio, parseNutrition, toPackage } from "./silpo/silpoData.js";
 import { mapTransportError, readToolResult, SilpoToolError } from "./silpo/SilpoMcpClient.js";
 import { AuthExpiredError, RateLimitedError } from "./errors.js";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -121,6 +121,36 @@ describe("SilpoMcpAdapter on recorded responses", () => {
     expect(caller.calls.filter((call) => call.tool === "silpo_get_product_details").map((call) => call.args["slug"])).toEqual([SILPO_MILK.slug, SILPO_CHICKEN.slug]);
   });
 
+  it("adds the photo, shop link, discount and branch stock to details, per package", async () => {
+    const { adapter } = create();
+    const milk = await adapter.getProductDetails(SILPO_FIXTURE_BRANCH, toProviderProductId(SILPO_MILK));
+    expect(milk.imageUrl).toBe("https://images.silpo.ua/v2/products/500x500/webp/99545450-5db5-4474-967e-657c8f707103.png");
+    expect(milk.productUrl).toBe("https://silpo.ua/product/moloko-pasteryzovane-ferma-2-5-837449");
+    expect(milk.oldPrice).toBe(74.99);
+    expect(milk.stock).toEqual({ amount: 16, unit: "pcs" });
+    const chicken = await adapter.getProductDetails(SILPO_FIXTURE_BRANCH, toProviderProductId(SILPO_CHICKEN));
+    expect(chicken.stock).toEqual({ amount: 3, unit: "kg" });
+    expect(chicken.oldPrice).toBeNull();
+  });
+
+  it("drops provider links that are not https on the expected Silpo hosts", () => {
+    expect(safeSilpoUrl("https://images.silpo.ua/a.png", ["images.silpo.ua"])).toBe("https://images.silpo.ua/a.png");
+    expect(safeSilpoUrl("http://images.silpo.ua/a.png", ["images.silpo.ua"])).toBeNull();
+    expect(safeSilpoUrl("https://evil.example/a.png", ["images.silpo.ua"])).toBeNull();
+    expect(safeSilpoUrl("javascript:alert(1)", ["images.silpo.ua"])).toBeNull();
+    expect(safeSilpoUrl("https://user:pass@images.silpo.ua/a.png", ["images.silpo.ua"])).toBeNull();
+    expect(safeSilpoUrl(null, ["images.silpo.ua"])).toBeNull();
+  });
+
+  it("keeps valid branch coordinates for picking central stores and drops broken ones", () => {
+    const base = { branchId: "b1", address: "вул. Хрещатик, 1", city: "Київ", hasPickup: true };
+    expect(toBranch({ ...base, latitude: "50.4475000000", longitude: "30.5225000000" }).location).toEqual({ latitude: 50.4475, longitude: 30.5225 });
+    expect(toBranch({ ...base, latitude: null, longitude: "30.5" }).location).toBeUndefined();
+    expect(toBranch({ ...base, latitude: "abc", longitude: "30.5" }).location).toBeUndefined();
+    expect(toBranch({ ...base, latitude: "0", longitude: "0" }).location).toBeUndefined();
+    expect(toBranch({ ...base, latitude: 120, longitude: 30 }).location).toBeUndefined();
+  });
+
   it("maps an unknown product to ProductNotFoundError instead of an outage", async () => {
     const { adapter } = create();
     await expect(adapter.getProductDetails(SILPO_FIXTURE_BRANCH, "id:unknown-slug")).rejects.toBeInstanceOf(ProductNotFoundError);
@@ -142,7 +172,7 @@ describe("SilpoMcpAdapter on recorded responses", () => {
     expect(await adapter.listBranches({})).toHaveLength(3);
     expect((await adapter.listBranches({ addressText: "бережанська" })).every((branch) => branch.displayName.includes("Бережанська"))).toBe(true);
     expect(await adapter.listBranches({ branchId: SILPO_FIXTURE_BRANCH })).toEqual([
-      { branchId: SILPO_FIXTURE_BRANCH, displayName: "Сільпо, просп. Володимира Івасюка, 46", cityOrDistrict: "Київ", deliveryTypes: ["pickup"] },
+      { branchId: SILPO_FIXTURE_BRANCH, displayName: "Сільпо, просп. Володимира Івасюка, 46", cityOrDistrict: "Київ", deliveryTypes: ["pickup"], location: { latitude: 50.52022, longitude: 30.51452 } },
     ]);
   });
 

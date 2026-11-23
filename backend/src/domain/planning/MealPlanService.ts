@@ -8,7 +8,7 @@ import { BasketService } from "../basket/BasketService.js";
 import { CatalogMatcher } from "../catalog/CatalogMatcher.js";
 import { ReplacementService } from "../catalog/ReplacementService.js";
 import { nextPortionScale, resizeDishes, resizeLines, type ResizeDirection } from "../nutrition/PortionEstimator.js";
-import type { StoreCatalogPort } from "../ports/StoreCatalogPort.js";
+import { isProductNotFound, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { Allergen, UserProfile } from "../profile/types.js";
 import { normalizeExclusions } from "./exclusions.js";
 import type { MealPlanner } from "./MealPlanner.js";
@@ -39,6 +39,8 @@ export interface MealPlanRepository {
    * `expectedUpdatedAt` (optimistic concurrency): "conflict" means another change was stored first.
    */
   update(plan: StoredMealPlan, expectedUpdatedAt: Date): Promise<UpdateResult>;
+  /** removes the plan with everything in it; false when it is missing or belongs to another user */
+  delete(userId: string, id: string): Promise<boolean>;
 }
 
 export type UpdateResult = "updated" | "missing" | "conflict";
@@ -54,6 +56,22 @@ export class PlanUpdateConflictError extends Error {
     super("The plan was changed concurrently");
     this.name = "PlanUpdateConflictError";
   }
+}
+
+/** The product card was asked for a product that is not part of the plan. */
+export class ProductNotInPlanError extends Error {
+  constructor(readonly providerProductId: string) {
+    super("The product is not part of the plan");
+    this.name = "ProductNotInPlanError";
+  }
+}
+
+/** Live store data of one product of a saved plan, at the plan's branch. */
+export interface PlanProductCard {
+  plan: StoredMealPlan;
+  branchId: string;
+  branchName: string | null;
+  details: ProductDetails;
 }
 
 const MAX_UPDATE_ATTEMPTS = 3;
@@ -140,6 +158,51 @@ export class MealPlanService {
     return this.repository.list(userId, Math.min(Math.max(1, limit), MAX_LISTED_PLANS));
   }
 
+  /** Deletes the user's own plan; false when there is nothing of theirs to delete. */
+  delete(userId: string, id: string): Promise<boolean> {
+    return this.repository.delete(userId, id);
+  }
+
+  /**
+   * Product card: current photo, price and stock of a product of the plan, read from the plan's store
+   * and branch (never from another catalog). A product the branch no longer offers is shown from the
+   * stored plan data as "not in stock", without invented stock or photo.
+   * Returns null when the plan is not the user's.
+   */
+  async productCard(userId: string, planId: string, providerProductId: string): Promise<PlanProductCard | null> {
+    const plan = await this.repository.findById(userId, planId);
+    if (!plan) return null;
+    const stored = plan.lines.find((line) => line.product?.providerProductId === providerProductId)?.product;
+    if (!stored) throw new ProductNotInPlanError(providerProductId);
+    const context = await this.resolveCatalog(userId);
+    if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
+    const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
+    const [branch] = await context.catalog.listBranches({ branchId });
+    let details: ProductDetails;
+    try {
+      details = await context.catalog.getProductDetails(branchId, providerProductId);
+    } catch (error) {
+      if (!isProductNotFound(error)) throw error;
+      details = {
+        ingredientId: "",
+        providerProductId,
+        name: stored.name,
+        packageSize: stored.packageSize,
+        packageUnit: stored.packageUnit,
+        price: stored.price,
+        inStock: false,
+        checkedAt: this.now().toISOString(),
+        nutritionPer100g: stored.nutritionPer100g ?? null,
+        composition: stored.composition ?? null,
+        imageUrl: null,
+        productUrl: null,
+        oldPrice: null,
+        stock: null,
+      };
+    }
+    return { plan, branchId, branchName: branch?.displayName ?? null, details };
+  }
+
   /**
    * US-6.3: switches one ingredient to the best acceptable other product and stores the plan.
    * The plan's allergen and exclusion snapshot is widened with the user's CURRENT preferences, so an
@@ -168,7 +231,7 @@ export class MealPlanService {
     });
   }
 
-  /** US-5.8: scales the whole plan by 0.75 / 1.3 from its original amounts; products stay the same. */
+  /** US-5.8: changes the whole plan by ±10% of its original amounts per press; products stay the same. */
   async resize(userId: string, planId: string, direction: ResizeDirection, options: ChangeOptions = {}): Promise<StoredMealPlan | null> {
     return this.change(userId, planId, options, async (plan) => {
       const portionScale = nextPortionScale(plan.portionScale, direction);

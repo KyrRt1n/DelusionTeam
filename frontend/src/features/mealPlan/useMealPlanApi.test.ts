@@ -1,9 +1,9 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import type { MealPlanResult } from "./mealPlanClient.js";
-import { chickenIngredientId, planId, samplePlan } from "./testPlan.js";
-import { mealPlanKey, mealPlanListKey, replaceMutationOptions, resizeMutationOptions } from "./useMealPlanApi.js";
+import type { MealPlanListItem, MealPlanResult } from "./mealPlanClient.js";
+import { chickenIngredientId, planId, sampleListItem, samplePlan } from "./testPlan.js";
+import { deleteMutationOptions, mealPlanKey, mealPlanListKey, productCardKey, replaceMutationOptions, resizeMutationOptions } from "./useMealPlanApi.js";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -17,7 +17,7 @@ function setup() {
 describe("plan update mutations share the plan cache", () => {
   it("AC-US-5.8-01 puts the resized plan into the cache every plan page reads and refreshes the saved list", async () => {
     const client = setup();
-    const larger: MealPlanResult = { ...samplePlan, portion: { scale: 1.3, canMakeSmaller: true, canMakeLarger: true }, summary: { ...samplePlan.summary, totalPrice: 267 } };
+    const larger: MealPlanResult = { ...samplePlan, portion: { scale: 1.1, canMakeSmaller: true, canMakeLarger: true }, summary: { ...samplePlan.summary, totalPrice: 267 } };
     const observer = new MutationObserver(client, resizeMutationOptions(client, planId, vi.fn().mockResolvedValue(json(larger))));
     await observer.mutate("larger");
     expect(client.getQueryData(mealPlanKey(planId))).toEqual(larger);
@@ -45,6 +45,34 @@ describe("plan update mutations share the plan cache", () => {
     const notFound = json({ error: { code: "PRODUCT_NOT_FOUND", message: "x", details: { ingredientId: chickenIngredientId } } }, 404);
     const observer = new MutationObserver(client, replaceMutationOptions(client, planId, vi.fn().mockResolvedValue(notFound)));
     await expect(observer.mutate(chickenIngredientId)).rejects.toMatchObject({ code: "PRODUCT_NOT_FOUND" });
+    expect(client.getQueryData(mealPlanKey(planId))).toBe(samplePlan);
+  });
+});
+
+describe("plan deletion", () => {
+  const listItem = (mealPlanId: string): MealPlanListItem => ({ ...sampleListItem, mealPlanId });
+
+  it("removes the plan from the list and drops every cached page of it", async () => {
+    const client = setup();
+    const other = "0b8f3c2a-1d4e-4f5a-9b6c-7d8e9f0a1b2c";
+    client.setQueryData(mealPlanListKey, [listItem(planId), listItem(other)]);
+    client.setQueryData(productCardKey(planId, "mock-rice-1000"), { name: "Рис" });
+    const request = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const observer = new MutationObserver(client, deleteMutationOptions(client, request));
+    await observer.mutate(planId);
+    expect(request).toHaveBeenCalledWith(`/api/meal-plans/${planId}`, { method: "DELETE", credentials: "include" });
+    expect(client.getQueryData<MealPlanListItem[]>(mealPlanListKey)?.map((item) => item.mealPlanId)).toEqual([other]);
+    expect(client.getQueryData(mealPlanKey(planId))).toBeUndefined();
+    expect(client.getQueryData(productCardKey(planId, "mock-rice-1000"))).toBeUndefined();
+  });
+
+  it("keeps the plan when deletion fails", async () => {
+    const client = setup();
+    client.setQueryData(mealPlanListKey, [listItem(planId)]);
+    const failing = vi.fn().mockResolvedValue(json({ error: { code: "INTERNAL_ERROR", message: "x" } }, 500));
+    const observer = new MutationObserver(client, deleteMutationOptions(client, failing));
+    await expect(observer.mutate(planId)).rejects.toMatchObject({ status: 500 });
+    expect(client.getQueryData<MealPlanListItem[]>(mealPlanListKey)).toHaveLength(1);
     expect(client.getQueryData(mealPlanKey(planId))).toBe(samplePlan);
   });
 });

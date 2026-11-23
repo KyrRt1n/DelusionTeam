@@ -1,11 +1,14 @@
+import { useState } from "react";
+
 import { planRoutes, routes } from "../app/routes.js";
 import { AppIcon } from "../components/ui/AppIcon.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
+import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { formatMoney } from "../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type MealPlanListItem } from "../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 import { formatDateTime, formatPortionScale } from "../features/mealPlan/planFormat.js";
-import { useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
+import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
 
 export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "list";
 
@@ -15,13 +18,16 @@ export function savedPlansView(query: { isPending: boolean; isError: boolean; er
   return (query.data?.length ?? 0) === 0 ? "empty" : "list";
 }
 
-function SavedPlanCard({ plan }: { plan: MealPlanListItem }) {
+/** "Сніданок · Обід" for the confirmation text; a plan without dishes gets a neutral name. */
+export const planTitle = (plan: Pick<MealPlanListItem, "dishTitles">): string => plan.dishTitles.join(" · ") || "План без страв";
+
+function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; deleting: boolean; onDelete: () => void }) {
   const difference = plan.budget - plan.totalPrice;
   return (
     <article className="saved-plan-card saved-plan-card--real">
       <div className="saved-plan-copy">
         <small>Збережено {formatDateTime(plan.createdAt)}</small>
-        <h2>{plan.dishTitles.join(" · ") || "План без страв"}</h2>
+        <h2>{planTitle(plan)}</h2>
         <div className="detail-badges">
           {plan.status === "over_budget" && <span className="badge-danger">Перевищує бюджет</span>}
           {plan.catalog.isDemoData && <span>демо-дані</span>}
@@ -30,11 +36,23 @@ function SavedPlanCard({ plan }: { plan: MealPlanListItem }) {
         <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>
         <div className="saved-plan-footer">
           <span>
-            <small>Сума товарів на момент збереження</small>
+            <small>Сума</small>
             <strong>{formatMoney(plan.totalPrice)}</strong>
             <small>{difference >= 0 ? `у межах бюджету, залишок ${formatMoney(difference)}` : `більше за бюджет на ${formatMoney(-difference)}`}</small>
           </span>
-          <ButtonLink variant="secondary" to={planRoutes.result(plan.mealPlanId)}>Відкрити план <AppIcon name="arrow-right" size={17} /></ButtonLink>
+          <span className="saved-plan-actions">
+            <Button
+              variant="text"
+              className="saved-plan-delete"
+              aria-label={`Видалити план «${planTitle(plan)}»`}
+              title="Видалити план"
+              disabled={deleting}
+              onClick={onDelete}
+            >
+              <AppIcon name="trash" size={18} />
+            </Button>
+            <ButtonLink variant="secondary" to={planRoutes.result(plan.mealPlanId)}>Відкрити план <AppIcon name="arrow-right" size={17} /></ButtonLink>
+          </span>
         </div>
       </div>
     </article>
@@ -45,14 +63,31 @@ export default function SavedPlansPage() {
   const { startNewPlan } = useMealPlan();
   const query = useMealPlanList();
   const view = savedPlansView(query);
+  const deletion = useDeletePlan();
+  // Kept after confirming so the dialog text stays put while its closing animation runs.
+  const [pending, setPending] = useState<{ plan: MealPlanListItem; open: boolean } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const confirmDelete = () => {
+    if (!pending) return;
+    const { plan } = pending;
+    setPending({ plan, open: false });
+    setDeleteError(null);
+    deletion.mutate(plan.mealPlanId, {
+      onError: (error) =>
+        setDeleteError(
+          error instanceof MealPlanHttpError && error.status === 401
+            ? "Сесія завершилася. Увійдіть знову, щоб видалити план."
+            : `Не вдалося видалити план «${planTitle(plan)}». Спробуйте ще раз.`,
+        ),
+    });
+  };
 
   return (
     <main className="secondary-page plans-page" id="top">
       <div className="secondary-heading-row">
         <div>
-          <p className="eyebrow">Історія</p>
           <h1>Мої плани</h1>
-          <p>Кожен успішно підібраний план зберігається автоматично. Ціни й наявність у збережених планах — на момент збереження.</p>
         </div>
         <ButtonLink to={routes.store} onClick={startNewPlan}><AppIcon name="plus" /> Створити новий план</ButtonLink>
       </div>
@@ -63,7 +98,6 @@ export default function SavedPlansPage() {
         <section className="plans-empty" aria-labelledby="plans-auth-title">
           <AppIcon name="user" />
           <h2 id="plans-auth-title">Потрібен вхід</h2>
-          <p>Збережені плани прив'язані до акаунта. Увійдіть через GitHub, щоб побачити свої плани.</p>
           <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
         </section>
       )}
@@ -81,16 +115,37 @@ export default function SavedPlansPage() {
         <section className="plans-empty" aria-labelledby="empty-plans-title">
           <AppIcon name="plans" />
           <h2 id="empty-plans-title">Збережених планів ще немає</h2>
-          <p>Підберіть страви — успішний план збережеться тут автоматично.</p>
           <ButtonLink to={routes.store} onClick={startNewPlan}>Підібрати страви</ButtonLink>
         </section>
       )}
 
+      {deleteError && <div className="allergen-warning" role="alert">{deleteError}</div>}
+
       {view === "list" && (
         <section className="saved-plan-grid" aria-label="Збережені плани">
-          {(query.data ?? []).map((plan) => <SavedPlanCard plan={plan} key={plan.mealPlanId} />)}
+          {(query.data ?? []).map((plan) => (
+            <SavedPlanCard
+              plan={plan}
+              key={plan.mealPlanId}
+              deleting={deletion.isPending && deletion.variables === plan.mealPlanId}
+              onDelete={() => setPending({ plan, open: true })}
+            />
+          ))}
         </section>
       )}
+
+      <ConfirmationModal
+        open={pending?.open ?? false}
+        titleId="delete-plan-title"
+        icon={<AppIcon name="trash" />}
+        title="Видалити план?"
+        description={pending ? `План «${planTitle(pending.plan)}» зі списком покупок буде видалено назавжди. Цю дію не можна скасувати.` : ""}
+        confirmLabel="Видалити"
+        confirmVariant="danger"
+        confirmClassName="solid"
+        onCancel={() => setPending((current) => (current ? { ...current, open: false } : null))}
+        onConfirm={confirmDelete}
+      />
     </main>
   );
 }

@@ -365,7 +365,7 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 - **Added `shoppingList`** — the aggregated purchase: ingredients that share a product are merged and
   `quantity = ceil(Σ need / packageSize)`. `items[]` carry `price`, `quantity`, `lineTotal`, `baseUnit`
   (`g | ml | pcs`), `requiredAmount`, `purchasedAmount`, `leftoverAmount` (≥ 0), `ingredientIds`,
-  `replacementOf`; `missingIngredientIds` lists ingredients without a product; `isComplete` is `false`
+  `replacementOf`, `imageUrl` (https photo saved at planning time; `null` for the mock catalog and older plans); `missingIngredientIds` lists ingredients without a product; `isComplete` is `false`
   when any is missing (then `summary.totalPrice` is not a full receipt).
 - `summary.totalPrice = Σ shoppingList.items[].lineTotal`; `matchedIngredients[].match.quantity` is the
   per-ingredient package count and is informational. `isOverBudget = totalPrice > budget`; the budget is
@@ -379,6 +379,23 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
   products are checked against the user's exclusions but carry no allergen data.
 - Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
   message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
+
+### 5.2. Product card and plan deletion
+
+- **`GET /api/meal-plans/:id/products/:productId`** → `200 ProductCard`: current store data of a product
+  of the plan, read from the plan's catalog at the plan's branch (`productId` = `providerProductId`,
+  URL-encoded). `ProductCard = { providerProductId, name, imageUrl: https | null, productUrl: https | null,
+  packageSize, packageUnit, price, oldPrice | null, inStock, stock: { amount, unit: "pcs" | "kg" } | null,
+  nutritionPer100g | null, composition | null, branch: { branchId, displayName | null }, catalog, checkedAt }`.
+  `price`/`oldPrice` are per package (weighted goods: per step). `imageUrl` only from `images.silpo.ua`,
+  `productUrl` only from `silpo.ua`; the mock catalog returns `null` for photo, link, discount and stock.
+  A product the branch no longer offers is returned from the stored plan with `inStock:false`, `stock:null`.
+  Errors: `401 AUTH_EXPIRED`, `404 MEAL_PLAN_NOT_FOUND` (missing/foreign plan), `404 PRODUCT_NOT_FOUND`
+  (product is not part of the plan), `424 PROVIDER_UNAVAILABLE` (also when the plan's catalog is not
+  available to the user any more), `429 RATE_LIMITED`.
+- **`DELETE /api/meal-plans/:id`** → `204` without a body; meals, ingredients and product matches are
+  removed with the plan. Errors: `401 AUTH_EXPIRED`, `404 MEAL_PLAN_NOT_FOUND` (missing, foreign or
+  malformed id).
 
 ## 6. Reference one-shot JSON example of a successful server response
 
@@ -653,7 +670,7 @@ Notes on the example:
 | Method | Endpoint | Request schema | Response schema |
 | --- | --- | --- | --- |
 | GET | `/api/health` | — | `{ status: "ok", provider: "mock" \| "silpo", db: boolean }` |
-| GET | `/api/branches?query=` | `{ query?: string ≤ 100 }` | `Branch[]` |
+| GET | `/api/branches?query=` | `{ query?: string ≤ 100 }` | `Branch[]` (no query: the 3 branches nearest to the Kyiv centre; with a query: ≤ 50 matches) |
 | GET | `/api/preferences` | — | `UserProfile` |
 | PUT | `/api/preferences` | `UserProfileSchema.partial({ userId: true, updatedAt: true })` | `UserProfile` |
 | GET | `/api/auth/github` | — | `302` to GitHub authorization URL |
@@ -666,6 +683,8 @@ Notes on the example:
 | GET | `/api/meal-plans/:id` | — | `MealPlanResult` \| `ApiErrorSchema` |
 | POST | `/api/meal-plans/:id/recalculate` | `{ ingredientId: string, action: "replace" }` | `MealPlanResult` |
 | POST | `/api/meal-plans/:id/resize` | `{ direction: "smaller" \| "larger" }` | `MealPlanResult` |
+| GET | `/api/meal-plans/:id/products/:productId` | — | `ProductCard` (§5.2) |
+| DELETE | `/api/meal-plans/:id` | — | `204` (§5.2) |
 | GET | `/api/silpo/connection` | — | `{ configured: boolean, connected: boolean, expiresAt: string \| null }` |
 | POST | `/api/silpo/connect` | — | `{ authorizeUrl: string }` |
 | GET | `/api/silpo/callback` | `code`, `state` query | `302` to `settings?silpo=connected\|error` |

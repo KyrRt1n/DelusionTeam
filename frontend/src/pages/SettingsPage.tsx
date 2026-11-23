@@ -1,6 +1,6 @@
 import { AppIcon } from "../components/ui/AppIcon.js";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { routes } from "../app/routes.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
@@ -15,6 +15,7 @@ import { usePreferences, useSavePreferences } from "../features/preferences/useP
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 import PageSkeleton from "../components/ui/PageSkeleton.js";
 import SilpoConnectionCard from "../features/silpo/SilpoConnectionCard.js";
+import { SILPO_CARD_ID } from "../features/silpo/catalogStatus.js";
 
 function settingsDraft(profile: ProfileUpdate): ProfileUpdate {
   const draft = editableProfile(profile);
@@ -36,6 +37,14 @@ export default function SettingsPage() {
   const appliancesRef = useRef<HTMLDivElement>(null);
   const budgetRef = useRef<HTMLInputElement>(null);
   const errors = validatePreferences({ appliances: draft.appliances, budget: draft.budgetPerDay });
+
+  // The header catalog badge links here as /settings#silpo: bring the Silpo card into view.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== `#${SILPO_CARD_ID}`) return;
+    const frame = requestAnimationFrame(() => document.getElementById(SILPO_CARD_ID)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash, preferences.data]);
 
   useEffect(() => {
     if (preferences.data?.status === "ready") setDraft(settingsDraft(preferences.data.profile));
@@ -95,26 +104,23 @@ export default function SettingsPage() {
   if (preferences.isError || preferences.data?.status === "unauthorized") {
     return <main className="secondary-page settings-page" id="top"><h1>Налаштування</h1>
       {preferences.isError && <div role="alert">Не вдалося завантажити налаштування. <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button></div>}
-      {preferences.data?.status === "unauthorized" && <p role="status">Спочатку увійдіть через GitHub. Якщо профілю ще немає, кнопка його створення зʼявиться після входу. Для входу потрібен налаштований GitHub OAuth на сервері.</p>}
+      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub.</p>}
     </main>;
   }
 
   return (
     <main className="secondary-page settings-page" id="top">
       <div className="settings-hero">
-        <p className="eyebrow">Конфігурація профілю</p>
         <h1>Налаштування</h1>
-        <p>Збережіть свої параметри, щоб вони були доступні після наступного входу.</p>
       </div>
 
-      {preferences.data?.status === "missing" && <div className="info-callout" role="status"><strong>Профіль ще не створено.</strong> Перевірте початкові demo-значення та збережіть їх, щоб створити профіль.</div>}
+      {preferences.data?.status === "missing" && <div className="info-callout" role="status"><strong>Профіль ще не створено.</strong> Перевірте значення й збережіть.</div>}
       {saveError && <div className="field-error" role="alert">{saveError}</div>}
 
       <div className="settings-layout">
         <div className="settings-main">
           <section className="secondary-card settings-section">
-            <div className="card-heading"><h2>Типові параметри кухні</h2><span>Розділ 01</span></div>
-            <p>Оберіть техніку, яку можна використовувати у рецептах.</p>
+            <div className="card-heading"><h2>Кухня</h2></div>
             <div className="settings-choice-grid" ref={appliancesRef} tabIndex={-1} aria-describedby={validationAttempted && errors.appliances ? "settings-appliances-error" : undefined}>
               {preferenceAppliances.map((appliance) => <button className={draft.appliances.includes(appliance.value) ? "is-selected" : ""} type="button" aria-pressed={draft.appliances.includes(appliance.value)} onClick={() => toggleAppliance(appliance.value)} key={appliance.value}><ApplianceIcon name={appliance.value} /><strong>{appliance.label}</strong><small>{draft.appliances.includes(appliance.value) ? "Обрано" : "Не обрано"}</small></button>)}
             </div>
@@ -127,24 +133,23 @@ export default function SettingsPage() {
           </section>
 
           <section className="secondary-card settings-section">
-            <div className="card-heading"><h2>Харчова ціль</h2><span>Розділ 02</span></div>
+            <div className="card-heading"><h2>Ціль</h2></div>
             <fieldset><legend>Ціль раціону</legend><MotionChoices className="settings-choice-grid goals" value={draft.goal}>{preferenceGoals.map((item) => <button className={draft.goal === item.value ? "is-selected" : ""} type="button" aria-pressed={draft.goal === item.value} onClick={() => update("goal", item.value)} key={item.value}><strong>{item.label}</strong><small>{item.value === "lose_weight" ? "Помірний дефіцит" : item.value === "maintain" ? "Стабільний баланс" : "Більше енергії"}</small></button>)}</MotionChoices></fieldset>
             <Link className="profile-settings-link" to={routes.profile}><AppIcon name="user" size={17} /> Власні параметри: вік, зріст, вага <AppIcon name="arrow-right" size={17} /></Link>
           </section>
 
           <section className="secondary-card settings-section">
-            <div className="card-heading"><h2>Алергії та харчові обмеження</h2><span>Розділ 03</span></div>
+            <div className="card-heading"><h2>Алергії та обмеження</h2></div>
             <fieldset><legend>Виключити алергени й непереносимості</legend><div className="allergen-chips">{allergenOptions.map((item) => <button className={draft.allergens.includes(item.value) ? "is-selected" : ""} type="button" aria-pressed={draft.allergens.includes(item.value)} onClick={() => toggleAllergen(item.value)} key={item.value}>{item.label}</button>)}</div></fieldset>
             <div className="exclusion-input"><span>Не хочу їсти</span><div>{draft.exclusions.map((item) => <button type="button" onClick={() => update("exclusions", draft.exclusions.filter((value) => value !== item))} key={item} aria-label={`Прибрати ${item}`}>{item} <AppIcon name="close" /></button>)}<input aria-label="Додати небажаний інгредієнт" value={newExclusion} maxLength={40} aria-invalid={Boolean(exclusionError)} aria-describedby={exclusionError ? "exclusion-error" : undefined} onChange={(event) => { setNewExclusion(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Додати інгредієнт" /><button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button></div>{exclusionError && <small className="validation-message" id="exclusion-error" role="alert">{exclusionError}</small>}</div>
-            <div className="settings-safety-note"><strong>Попередження про безпеку</strong><span>Cooksi враховує вибрані обмеження, але склад фабричних продуктів потрібно повторно перевіряти на упаковці.</span></div>
+            <div className="settings-safety-note"><span>Склад готових продуктів перевіряйте на упаковці.</span></div>
           </section>
         </div>
 
         <aside className="settings-aside">
-          <section className="secondary-card"><p className="eyebrow">Активний профіль</p><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
+          <section className="secondary-card"><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <SilpoConnectionCard />
-          <section className="secondary-card privacy-card"><h2>Приватність та дані</h2><ul><li>Точна адреса не зберігається.</li><li>Поживність є приблизною оцінкою.</li><li>Зовнішні дії потребують підтвердження.</li></ul></section>
-          <section className="settings-save-card"><p>Зміни зберігаються у вашому профілі після підтвердження.</p><Button fullWidth disabled={saving} onClick={() => void saveSettings()}><AppIcon name="save" /> {saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaveError(""); }}>Скасувати зміни</Button></section>
+          <section className="settings-save-card"><Button fullWidth disabled={saving} onClick={() => void saveSettings()}><AppIcon name="save" /> {saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth onClick={() => { setDraft(settingsDraft(preferences.data?.status === "ready" ? preferences.data.profile : initialProfile)); setSaveError(""); }}>Скасувати зміни</Button></section>
         </aside>
       </div>
     </main>

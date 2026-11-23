@@ -58,6 +58,8 @@ export interface PlannedProduct {
   nutritionPer100g?: NutritionInfo | null;
   /** composition text from the provider; null = unknown (US-5.5) */
   composition?: string | null;
+  /** https photo from the provider; null/absent = no photo (older plans, demo catalog) */
+  imageUrl?: string | null;
 }
 
 export interface MatchedLine {

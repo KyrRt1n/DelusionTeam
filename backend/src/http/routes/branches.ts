@@ -1,9 +1,11 @@
 // GET /api/branches?query= — store branches the user can plan with (store selection step).
+// Without a query only the few central branches are returned; every other branch is found by search.
 // The catalog is resolved per user: Silpo when the account is linked, otherwise the mock catalog
 // (demo data, marked by the X-Catalog-Provider / X-Catalog-Demo headers; the body stays Branch[]).
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { centralBranches } from "../../domain/location/centralBranches.js";
 import type { CatalogResolver } from "../../domain/planning/MealPlanService.js";
 import { AuthExpiredError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
 
@@ -46,7 +48,8 @@ export async function branchesRoutes(app: FastifyInstance, options: BranchesRout
       const { catalog, provider, isDemoData } = await options.resolveCatalog(userId);
       const text = query.data.query || undefined;
       const branches = await catalog.listBranches(text ? { addressText: text } : {});
-      const body = z.array(BranchSchema).parse(branches.slice(0, MAX_BRANCHES));
+      // Coordinates are only for this choice: BranchSchema strips them from the response.
+      const body = z.array(BranchSchema).parse(text ? branches.slice(0, MAX_BRANCHES) : centralBranches(branches));
       return reply.header("x-catalog-provider", provider).header("x-catalog-demo", String(isDemoData)).send(body);
     } catch (error) {
       if (error instanceof RateLimitedError) return fail(reply, 429, "RATE_LIMITED", "Catalog rate limit reached");

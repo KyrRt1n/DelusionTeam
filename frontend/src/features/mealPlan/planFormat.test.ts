@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, describeStock } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
@@ -10,8 +10,9 @@ describe("plan formatting", () => {
 
   it("AC-US-5.8-01 labels the standard portion and scaled portions", () => {
     expect(formatPortionScale(1)).toBe("стандартна порція");
-    expect(formatPortionScale(1.3)).toBe("×1,3");
-    expect(formatPortionScale(0.75)).toBe("×0,75");
+    expect(formatPortionScale(1.1)).toBe("×1,1 (+10%)");
+    expect(formatPortionScale(0.8)).toBe("×0,8 (−20%)");
+    expect(formatPortionScale(2)).toBe("×2 (+100%)");
   });
 
   it("AC-US-5.4-01 names every nutrition source distinctly", () => {
@@ -42,5 +43,14 @@ describe("plan formatting", () => {
     expect(describePlanUpdateError(new MealPlanHttpError(404, "PRODUCT_NOT_FOUND", "replace"), "replace")).toBe("Придатної заміни немає — інгредієнт лишається без змін.");
     expect(describePlanUpdateError(new MealPlanHttpError(404, "MEAL_PLAN_NOT_FOUND", "replace"), "replace")).toBe("План не знайдено у вашому акаунті.");
     expect(describePlanUpdateError(new Error("x"), "replace")).toBe("Не вдалося підібрати заміну. План лишився без змін.");
+  });
+});
+
+describe("describeStock", () => {
+  it("shows the store count only when the store reports it", () => {
+    expect(describeStock({ inStock: true, stock: { amount: 16, unit: "pcs" } })).toBe("У наявності: 16 шт");
+    expect(describeStock({ inStock: true, stock: { amount: 5.25, unit: "kg" } })).toBe("У наявності: 5,25 кг");
+    expect(describeStock({ inStock: true, stock: null })).toBe("Є в наявності");
+    expect(describeStock({ inStock: false, stock: { amount: 0, unit: "pcs" } })).toBe("Немає в наявності");
   });
 });

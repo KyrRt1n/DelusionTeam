@@ -11,6 +11,8 @@ import { ProfileAvatar } from "../ui/ProfileAvatar.js";
 import MotionChoices from "../ui/MotionChoices.js";
 import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
+import { catalogBadge, SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
+import { useSilpoConnection } from "../../features/silpo/useSilpoConnection.js";
 
 type AuthState =
   | { status: "loading" }
@@ -87,6 +89,8 @@ export default function AppHeader() {
   const isPlanRoute = pathname.startsWith("/plan/");
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
+  const silpo = useSilpoConnection(authState.status === "authenticated");
+  const badge = catalogBadge(authState.status === "authenticated" ? silpo.data : undefined);
   const avatarId = authState.status === "authenticated"
     ? (currentUser.data?.id === authState.user.id ? currentUser.data.avatarId : authState.user.avatarId) ?? "avocado"
     : "avocado";
@@ -119,10 +123,10 @@ export default function AppHeader() {
           </Link>
         </MotionChoices>
 
-        <span className="catalog-badge">
+        <Link className={`catalog-badge${badge.connected ? " is-connected" : ""}`} to={`${routes.settings}#${SILPO_CARD_ID}`} title={badge.title}>
           <AppIcon name="catalog" size={16} />
-          Демо-каталог
-        </span>
+          {badge.label}
+        </Link>
         {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
         {authState.status === "anonymous" && (
           <a className="auth-login-button" href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>
@@ -166,7 +170,7 @@ export default function AppHeader() {
                   : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>
-            <div className="drawer-catalog"><AppIcon name="catalog" /> <span><strong>Статус каталогу</strong><small>Демо-каталог</small></span></div>
+            <Link className="drawer-catalog" to={`${routes.settings}#${SILPO_CARD_ID}`} title={badge.title}><AppIcon name="catalog" /> <span><strong>Статус каталогу</strong><small>{badge.label}</small></span></Link>
             <nav className="drawer-links" aria-label="Мобільне меню">
               <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><AppIcon name="create-plan" />Створити план</Link>
               <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><AppIcon name="plans" />Мої плани</Link>

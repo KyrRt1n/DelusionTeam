@@ -30,6 +30,23 @@ describe("GET /api/branches", () => {
     expect(response.json().error.code).toBe("AUTH_EXPIRED");
   });
 
+  it("without a query lists only the central branches, without coordinates, and searches the rest", async () => {
+    const branches: Branch[] = [
+      { branchId: "obolon", displayName: "Сільпо, Оболонь", cityOrDistrict: "Київ", deliveryTypes: ["pickup"], location: { latitude: 50.5202, longitude: 30.5145 } },
+      { branchId: "lviv", displayName: "Сільпо, Львів", cityOrDistrict: "Львів", deliveryTypes: ["pickup"], location: { latitude: 49.8397, longitude: 24.0297 } },
+      { branchId: "khreshchatyk", displayName: "Сільпо, Хрещатик", cityOrDistrict: "Київ", deliveryTypes: ["pickup"], location: { latitude: 50.4475, longitude: 30.5225 } },
+      { branchId: "pechersk", displayName: "Сільпо, Печерськ", cityOrDistrict: "Київ", deliveryTypes: ["pickup"], location: { latitude: 50.4378, longitude: 30.5412 } },
+    ];
+    const many = build(new MockCatalogAdapter(undefined, branches));
+    const central = await many.inject({ method: "GET", url: "/api/branches", headers: cookie });
+    const body = central.json() as Array<Record<string, unknown>>;
+    expect(body.map((branch) => branch["branchId"])).toEqual(["khreshchatyk", "pechersk", "obolon"]);
+    expect(body.every((branch) => !("location" in branch))).toBe(true);
+    const found = await many.inject({ method: "GET", url: `/api/branches?query=${encodeURIComponent("Львів")}`, headers: cookie });
+    expect((found.json() as Branch[]).map((branch) => branch.branchId)).toEqual(["lviv"]);
+    await many.close();
+  });
+
   it("lists all branches and marks the mock catalog as demo data", async () => {
     const response = await app.inject({ method: "GET", url: "/api/branches", headers: cookie });
     expect(response.statusCode).toBe(200);

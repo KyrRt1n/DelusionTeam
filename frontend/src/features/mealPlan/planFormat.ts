@@ -1,5 +1,13 @@
 import { preferenceAppliances } from "../preferences/demoPreferences.js";
-import { MealPlanHttpError, type AllergenWarningReason, type MealSlot, type NutritionSource, type PlanUnit, type ShoppingItem } from "./mealPlanClient.js";
+import {
+  MealPlanHttpError,
+  type AllergenWarningReason,
+  type MealSlot,
+  type NutritionSource,
+  type PlanUnit,
+  type ProductCard,
+  type ShoppingItem,
+} from "./mealPlanClient.js";
 
 const unitLabel: Record<PlanUnit, string> = { g: "г", kg: "кг", ml: "мл", l: "л", pcs: "шт" };
 const slotLabel: Record<MealSlot, string> = { breakfast: "Сніданок", lunch: "Обід", dinner: "Вечеря", snack: "Перекус" };
@@ -30,6 +38,13 @@ export function describePurchase(item: ShoppingItem): string {
   ].join(" · ");
 }
 
+/** Stock at the store as the provider reports it; the count is shown only when the store gives one. */
+export function describeStock(card: Pick<ProductCard, "inStock" | "stock">): string {
+  if (!card.inStock) return "Немає в наявності";
+  if (!card.stock) return "Є в наявності";
+  return `У наявності: ${formatAmount(card.stock.amount, card.stock.unit)}`;
+}
+
 /** "9 листопада 2026 р., 12:00" in the user's local time zone. */
 export function formatDateTime(iso: string, timeZone?: string): string {
   return new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", ...(timeZone ? { timeZone } : {}) })
@@ -38,7 +53,10 @@ export function formatDateTime(iso: string, timeZone?: string): string {
 
 /** "стандартна порція" for ×1, otherwise "×1,3" / "×0,75". */
 export function formatPortionScale(scale: number): string {
-  return Math.abs(scale - 1) < 1e-9 ? "стандартна порція" : `×${formatNumber(scale)}`;
+  if (Math.abs(scale - 1) < 1e-9) return "стандартна порція";
+  // One press of "Менше" / "Більше" is ±10% of the original portion, so the percentage is shown too.
+  const percent = Math.round((scale - 1) * 100);
+  return `×${formatNumber(scale)} (${percent > 0 ? "+" : "−"}${Math.abs(percent)}%)`;
 }
 
 const sourceLabel: Record<NutritionSource, string> = {

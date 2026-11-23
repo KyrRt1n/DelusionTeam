@@ -79,6 +79,10 @@ class MemoryPlans implements MealPlanRepository {
         dishTitles: plan.dishes.map((dish) => dish.title),
       }));
   }
+  async delete(userId: string, id: string) {
+    const plan = this.plans.get(id);
+    return plan?.userId === userId ? this.plans.delete(id) : false;
+  }
   async update(plan: StoredMealPlan, expectedUpdatedAt: Date): Promise<UpdateResult> {
     const stored = this.plans.get(plan.id);
     if (!stored || stored.userId !== plan.userId) return "missing";
@@ -223,6 +227,7 @@ describe("failure handling", () => {
       async findById() { return null; },
       async list() { return []; },
       async update(): Promise<UpdateResult> { return "missing"; },
+      async delete() { return false; },
     });
     const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
     expect(response.statusCode).toBe(500);
@@ -268,7 +273,7 @@ type Body = {
     nutrition: { source: string; perServing: unknown };
     allergenRisk: { status: string; warningReasons: string[] };
   }>;
-  shoppingList: { items: Array<{ providerProductId: string; quantity: number; lineTotal: number; replacementOf: string | null }>; isComplete: boolean };
+  shoppingList: { items: Array<{ providerProductId: string; name: string; price: number; quantity: number; lineTotal: number; replacementOf: string | null }>; isComplete: boolean };
   summary: { totalPrice: number; budget: number; isOverBudget: boolean };
 };
 const ingredientByName = (body: Body, name: string) => {
@@ -438,30 +443,31 @@ describe("POST /api/meal-plans/:id/recalculate (US-6.3)", () => {
 });
 
 describe("POST /api/meal-plans/:id/resize (US-5.8)", () => {
-  it("scales every ingredient by 1.3 and recomputes whole packages without changing the recipe", async () => {
+  it("scales every ingredient by +10% and recomputes whole packages without changing the recipe", async () => {
     const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
     const response = await action(firstUser, created.mealPlanId, "resize", { direction: "larger" });
     expect(response.statusCode).toBe(200);
     const body = response.json() as Body;
-    expect(body.portion.scale).toBe(1.3);
-    expect(ingredientByName(body, "куряче філе").amount).toBe(Math.round(ingredientByName(created, "куряче філе").amount * 1.3 * 1000) / 1000);
+    expect(body.portion.scale).toBe(1.1);
+    expect(ingredientByName(body, "куряче філе").amount).toBe(Math.round(ingredientByName(created, "куряче філе").amount * 1.1 * 1000) / 1000);
     expect(body.dishes.map((dish) => [dish.title, dish.minutes])).toEqual(created.dishes.map((dish) => [dish.title, dish.minutes]));
     expect(body.summary.totalPrice).toBeGreaterThanOrEqual(created.summary.totalPrice);
     for (const item of body.shoppingList.items) expect(Number.isInteger(item.quantity)).toBe(true);
   });
 
-  it("smaller then larger scales from the original amounts (0.75 * 1.3)", async () => {
+  it("smaller then larger returns exactly to the original amounts", async () => {
     const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
     await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" });
     const body = (await action(firstUser, created.mealPlanId, "resize", { direction: "larger" })).json() as Body;
-    expect(body.portion.scale).toBe(0.975);
-    expect(ingredientByName(body, "гречана крупа").amount).toBe(Math.round(ingredientByName(created, "гречана крупа").amount * 0.975 * 1000) / 1000);
+    expect(body.portion.scale).toBe(1);
+    expect(ingredientByName(body, "гречана крупа").amount).toBe(ingredientByName(created, "гречана крупа").amount);
+    expect(body.summary.totalPrice).toBe(created.summary.totalPrice);
   });
 
   it("re-evaluates the budget after resizing (US-6.2)", async () => {
     const created = await withProfile({ budgetPerDay: 400 }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
     let body = created;
-    for (let press = 0; press < 4 && !body.summary.isOverBudget; press += 1) {
+    for (let press = 0; press < 10 && !body.summary.isOverBudget; press += 1) {
       body = (await action(firstUser, created.mealPlanId, "resize", { direction: "larger" })).json() as Body;
     }
     expect(body.summary.isOverBudget).toBe(true);
@@ -471,7 +477,8 @@ describe("POST /api/meal-plans/:id/resize (US-5.8)", () => {
   it("rejects going past the limit with 400 and keeps the plan (AC-US-5.8-03)", async () => {
     const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
     let last = created;
-    for (let press = 0; press < 3; press += 1) last = (await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" })).json() as Body;
+    for (let press = 0; press < 5; press += 1) last = (await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" })).json() as Body;
+    expect(last.portion.scale).toBe(0.5);
     expect(last.portion.canMakeSmaller).toBe(false);
     const response = await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" });
     expect(response.statusCode).toBe(400);
@@ -526,7 +533,7 @@ describe("review regressions", () => {
       action(firstUser, created.mealPlanId, "resize", { direction: "larger" }),
     ]);
     const reread = (await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) })).json() as Body;
-    expect(reread.portion.scale).toBe(1.69);
+    expect(reread.portion.scale).toBe(1.2);
   });
 
   it("replacing back to the original product is no longer marked as a substitution", async () => {
@@ -545,5 +552,84 @@ describe("review regressions", () => {
         break;
       }
     }
+  });
+});
+
+describe("DELETE /api/meal-plans/:id", () => {
+  const remove = (userId: string | null, id: string) =>
+    app.inject({ method: "DELETE", url: `/api/meal-plans/${id}`, ...(userId ? { headers: cookie(userId) } : {}) });
+
+  it("deletes the own plan: 204, then it is gone from GET and from the list", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json();
+    const response = await remove(firstUser, created.mealPlanId);
+    expect(response.statusCode).toBe(204);
+    expect(response.body).toBe("");
+    expect((await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) })).statusCode).toBe(404);
+    const listed = (await app.inject({ method: "GET", url: "/api/meal-plans", headers: cookie(firstUser) })).json() as Array<{ mealPlanId: string }>;
+    expect(listed.some((item) => item.mealPlanId === created.mealPlanId)).toBe(false);
+    expect((await remove(firstUser, created.mealPlanId)).statusCode).toBe(404);
+  });
+
+  it("requires a session and never deletes a plan of another user", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json();
+    expect((await remove(null, created.mealPlanId)).statusCode).toBe(401);
+    const foreign = await remove(secondUser, created.mealPlanId);
+    expect(foreign.statusCode).toBe(404);
+    expect(foreign.json().error.code).toBe("MEAL_PLAN_NOT_FOUND");
+    expect((await remove(firstUser, "not-a-uuid")).statusCode).toBe(404);
+    expect(plans.plans.has(created.mealPlanId)).toBe(true);
+  });
+});
+
+describe("GET /api/meal-plans/:id/products/:productId", () => {
+  const card = (userId: string | null, id: string, productId: string) =>
+    app.inject({
+      method: "GET",
+      url: `/api/meal-plans/${id}/products/${encodeURIComponent(productId)}`,
+      ...(userId ? { headers: cookie(userId) } : {}),
+    });
+
+  it("returns live store data of a plan product at the plan's branch", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const item = created.shoppingList.items[0];
+    if (!item) throw new Error("expected a shopping list item");
+    const response = await card(firstUser, created.mealPlanId, item.providerProductId);
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.providerProductId).toBe(item.providerProductId);
+    expect(body.name).toBe(item.name);
+    expect(body.price).toBe(item.price);
+    expect(body.inStock).toBe(true);
+    expect(body.branch.branchId).toBe("vasylkivska");
+    expect(typeof body.branch.displayName).toBe("string");
+    expect(body.catalog).toEqual({ provider: "mock", isDemoData: true });
+    // The demo catalog has no photos or stock counts: they are null, never invented.
+    expect(body.imageUrl).toBeNull();
+    expect(body.stock).toBeNull();
+  });
+
+  it("rejects products that are not part of the plan, foreign plans and missing sessions", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const item = created.shoppingList.items[0];
+    if (!item) throw new Error("expected a shopping list item");
+    const outside = await card(firstUser, created.mealPlanId, "mock-turkey-fillet-450");
+    expect(outside.statusCode).toBe(404);
+    expect(outside.json().error.code).toBe("PRODUCT_NOT_FOUND");
+    const foreign = await card(secondUser, created.mealPlanId, item.providerProductId);
+    expect(foreign.statusCode).toBe(404);
+    expect(foreign.json().error.code).toBe("MEAL_PLAN_NOT_FOUND");
+    expect((await card(null, created.mealPlanId, item.providerProductId)).statusCode).toBe(401);
+  });
+
+  it("shows a product the branch no longer offers from the plan data as not in stock", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const stored = plans.plans.get(created.mealPlanId);
+    const line = stored?.lines.find((candidate) => candidate.product);
+    if (!stored || !line?.product) throw new Error("expected a matched line");
+    line.product = { ...line.product, providerProductId: "mock-gone-1" };
+    await plans.save(stored);
+    const response = await card(firstUser, created.mealPlanId, "mock-gone-1");
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ providerProductId: "mock-gone-1", inStock: false, stock: null, imageUrl: null });
   });
 });

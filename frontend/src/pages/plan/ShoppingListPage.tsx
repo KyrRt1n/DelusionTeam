@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { planRoutes } from "../../app/routes.js";
@@ -5,15 +6,19 @@ import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
 import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
+import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
+import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
+import type { ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
 import { describePurchase } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
 export default function ShoppingListPage() {
   const { planId } = useParams();
   const query = useMealPlanResult(planId);
+  const [selected, setSelected] = useState<{ item: ShoppingItem; open: boolean } | null>(null);
   const message = planQueryMessage(query);
   if (message || !query.data || !planId) return message;
 
@@ -30,9 +35,7 @@ export default function ShoppingListPage() {
       <section className="completion-screen cart-screen" aria-labelledby="cart-title">
         <ButtonLink variant="text" className="completion-back" to={planRoutes.result(planId)}><AppIcon name="arrow-left" /> До меню на день</ButtonLink>
         <div className="completion-heading">
-          <p className="eyebrow">Список покупок</p>
-          <h1 id="cart-title">Що купити</h1>
-          <p>Цілі упаковки для всіх страв плану. Запис у кошик магазину поки недоступний: сценарій завершується цим списком.</p>
+          <h1 id="cart-title">Список покупок</h1>
         </div>
         <PlanSavedNote plan={plan} />
 
@@ -44,9 +47,11 @@ export default function ShoppingListPage() {
             <div className="cart-products">
               {items.map((item) => (
                 <article className="cart-product" key={item.providerProductId}>
-                  <span className="product-icon" aria-hidden="true"><AppIcon name="package" /></span>
+                  <ProductPhoto className="cart-product-photo" key={item.imageUrl ?? "none"} src={item.imageUrl} name={item.name} />
                   <span>
-                    <strong>{item.name}</strong>
+                    <button type="button" className="cart-product-open" aria-haspopup="dialog" onClick={() => setSelected({ item, open: true })}>
+                      <strong>{item.name}</strong>
+                    </button>
                     <small>{describePurchase(item)}</small>
                     {item.replacementOf && <em className="replacement-badge" title="Початковий товар був недоступний або замінений">заміна</em>}
                     <span className="replace-links">
@@ -76,10 +81,15 @@ export default function ShoppingListPage() {
           <aside className="cart-confirmation">
             <h2>Розрахунок вартості</h2>
             <PlanSummary summary={plan.summary} isComplete={isComplete} />
-            <p className="button-help">{plan.catalog.isDemoData ? "Ціни й наявність — з тестового каталогу, не з реального магазину." : "Ціни й наявність — з каталогу магазину на момент збереження плану."}</p>
           </aside>
         </div>
       </section>
+      <ProductCardModal
+        planId={planId}
+        item={selected?.item ?? null}
+        open={selected?.open ?? false}
+        onClose={() => setSelected((current) => (current ? { ...current, open: false } : null))}
+      />
     </main>
   );
 }

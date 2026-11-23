@@ -127,6 +127,10 @@ export interface ProductMatch {
 export interface ProductDetails extends ProductMatch {
   nutritionPer100g: NutritionInfo | null;
   composition: string | null;
+  imageUrl: string | null;        // https photo from the provider, null when none
+  productUrl: string | null;      // provider's product page, null when unknown
+  oldPrice: number | null;        // per package before a discount, null without one
+  stock: { amount: number; unit: "pcs" | "kg" } | null; // remaining at the branch, null when not reported
 }
 
 export interface NutritionInfo {

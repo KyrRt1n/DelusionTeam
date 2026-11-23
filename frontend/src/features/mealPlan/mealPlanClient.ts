@@ -71,6 +71,8 @@ export type ShoppingItem = {
   leftoverAmount: number;
   ingredientIds: string[];
   replacementOf: string | null;
+  /** https photo from the store; absent or null for older plans and the demo catalog */
+  imageUrl?: string | null;
 };
 export type PlanSummaryData = { totalPrice: number; budget: number; isOverBudget: boolean; overBudgetBy: number };
 export type MealPlanResult = {
@@ -105,7 +107,26 @@ export type MealPlanListItem = {
 export type ResizeDirection = "smaller" | "larger";
 
 type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-type Operation = "create" | "load" | "list" | "replace" | "resize";
+type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of";
+
+/** Current store data of one plan product at the plan's branch (photo, price, stock). */
+export type ProductCard = {
+  providerProductId: string;
+  name: string;
+  imageUrl: string | null;
+  productUrl: string | null;
+  packageSize: number;
+  packageUnit: PlanUnit;
+  price: number;
+  oldPrice: number | null;
+  inStock: boolean;
+  stock: { amount: number; unit: "pcs" | "kg" } | null;
+  nutritionPer100g: NutritionInfo | null;
+  composition: string | null;
+  branch: { branchId: string; displayName: string | null };
+  catalog: CatalogInfo;
+  checkedAt: string;
+};
 
 export class MealPlanHttpError extends Error {
   constructor(
@@ -164,7 +185,8 @@ function isShoppingItem(value: unknown): value is ShoppingItem {
     && ["price", "lineTotal", "requiredAmount", "purchasedAmount", "leftoverAmount"].every((key) => isNonNegative(value[key]))
     && isOneOf(UNITS)(value["packageUnit"]) && isOneOf(BASE_UNITS)(value["baseUnit"])
     && isArrayOf(value["ingredientIds"], isString)
-    && isNullableString(value["replacementOf"]);
+    && isNullableString(value["replacementOf"])
+    && (value["imageUrl"] === undefined || isHttpsUrlOrNull(value["imageUrl"]));
 }
 
 function isDish(value: unknown): value is PlanDish {
@@ -219,6 +241,33 @@ export function isMealPlanListItem(value: unknown): value is MealPlanListItem {
     && isDate(value["createdAt"]) && isDate(value["updatedAt"])
     && isPositive(value["budget"]) && isNonNegative(value["totalPrice"]) && isPositive(value["servings"]) && isPositive(value["portionScale"])
     && isNullableString(value["branchId"]) && isCatalog(value["catalog"]) && isArrayOf(value["dishTitles"], isString);
+}
+
+/** Only https links are rendered: a photo or shop link from the store is data, never trusted markup. */
+const isHttpsUrlOrNull = (value: unknown): value is string | null => {
+  if (value === null) return true;
+  if (!isString(value)) return false;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+export function isProductCard(value: unknown): value is ProductCard {
+  if (!isRecord(value)) return false;
+  const stock = value["stock"];
+  const branch = value["branch"];
+  return isString(value["providerProductId"]) && isString(value["name"])
+    && isHttpsUrlOrNull(value["imageUrl"]) && isHttpsUrlOrNull(value["productUrl"])
+    && isPositive(value["packageSize"]) && isOneOf(UNITS)(value["packageUnit"])
+    && isNonNegative(value["price"]) && (value["oldPrice"] === null || isNonNegative(value["oldPrice"]))
+    && typeof value["inStock"] === "boolean"
+    && (stock === null || (isRecord(stock) && isNonNegative(stock["amount"]) && (stock["unit"] === "pcs" || stock["unit"] === "kg")))
+    && (value["nutritionPer100g"] === null || isNutritionInfo(value["nutritionPer100g"]))
+    && isNullableString(value["composition"])
+    && isRecord(branch) && isString(branch["branchId"]) && isNullableString(branch["displayName"])
+    && isCatalog(value["catalog"]) && isDate(value["checkedAt"]);
 }
 
 async function httpError(response: Response, operation: Operation): Promise<MealPlanHttpError> {
@@ -281,4 +330,23 @@ export async function resizeMealPlan(planId: string, direction: ResizeDirection,
   const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}/resize`, jsonPost({ direction }));
   if (!response.ok) throw await httpError(response, "resize");
   return readPlan(response);
+}
+
+/** Deletes the user's own saved plan; a plan that is already gone counts as deleted. */
+export async function deleteMealPlan(planId: string, request: Request = fetch): Promise<void> {
+  const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}`, { method: "DELETE", credentials: "include" });
+  if (response.ok || response.status === 404) return;
+  throw await httpError(response, "delete");
+}
+
+/** Live photo, price and stock of one plan product in the plan's store (product card). */
+export async function getProductCard(planId: string, providerProductId: string, request: Request = fetch): Promise<ProductCard> {
+  const response = await request(
+    `/api/meal-plans/${encodeURIComponent(planId)}/products/${encodeURIComponent(providerProductId)}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) throw await httpError(response, "load product of");
+  const value: unknown = await response.json();
+  if (!isProductCard(value)) throw new Error("Invalid product card response");
+  return value;
 }

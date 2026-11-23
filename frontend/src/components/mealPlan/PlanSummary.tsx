@@ -20,13 +20,13 @@ export default function PlanSummary({ summary, isComplete }: { summary: PlanSumm
       {summary.isOverBudget && (
         <div className="allergen-warning" role="status">
           <strong>Набір перевищує бюджет на {formatMoney(summary.overBudgetBy)}</strong>
-          <span>Одну спробу здешевлення вже виконано, другої автоматичної не буде. Збільште бюджет або змініть умови.</span>
+          <span>Збільште бюджет або змініть умови.</span>
         </div>
       )}
       {!isComplete && (
         <div className="allergen-warning" role="status">
           <strong>Список неповний</strong>
-          <span>Для частини інгредієнтів немає товару в магазині, тому сума не є повним чеком.</span>
+          <span>Частини товарів немає в магазині.</span>
         </div>
       )}
     </>

@@ -24,9 +24,7 @@ export default function PlanResultPage() {
     <main className="flow-page" id="top">
       <section className="flow-panel results-panel" aria-labelledby="results-title">
         <div className="flow-heading">
-          <p className="eyebrow">Збережений план</p>
           <h1 id="results-title">Ваше меню на день</h1>
-          <p>Страви підібрані під вашу техніку, час і обмеження; кількість і ціни рахуються за цілими упаковками каталогу магазину.</p>
         </div>
 
         <PlanSavedNote plan={plan} />
@@ -63,7 +61,6 @@ export default function PlanResultPage() {
           <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} />
           <ButtonLink fullWidth to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>
         </div>
-        <p className="result-note">Це не медична й не дієтологічна рекомендація.</p>
         <div className="flow-actions">
           <ButtonLink variant="text" to={routes.home}><AppIcon name="arrow-left" /> На головну</ButtonLink>
           <ButtonLink variant="secondary" to={routes.plans}><AppIcon name="plans" /> Мої плани</ButtonLink>

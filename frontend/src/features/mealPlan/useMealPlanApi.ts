@@ -2,12 +2,23 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 
 import { preferencesKey } from "../preferences/usePreferences.js";
 import { createPlanFromForm } from "./createPlan.js";
-import { getMealPlan, listMealPlans, replaceProduct, resizeMealPlan, type MealPlanResult, type ResizeDirection } from "./mealPlanClient.js";
+import {
+  deleteMealPlan,
+  getMealPlan,
+  getProductCard,
+  listMealPlans,
+  replaceProduct,
+  resizeMealPlan,
+  type MealPlanListItem,
+  type MealPlanResult,
+  type ResizeDirection,
+} from "./mealPlanClient.js";
 import { rememberCreatedPlan } from "./planSession.js";
 import type { MealPlanForm } from "./types.js";
 
 export const mealPlanKey = (id: string) => ["meal-plan", id] as const;
 export const mealPlanListKey = ["meal-plans"] as const;
+export const productCardKey = (planId: string, providerProductId: string) => ["meal-plan", planId, "product", providerProductId] as const;
 
 /** One cache entry per plan: result, dish and shopping-list pages all read it, so an update shows everywhere. */
 function storePlan(client: QueryClient, plan: MealPlanResult) {
@@ -65,4 +76,30 @@ export function useResizePlan(planId: string) {
 export function useReplaceProduct(planId: string) {
   const client = useQueryClient();
   return useMutation(replaceMutationOptions(client, planId));
+}
+
+/** Product card data is live store data: fetched when the card opens, kept fresh for a minute. */
+export function useProductCard(planId: string, providerProductId: string | null) {
+  return useQuery({
+    queryKey: productCardKey(planId, providerProductId ?? ""),
+    queryFn: () => getProductCard(planId, providerProductId ?? ""),
+    enabled: Boolean(providerProductId),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** Removes the plan from the list at once; on success every cached page of the plan is dropped too. */
+export const deleteMutationOptions = (client: QueryClient, request?: Request) => ({
+  mutationFn: (planId: string) => deleteMealPlan(planId, request),
+  onSuccess: (_: void, planId: string) => {
+    client.setQueryData<MealPlanListItem[]>(mealPlanListKey, (items) => items?.filter((item) => item.mealPlanId !== planId));
+    client.removeQueries({ queryKey: mealPlanKey(planId) });
+    void client.invalidateQueries({ queryKey: mealPlanListKey });
+  },
+});
+
+export function useDeletePlan() {
+  const client = useQueryClient();
+  return useMutation(deleteMutationOptions(client));
 }

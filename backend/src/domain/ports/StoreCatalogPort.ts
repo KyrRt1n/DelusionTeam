@@ -14,6 +14,8 @@ export interface Branch {
   displayName: string;
   cityOrDistrict: string;
   deliveryTypes: DeliveryType[];
+  /** store coordinates when the provider reports them; used only to pick central stores, never exposed */
+  location?: { latitude: number; longitude: number };
 }
 
 export type Unit = "g" | "kg" | "ml" | "l" | "pcs";
@@ -46,9 +48,23 @@ export interface NutritionInfo {
   carbsG: number;
 }
 
+/** Units left at the branch: pieces for packaged goods, kilograms for weighted ones. */
+export interface StockLevel {
+  amount: number;
+  unit: "pcs" | "kg";
+}
+
 export interface ProductDetails extends ProductMatch {
   nutritionPer100g: NutritionInfo | null;
   composition: string | null;
+  /** https photo of the product from the provider; null when the provider has none */
+  imageUrl: string | null;
+  /** product page in the provider's shop; null when unknown */
+  productUrl: string | null;
+  /** price of ONE package before a discount; null when there is no discount */
+  oldPrice: number | null;
+  /** remaining stock at the branch; null when the provider does not report it */
+  stock: StockLevel | null;
 }
 
 export interface CartItem {

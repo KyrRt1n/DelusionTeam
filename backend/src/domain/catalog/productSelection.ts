@@ -32,7 +32,10 @@ export interface Candidate {
   total: number;
 }
 
-export function toPlannedProduct(match: ProductMatch, details?: Pick<ProductDetails, "nutritionPer100g" | "composition"> | null): PlannedProduct {
+export function toPlannedProduct(
+  match: ProductMatch,
+  details?: Pick<ProductDetails, "nutritionPer100g" | "composition"> & Partial<Pick<ProductDetails, "imageUrl">> | null,
+): PlannedProduct {
   return {
     providerProductId: match.providerProductId,
     name: match.name,
@@ -42,6 +45,7 @@ export function toPlannedProduct(match: ProductMatch, details?: Pick<ProductDeta
     checkedAt: match.checkedAt,
     nutritionPer100g: details?.nutritionPer100g ?? null,
     composition: details?.composition ?? null,
+    imageUrl: details?.imageUrl ?? null,
   };
 }
 

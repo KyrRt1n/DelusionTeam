@@ -1,5 +1,5 @@
 // /api/meal-plans routes: create (US-4.3, US-5.1, US-5.6, US-6.1, US-6.2, US-6.4), list and reopen (US-5.7),
-// product replacement (US-6.3) and portion resize (US-5.8).
+// product replacement (US-6.3), portion resize (US-5.8), product cards and plan deletion.
 // The user comes only from the signed session cookie; a plan of another user behaves as missing.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -7,16 +7,18 @@ import { z } from "zod";
 import { NoValidReplacementError, UnknownIngredientError } from "../../domain/catalog/ReplacementService.js";
 import { PortionLimitError } from "../../domain/nutrition/PortionEstimator.js";
 import { NoMatchingDishesError } from "../../domain/planning/MealPlanner.js";
-import { PlanCatalogUnavailableError, PlanUpdateConflictError, type MealPlanService } from "../../domain/planning/MealPlanService.js";
+import { PlanCatalogUnavailableError, PlanUpdateConflictError, ProductNotInPlanError, type MealPlanService } from "../../domain/planning/MealPlanService.js";
 import type { ProfileService } from "../../domain/profile/ProfileService.js";
 import { AuthExpiredError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
 import {
   CreateMealPlanBodySchema,
   ListMealPlansQuerySchema,
+  ProductIdParamSchema,
   RecalculateBodySchema,
   ResizeBodySchema,
   toMealPlanListItem,
   toMealPlanResult,
+  toProductCard,
 } from "../schemas/mealPlans.js";
 
 export interface MealPlansRouteOptions {
@@ -100,6 +102,34 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
     // Allergen warnings also cover allergens the user selected after planning (and legacy plans).
     const profile = await options.profiles.get(userId);
     return reply.send(toMealPlanResult(plan, profile?.allergens ?? []));
+  });
+
+  app.delete("/api/meal-plans/:id", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    const deleted = id.success ? await options.service.delete(userId, id.data) : false;
+    if (!deleted) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    return reply.code(204).send();
+  });
+
+  app.get("/api/meal-plans/:id/products/:productId", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const productId = ProductIdParamSchema.safeParse((request.params as { productId?: unknown }).productId);
+    if (!productId.success) return fail(reply, 404, "PRODUCT_NOT_FOUND", "Product is not part of the plan");
+
+    try {
+      const card = await options.service.productCard(userId, id.data, productId.data);
+      if (!card) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(toProductCard(card));
+    } catch (error) {
+      if (error instanceof ProductNotInPlanError) return fail(reply, 404, "PRODUCT_NOT_FOUND", "Product is not part of the plan");
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
   });
 
   app.post("/api/meal-plans/:id/recalculate", async (request, reply) => {

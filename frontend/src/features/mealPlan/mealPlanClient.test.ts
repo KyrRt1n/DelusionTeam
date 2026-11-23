@@ -1,6 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createMealPlan, getMealPlan, isMealPlanListItem, isMealPlanResult, listMealPlans, MealPlanHttpError, replaceProduct, resizeMealPlan } from "./mealPlanClient.js";
+import {
+  createMealPlan,
+  deleteMealPlan,
+  getMealPlan,
+  getProductCard,
+  isMealPlanListItem,
+  isMealPlanResult,
+  isProductCard,
+  listMealPlans,
+  MealPlanHttpError,
+  replaceProduct,
+  resizeMealPlan,
+  type ProductCard,
+} from "./mealPlanClient.js";
 import { chickenIngredientId, planId, sampleListItem, samplePlan } from "./testPlan.js";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -103,5 +116,51 @@ describe("mealPlanClient", () => {
     await expect(resizeMealPlan(planId, "smaller", limit)).rejects.toMatchObject({ status: 400, details: { reason: "limit" } });
     const partial = vi.fn().mockResolvedValue(json({ ...samplePlan, shoppingList: undefined }));
     await expect(resizeMealPlan(planId, "smaller", partial)).rejects.toThrow("Invalid meal plan response");
+  });
+});
+
+describe("product card and deletion", () => {
+  const card: ProductCard = {
+    providerProductId: "1ed0:moloko-837449",
+    name: "Молоко пастеризоване 2,5%",
+    imageUrl: "https://images.silpo.ua/v2/products/500x500/webp/milk.png",
+    productUrl: "https://silpo.ua/product/moloko-837449",
+    packageSize: 840,
+    packageUnit: "g",
+    price: 56.9,
+    oldPrice: 74.99,
+    inStock: true,
+    stock: { amount: 16, unit: "pcs" },
+    nutritionPer100g: { kcal: 53, proteinG: 2.9, fatG: 2.5, carbsG: 4.7 },
+    composition: null,
+    branch: { branchId: "branch-1", displayName: "Сільпо, вул. Прикладна, 1" },
+    catalog: { provider: "silpo", isDemoData: false },
+    checkedAt: "2026-11-21T07:00:00.000Z",
+  };
+
+  it("loads the card of a plan product with an encoded product id", async () => {
+    const request = vi.fn().mockResolvedValue(json(card));
+    expect(await getProductCard(planId, card.providerProductId, request)).toEqual(card);
+    expect(request.mock.calls[0]?.[0]).toBe(`/api/meal-plans/${planId}/products/1ed0%3Amoloko-837449`);
+  });
+
+  it("accepts a card without photo, stock or discount and rejects non-https links", () => {
+    expect(isProductCard({ ...card, imageUrl: null, productUrl: null, stock: null, oldPrice: null, nutritionPer100g: null })).toBe(true);
+    expect(isProductCard({ ...card, imageUrl: "javascript:alert(1)" })).toBe(false);
+    expect(isProductCard({ ...card, imageUrl: "http://images.silpo.ua/a.png" })).toBe(false);
+    expect(isProductCard({ ...card, stock: { amount: -1, unit: "pcs" } })).toBe(false);
+  });
+
+  it("reports a card error with its code", async () => {
+    const request = vi.fn().mockResolvedValue(json({ error: { code: "PROVIDER_UNAVAILABLE", message: "x" } }, 424));
+    await expect(getProductCard(planId, "x", request)).rejects.toMatchObject({ status: 424, code: "PROVIDER_UNAVAILABLE" });
+  });
+
+  it("deletes a plan; an already missing plan is not an error", async () => {
+    await expect(deleteMealPlan(planId, vi.fn().mockResolvedValue(new Response(null, { status: 204 })))).resolves.toBeUndefined();
+    await expect(deleteMealPlan(planId, vi.fn().mockResolvedValue(json({ error: { code: "MEAL_PLAN_NOT_FOUND", message: "x" } }, 404))))
+      .resolves.toBeUndefined();
+    await expect(deleteMealPlan(planId, vi.fn().mockResolvedValue(json({ error: { code: "AUTH_EXPIRED", message: "x" } }, 401))))
+      .rejects.toBeInstanceOf(MealPlanHttpError);
   });
 });

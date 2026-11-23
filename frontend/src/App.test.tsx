@@ -53,7 +53,7 @@ describe("App routes", () => {
     const html = renderRoute(routes.home).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "").replace(/>\s+/g, ">");
 
     expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.store}"[^>]*>Підібрати страви`));
-    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.plans}"[^>]*>Переглянути останні плани</a>`));
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.plans}"[^>]*>Мої плани</a>`));
   });
 
   it.each([
@@ -142,7 +142,7 @@ describe("App routes", () => {
     expect(html).not.toContain("Онлайн MCP");
     expect(html).not.toContain("Синхронізація активна");
     expect(html).not.toContain("Ціни актуальні");
-    expect(html).toContain("не є медичними фактами");
+    expect(html).toContain("не є медичною порадою");
   });
 
   it("names the settings serving controls for assistive technology", () => {
@@ -209,13 +209,12 @@ describe("App routes", () => {
     const profile = renderRoute(routes.profile, { status: "missing" });
     expect(settings).toContain("Профіль ще не створено");
     expect(settings).toContain("Створити профіль");
-    expect(profile).toContain("Це ваш перший профіль");
+    expect(profile).toContain("Перевірте значення й збережіть профіль");
   });
 
   it("does not offer saving without a session", () => {
     const html = renderRoute(routes.settings, { status: "unauthorized" });
-    expect(html).toContain("Спочатку увійдіть через GitHub");
-    expect(html).toContain("налаштований GitHub OAuth на сервері");
+    expect(html).toContain("Увійдіть через GitHub");
     expect(html).not.toContain("Створити профіль");
     expect(html).not.toContain("Зберегти налаштування");
   });
