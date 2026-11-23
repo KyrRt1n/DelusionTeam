@@ -13,8 +13,10 @@ import {
   round3,
   type BaseUnit,
 } from "../catalog/packages.js";
-import { toPlannedProduct } from "../catalog/CatalogMatcher.js";
+import { hasDirectConflict } from "../allergens/allergenCheck.js";
+import { ProductDetailsCache, toPlannedProduct } from "../catalog/productSelection.js";
 import { matchesExclusion, normalizeExclusions } from "../planning/exclusions.js";
+import type { Allergen } from "../profile/types.js";
 import type { StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { MatchedLine, PlannedDish, PlannedIngredient, PlannedProduct } from "../planning/types.js";
 
@@ -121,7 +123,7 @@ export class BasketService {
    * One cheapening attempt (AC-US-6.2-02/03): swap the most expensive product for the best cheaper
    * in-stock same-category replacement that does not match the user's exclusions. Catalog errors
    * propagate to the caller. No second attempt; the result may still be over budget.
-   * (Replacement products carry no allergen data in the mock catalog.)
+   * Candidates in direct conflict with the user's allergens are skipped like excluded ones.
    */
   async cheapenOnce(
     branchId: string,
@@ -129,6 +131,7 @@ export class BasketService {
     lines: MatchedLine[],
     budget: number,
     exclusions: readonly string[] = [],
+    allergens: readonly Allergen[] = [],
   ): Promise<MatchedLine[]> {
     const current = BasketService.buildShoppingList(dishes, lines, budget);
     if (!current.summary.isOverBudget) return lines;
@@ -140,16 +143,20 @@ export class BasketService {
     let bestTotal = current.summary.totalPrice;
 
     const excluded = normalizeExclusions(exclusions);
+    const details = new ProductDetailsCache(this.catalog, branchId);
     for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId)) {
       if (!candidate.inStock || matchesExclusion(candidate.name, excluded)) continue;
-      const product = toPlannedProduct(candidate);
+      const product = toPlannedProduct(candidate, await details.get(candidate.providerProductId));
+      if (hasDirectConflict(allergens, product)) continue;
       try {
         const trial = lines.map((line): MatchedLine => {
           if (line.product?.providerProductId !== target.providerProductId) return line;
           const ingredient = ingredients.get(line.ingredientId);
           if (!ingredient) throw new Error(`Unknown ingredient in plan: ${line.ingredientId}`);
           const quantity = calculatePackagesNeeded(ingredient.amount, ingredient.unit, product.packageSize, product.packageUnit);
-          return { ...line, product, quantity, replacementOf: target.providerProductId };
+          // Keep the very first original when a substitution is substituted again.
+          const original = line.replacementOf ?? target.providerProductId;
+          return { ...line, product, quantity, replacementOf: original === product.providerProductId ? null : original };
         });
         const total = BasketService.buildShoppingList(dishes, trial, budget).summary.totalPrice;
         if (total < bestTotal) {

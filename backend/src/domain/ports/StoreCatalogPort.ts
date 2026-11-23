@@ -100,3 +100,11 @@ export interface StoreCatalogPort {
 
   getCart(branchId: string, cartId: string): Promise<CartResult>;
 }
+
+/**
+ * Adapters throw an error named "ProductNotFoundError" (infra/catalog/errors.ts) for a product the store
+ * does not know or does not offer at the branch. The domain recognizes it by name so it never imports infra.
+ */
+export function isProductNotFound(error: unknown): boolean {
+  return error instanceof Error && error.name === "ProductNotFoundError";
+}

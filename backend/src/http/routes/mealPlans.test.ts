@@ -1,9 +1,9 @@
 import Fastify from "fastify";
 import { afterAll, describe, expect, it } from "vitest";
-import { BasketService } from "../../domain/basket/BasketService.js";
-import { CatalogMatcher } from "../../domain/catalog/CatalogMatcher.js";
 import { MealPlanner } from "../../domain/planning/MealPlanner.js";
-import { MealPlanService, type MealPlanRepository } from "../../domain/planning/MealPlanService.js";
+import { MealPlanService, type MealPlanRepository, type MealPlanSummary, type UpdateResult } from "../../domain/planning/MealPlanService.js";
+import type { StoreCatalogPort } from "../../domain/ports/StoreCatalogPort.js";
+import { createCatalogResolver } from "../../infra/catalog/CatalogResolver.js";
 import type { StoredMealPlan } from "../../domain/planning/types.js";
 import { ProfileService, type ProfileRepository } from "../../domain/profile/ProfileService.js";
 import type { UserProfile } from "../../domain/profile/types.js";
@@ -54,13 +54,42 @@ class MemoryProfiles implements ProfileRepository {
 class MemoryPlans implements MealPlanRepository {
   readonly plans = new Map<string, StoredMealPlan>();
   async save(plan: StoredMealPlan) {
-    this.plans.set(plan.id, plan);
+    this.plans.set(plan.id, structuredClone(plan));
   }
   async findById(userId: string, id: string) {
     const plan = this.plans.get(id);
-    return plan && plan.userId === userId ? plan : null;
+    return plan && plan.userId === userId ? structuredClone(plan) : null;
+  }
+  async list(userId: string, limit: number): Promise<MealPlanSummary[]> {
+    return [...this.plans.values()]
+      .filter((plan) => plan.userId === userId)
+      .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+      .slice(0, limit)
+      .map((plan) => ({
+        id: plan.id,
+        status: plan.status,
+        createdAt: plan.createdAt,
+        updatedAt: plan.updatedAt,
+        budget: plan.budget,
+        totalPrice: plan.totalPrice,
+        servings: plan.servings,
+        portionScale: plan.portionScale,
+        branchId: plan.branchId,
+        catalogProvider: plan.catalogProvider,
+        dishTitles: plan.dishes.map((dish) => dish.title),
+      }));
+  }
+  async update(plan: StoredMealPlan, expectedUpdatedAt: Date): Promise<UpdateResult> {
+    const stored = this.plans.get(plan.id);
+    if (!stored || stored.userId !== plan.userId) return "missing";
+    if (stored.updatedAt.getTime() !== expectedUpdatedAt.getTime()) return "conflict";
+    this.plans.set(plan.id, structuredClone(plan));
+    return "updated";
   }
 }
+
+const serviceWith = (repository: MealPlanRepository, catalog: StoreCatalogPort, now?: () => Date) =>
+  new MealPlanService(repository, new MealPlanner(), createCatalogResolver({ provider: "mock", mock: catalog }), undefined, now);
 
 const profiles = new Map<string, UserProfile>([
   [firstUser, profile(firstUser)],
@@ -70,9 +99,8 @@ const plans = new MemoryPlans();
 const catalog = new MockCatalogAdapter();
 const app = Fastify();
 app.register(mealPlansRoutes, {
-  service: new MealPlanService(plans, new MealPlanner(), new CatalogMatcher(catalog), new BasketService(catalog)),
+  service: serviceWith(plans, catalog),
   profiles: new ProfileService(new MemoryProfiles(profiles)),
-  catalog,
   resolveUserId: async (request) => readSession(request, secret),
 });
 
@@ -180,9 +208,8 @@ describe("failure handling", () => {
     const failing = Fastify({ logger: false });
     const cat = new MockCatalogAdapter(products);
     failing.register(mealPlansRoutes, {
-      service: new MealPlanService(repository, new MealPlanner(), new CatalogMatcher(cat), new BasketService(cat)),
+      service: serviceWith(repository, cat),
       profiles: new ProfileService(new MemoryProfiles(new Map([[firstUser, profile(firstUser)]]))),
-      catalog: cat,
       resolveUserId: async (request) => readSession(request, secret),
     });
     return failing;
@@ -194,6 +221,8 @@ describe("failure handling", () => {
     const target = build({
       async save() { throw new Error("connection to db.internal:5432 refused"); },
       async findById() { return null; },
+      async list() { return []; },
+      async update(): Promise<UpdateResult> { return "missing"; },
     });
     const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
     expect(response.statusCode).toBe(500);
@@ -216,12 +245,305 @@ describe("failure handling", () => {
   it("does not store a plan whose response cannot be built", async () => {
     const repository = new MemoryPlans();
     const target = build(repository, [
-      { providerProductId: "x", name: "", category: "x", matches: ["куряче філе"], packageSize: 500, packageUnit: "g", price: 10, inStock: true },
+      { providerProductId: "x", name: "", category: "x", matches: ["куряче філе"], packageSize: 500, packageUnit: "g", price: 10, inStock: true, nutritionPer100g: null, composition: null },
     ]);
     const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
     expect(response.statusCode).toBe(500);
     expect(response.json().error.code).toBe("INTERNAL_ERROR");
     expect(repository.plans.size).toBe(0);
     await target.close();
+  });
+});
+
+type Body = {
+  mealPlanId: string;
+  status: string;
+  portion: { scale: number; canMakeSmaller: boolean; canMakeLarger: boolean };
+  catalog: { provider: string; isDemoData: boolean };
+  dishes: Array<{ dishId: string; title: string; minutes: number; ingredients: Array<{ ingredientId: string; canonicalName: string; amount: number }>; nutrition: { isComplete: boolean } }>;
+  matchedIngredients: Array<{
+    ingredientId: string;
+    match: { providerProductId: string; name: string } | null;
+    replacementOf: string | null;
+    nutrition: { source: string; perServing: unknown };
+    allergenRisk: { status: string; warningReasons: string[] };
+  }>;
+  shoppingList: { items: Array<{ providerProductId: string; quantity: number; lineTotal: number; replacementOf: string | null }>; isComplete: boolean };
+  summary: { totalPrice: number; budget: number; isOverBudget: boolean };
+};
+const ingredientByName = (body: Body, name: string) => {
+  const found = body.dishes.flatMap((dish) => dish.ingredients).find((ingredient) => ingredient.canonicalName === name);
+  if (!found) throw new Error(`no ingredient ${name}`);
+  return found;
+};
+const lineOf = (body: Body, ingredientId: string) => body.matchedIngredients.find((line) => line.ingredientId === ingredientId);
+const withProfile = async <T>(overrides: Partial<UserProfile>, run: () => Promise<T>): Promise<T> => {
+  profiles.set(firstUser, profile(firstUser, overrides));
+  try {
+    return await run();
+  } finally {
+    profiles.set(firstUser, profile(firstUser));
+  }
+};
+const action = (userId: string | null, id: string, kind: "recalculate" | "resize", payload: unknown) =>
+  app.inject({
+    method: "POST",
+    url: `/api/meal-plans/${id}/${kind}`,
+    ...(userId ? { headers: cookie(userId) } : {}),
+    payload: payload as object,
+  });
+
+describe("plan contents: nutrition, allergens, automatic replacement, demo marker", () => {
+  it("marks plans from the mock catalog as demo data and stores the branch", async () => {
+    const body = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body & { branchId: string };
+    expect(body.catalog).toEqual({ provider: "mock", isDemoData: true });
+    expect(body.branchId).toBe("vasylkivska");
+    expect(body.portion).toEqual({ scale: 1, canMakeSmaller: true, canMakeLarger: true });
+  });
+
+  it("AC-US-6.3-01: replaces an out-of-stock product automatically and marks the substitution", async () => {
+    const body = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const tuna = lineOf(body, ingredientByName(body, "тунець консервований").ingredientId);
+    expect(tuna?.replacementOf).toBe("mock-tuna-185");
+    expect(tuna?.match?.providerProductId).toBe("mock-sardine-240");
+    expect(body.shoppingList.items.find((item) => item.providerProductId === "mock-sardine-240")?.replacementOf).toBe("mock-tuna-185");
+  });
+
+  it("AC-US-5.4-01/02: shows product nutrition with its source and an incomplete total for unknown data", async () => {
+    const body = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const chicken = lineOf(body, ingredientByName(body, "куряче філе").ingredientId);
+    expect(chicken?.nutrition.source).toBe("product");
+    const herbs = lineOf(body, ingredientByName(body, "зелень").ingredientId);
+    expect(herbs?.nutrition).toEqual({ source: "unknown", perServing: null });
+    expect(body.dishes.find((dish) => dish.title.includes("Омлет"))?.nutrition.isComplete).toBe(false);
+  });
+
+  it("AC-US-5.5-01/02: warns about traces and missing compositions for the selected allergens", async () => {
+    const body = await withProfile({ allergens: ["gluten"] }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    const buckwheat = lineOf(body, ingredientByName(body, "гречана крупа").ingredientId);
+    expect(buckwheat?.allergenRisk).toMatchObject({ status: "warning", warningReasons: ["possible_trace"] });
+    const herbs = lineOf(body, ingredientByName(body, "зелень").ingredientId);
+    expect(herbs?.allergenRisk.warningReasons).toEqual(["composition_missing"]);
+  });
+
+  it("never offers a product that directly contains a selected allergen", async () => {
+    const body = await withProfile({ allergens: ["gluten"], budgetPerDay: 150 }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    expect(body.matchedIngredients.map((line) => line.match?.providerProductId)).not.toContain("mock-chicken-breaded-400");
+  });
+});
+
+describe("GET /api/meal-plans (US-5.6, US-5.7)", () => {
+  const list = (userId: string | null, query = "") =>
+    app.inject({ method: "GET", url: `/api/meal-plans${query}`, ...(userId ? { headers: cookie(userId) } : {}) });
+
+  it("requires a session", async () => {
+    expect((await list(null)).statusCode).toBe(401);
+  });
+
+  it("AC-US-5.6-01: a created plan appears in the own list without a separate save, newest first", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const items = (await list(firstUser)).json() as Array<{ mealPlanId: string; dishTitles: string[]; totalPrice: number; catalog: unknown }>;
+    expect(items[0]?.mealPlanId).toBe(created.mealPlanId);
+    expect(items[0]?.dishTitles).toEqual(created.dishes.map((dish) => dish.title));
+    expect(items[0]?.totalPrice).toBe(created.summary.totalPrice);
+    expect(items[0]?.catalog).toEqual({ provider: "mock", isDemoData: true });
+  });
+
+  it("AC-US-5.6-03: a failed planning attempt is not listed", async () => {
+    const before = ((await list(firstUser)).json() as unknown[]).length;
+    expect((await post(firstUser, { branchId: "nowhere" })).statusCode).toBe(400);
+    expect(((await list(firstUser)).json() as unknown[]).length).toBe(before);
+  });
+
+  it("AC-US-5.7-02: an account without plans gets an empty list", async () => {
+    const response = await list(secondUser);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([]);
+  });
+
+  it("AC-US-5.7-03: never lists plans of another account", async () => {
+    await post(firstUser, { branchId: "vasylkivska" });
+    const items = (await list(secondUser)).json() as unknown[];
+    expect(items).toEqual([]);
+  });
+
+  it("validates the limit", async () => {
+    expect((await list(firstUser, "?limit=0")).statusCode).toBe(400);
+    expect((await list(firstUser, "?limit=abc")).statusCode).toBe(400);
+    expect(((await list(firstUser, "?limit=1")).json() as unknown[]).length).toBe(1);
+  });
+});
+
+describe("POST /api/meal-plans/:id/recalculate (US-6.3)", () => {
+  const replaceIn = async (body: Body, name: string, userId = firstUser) =>
+    action(userId, body.mealPlanId, "recalculate", { ingredientId: ingredientByName(body, name).ingredientId, action: "replace" });
+
+  it("AC-US-6.3-01: replaces a product, marks it and recalculates packages and totals", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const response = await replaceIn(created, "куряче філе");
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as Body;
+    const chicken = lineOf(body, ingredientByName(body, "куряче філе").ingredientId);
+    expect(chicken?.replacementOf).toBe(lineOf(created, ingredientByName(created, "куряче філе").ingredientId)?.match?.providerProductId);
+    expect(chicken?.match?.providerProductId).not.toBe(chicken?.replacementOf);
+    const sum = body.shoppingList.items.reduce((total, item) => total + item.lineTotal, 0);
+    expect(Math.round(sum * 100) / 100).toBe(body.summary.totalPrice);
+    // the change is stored: GET returns the replaced plan
+    const reread = await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reread.json()).toEqual(body);
+  });
+
+  it("AC-US-6.3-02: a replacement with a direct allergen conflict is never chosen", async () => {
+    const created = await withProfile({ allergens: ["gluten"] }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    const body = (await replaceIn(created, "куряче філе")).json() as Body;
+    const chicken = lineOf(body, ingredientByName(body, "куряче філе").ingredientId);
+    expect(chicken?.match?.providerProductId).not.toBe("mock-chicken-breaded-400");
+    expect(chicken?.match).not.toBeNull();
+  });
+
+  it("chooses the cheapest acceptable product when no allergen is selected", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const body = (await replaceIn(created, "куряче філе")).json() as Body;
+    expect(lineOf(body, ingredientByName(body, "куряче філе").ingredientId)?.match?.providerProductId).toBe("mock-chicken-breaded-400");
+  });
+
+  it("re-checks the plan's exclusions", async () => {
+    const created = await withProfile({ allergens: ["gluten"], exclusions: ["стегн"] }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    const body = (await replaceIn(created, "куряче філе")).json() as Body;
+    expect(lineOf(body, ingredientByName(body, "куряче філе").ingredientId)?.match?.name).toMatch(/індички/);
+  });
+
+  it("AC-US-6.3-03: without a valid replacement answers 404 and keeps the stored plan unchanged", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const response = await replaceIn(created, "зелень");
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error.code).toBe("PRODUCT_NOT_FOUND");
+    const reread = await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reread.json()).toEqual(created);
+  });
+
+  it("validates the body, the ingredient and ownership", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const ingredientId = ingredientByName(created, "куряче філе").ingredientId;
+    expect((await action(null, created.mealPlanId, "recalculate", { ingredientId, action: "replace" })).statusCode).toBe(401);
+    for (const payload of [{}, { ingredientId, action: "remove" }, { ingredientId: "x", action: "replace" }, { ingredientId, action: "replace", extra: 1 }]) {
+      expect((await action(firstUser, created.mealPlanId, "recalculate", payload)).statusCode).toBe(400);
+    }
+    const foreign = await action(firstUser, created.mealPlanId, "recalculate", { ingredientId: "b6a1e2c4-2f1a-4c3e-9a8b-1d2e3f4a5b6c", action: "replace" });
+    expect(foreign.statusCode).toBe(400);
+    const otherUser = await action(secondUser, created.mealPlanId, "recalculate", { ingredientId, action: "replace" });
+    expect(otherUser.statusCode).toBe(404);
+    expect(otherUser.json().error.code).toBe("MEAL_PLAN_NOT_FOUND");
+  });
+});
+
+describe("POST /api/meal-plans/:id/resize (US-5.8)", () => {
+  it("scales every ingredient by 1.3 and recomputes whole packages without changing the recipe", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const response = await action(firstUser, created.mealPlanId, "resize", { direction: "larger" });
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as Body;
+    expect(body.portion.scale).toBe(1.3);
+    expect(ingredientByName(body, "куряче філе").amount).toBe(Math.round(ingredientByName(created, "куряче філе").amount * 1.3 * 1000) / 1000);
+    expect(body.dishes.map((dish) => [dish.title, dish.minutes])).toEqual(created.dishes.map((dish) => [dish.title, dish.minutes]));
+    expect(body.summary.totalPrice).toBeGreaterThanOrEqual(created.summary.totalPrice);
+    for (const item of body.shoppingList.items) expect(Number.isInteger(item.quantity)).toBe(true);
+  });
+
+  it("smaller then larger scales from the original amounts (0.75 * 1.3)", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" });
+    const body = (await action(firstUser, created.mealPlanId, "resize", { direction: "larger" })).json() as Body;
+    expect(body.portion.scale).toBe(0.975);
+    expect(ingredientByName(body, "гречана крупа").amount).toBe(Math.round(ingredientByName(created, "гречана крупа").amount * 0.975 * 1000) / 1000);
+  });
+
+  it("re-evaluates the budget after resizing (US-6.2)", async () => {
+    const created = await withProfile({ budgetPerDay: 400 }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    let body = created;
+    for (let press = 0; press < 4 && !body.summary.isOverBudget; press += 1) {
+      body = (await action(firstUser, created.mealPlanId, "resize", { direction: "larger" })).json() as Body;
+    }
+    expect(body.summary.isOverBudget).toBe(true);
+    expect(body.status).toBe("over_budget");
+  });
+
+  it("rejects going past the limit with 400 and keeps the plan (AC-US-5.8-03)", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    let last = created;
+    for (let press = 0; press < 3; press += 1) last = (await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" })).json() as Body;
+    expect(last.portion.canMakeSmaller).toBe(false);
+    const response = await action(firstUser, created.mealPlanId, "resize", { direction: "smaller" });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.details).toMatchObject({ field: "direction", reason: "limit" });
+    const reread = await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reread.json()).toEqual(last);
+  });
+
+  it("validates the body and ownership", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    expect((await action(null, created.mealPlanId, "resize", { direction: "larger" })).statusCode).toBe(401);
+    expect((await action(firstUser, created.mealPlanId, "resize", { direction: "huge" })).statusCode).toBe(400);
+    expect((await action(firstUser, created.mealPlanId, "resize", { direction: "larger", factor: 2 })).statusCode).toBe(400);
+    expect((await action(secondUser, created.mealPlanId, "resize", { direction: "larger" })).statusCode).toBe(404);
+    expect((await action(firstUser, "not-a-uuid", "resize", { direction: "larger" })).statusCode).toBe(404);
+  });
+
+  it("AC-US-5.8-03: a storage failure answers 500 and the stored plan stays as it was", async () => {
+    const repository = new MemoryPlans();
+    const failing = Fastify({ logger: false });
+    failing.register(mealPlansRoutes, {
+      service: serviceWith(repository, catalog),
+      profiles: new ProfileService(new MemoryProfiles(new Map([[firstUser, profile(firstUser)]]))),
+      resolveUserId: async (request) => readSession(request, secret),
+    });
+    const created = (await failing.inject({ method: "POST", url: "/api/meal-plans", headers: cookie(firstUser), payload: { branchId: "vasylkivska" } })).json() as Body;
+    repository.update = async () => {
+      throw new Error("write failed");
+    };
+    const response = await failing.inject({ method: "POST", url: `/api/meal-plans/${created.mealPlanId}/resize`, headers: cookie(firstUser), payload: { direction: "larger" } });
+    expect(response.statusCode).toBe(500);
+    expect(repository.plans.get(created.mealPlanId)?.portionScale).toBe(1);
+    await failing.close();
+  });
+});
+
+describe("review regressions", () => {
+  it("replacement respects an allergen the user added after planning (and the response warns about it)", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const ingredientId = ingredientByName(created, "куряче філе").ingredientId;
+    const body = await withProfile({ allergens: ["gluten"] }, async () =>
+      (await action(firstUser, created.mealPlanId, "recalculate", { ingredientId, action: "replace" })).json() as Body & { allergens: string[] },
+    );
+    expect(lineOf(body, ingredientId)?.match?.providerProductId).not.toBe("mock-chicken-breaded-400");
+    expect(body.allergens).toContain("gluten");
+  });
+
+  it("two concurrent resizes are both applied (no lost update)", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    await Promise.all([
+      action(firstUser, created.mealPlanId, "resize", { direction: "larger" }),
+      action(firstUser, created.mealPlanId, "resize", { direction: "larger" }),
+    ]);
+    const reread = (await app.inject({ method: "GET", url: `/api/meal-plans/${created.mealPlanId}`, headers: cookie(firstUser) })).json() as Body;
+    expect(reread.portion.scale).toBe(1.69);
+  });
+
+  it("replacing back to the original product is no longer marked as a substitution", async () => {
+    const created = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    const ingredientId = ingredientByName(created, "куряче філе").ingredientId;
+    const original = lineOf(created, ingredientId)?.match?.providerProductId;
+    let body = created;
+    for (let press = 0; press < 6; press += 1) {
+      const response = await action(firstUser, created.mealPlanId, "recalculate", { ingredientId, action: "replace" });
+      if (response.statusCode !== 200) break;
+      body = response.json() as Body;
+      const line = lineOf(body, ingredientId);
+      expect(line?.replacementOf).not.toBe(line?.match?.providerProductId);
+      if (line?.match?.providerProductId === original) {
+        expect(line?.replacementOf).toBeNull();
+        break;
+      }
+    }
   });
 });
