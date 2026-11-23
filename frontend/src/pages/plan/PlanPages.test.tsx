@@ -378,7 +378,9 @@ describe("store step: central stores, others by search", () => {
   });
 
   it("keeps a store found earlier by search on top of the central list", () => {
-    expect(storeChoices(central, picked, "")[0]).toEqual({ branchId: "obolon", name: "Сільпо, Оболонь", meta: "Київ · Самовивіз" });
+    expect(storeChoices(central, picked, "")[0]).toEqual({ branchId: "obolon", name: "Сільпо, Оболонь", meta: "Київ · Самовивіз", provider: null });
+    expect(storeChoices(central, { ...picked, storeProvider: "silpo" }, "", "silpo")[0]?.provider).toBe("silpo");
+    expect(storeChoices(central, none, "", "silpo")[0]?.provider).toBe("silpo");
     expect(storeChoices(central, picked, "")).toHaveLength(3);
   });
 

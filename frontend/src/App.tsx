@@ -4,6 +4,7 @@ import { planRoutes, routes } from "./app/routes.js";
 import AppLayout from "./components/layout/AppLayout.js";
 import ScrollToTop from "./components/layout/ScrollToTop.js";
 import { MealPlanProvider } from "./features/mealPlan/MealPlanProvider.js";
+import CatalogProviderSync from "./features/silpo/CatalogProviderSync.js";
 import HomePage from "./pages/HomePage.js";
 import PersonalProfilePage from "./pages/PersonalProfilePage.js";
 import SavedPlansPage from "./pages/SavedPlansPage.js";
@@ -27,6 +28,7 @@ import SecondDishPage from "./pages/plan/SecondDishPage.js";
 export default function App() {
   return (
     <MealPlanProvider>
+      <CatalogProviderSync />
       <ScrollToTop />
       <Routes>
         <Route element={<AppLayout />}>

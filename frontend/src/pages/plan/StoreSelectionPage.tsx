@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
@@ -22,28 +22,38 @@ export function describeBranchesError(error: unknown): { message: string; signIn
   return { message: "Не вдалося завантажити магазини. Перевірте з'єднання й спробуйте ще раз.", signIn: false };
 }
 
-export type StoreChoice = { branchId: string; name: string; meta: string };
+export type StoreChoice = { branchId: string; name: string; meta: string; provider: "mock" | "silpo" | null };
 
 /**
  * Cards of the store step. Without a search the backend returns only the central stores; a store the
  * user already picked (found earlier by search) stays on top so the choice is still visible.
  */
-export function storeChoices(branches: readonly Branch[], selected: { storeId: string; storeName: string; storeMeta: string }, search: string): StoreChoice[] {
-  const choices = branches.map((branch) => ({ branchId: branch.branchId, name: branch.displayName, meta: describeBranch(branch) }));
+export function storeChoices(
+  branches: readonly Branch[],
+  selected: { storeId: string; storeName: string; storeMeta: string; storeProvider?: "mock" | "silpo" | null },
+  search: string,
+  provider: "mock" | "silpo" | null = null,
+): StoreChoice[] {
+  const choices = branches.map((branch) => ({ branchId: branch.branchId, name: branch.displayName, meta: describeBranch(branch), provider }));
   const keepSelected = !search.trim() && selected.storeId !== "" && !choices.some((choice) => choice.branchId === selected.storeId);
   return keepSelected
-    ? [{ branchId: selected.storeId, name: selected.storeName || selected.storeId, meta: selected.storeMeta }, ...choices]
+    ? [{ branchId: selected.storeId, name: selected.storeName || selected.storeId, meta: selected.storeMeta, provider: selected.storeProvider ?? null }, ...choices]
     : choices;
 }
 
 export default function StoreSelectionPage() {
   const navigate = useNavigate();
-  const { form, selectStore } = useMealPlan();
+  const { form, selectStore, syncCatalogProvider, storeClearedByCatalogChange } = useMealPlan();
   const [search, setSearch] = useState("");
   const [nextAttempted, setNextAttempted] = useState(false);
   const branches = useBranches(search);
   const isSearching = search.trim() !== "";
-  const list = storeChoices(branches.data?.branches ?? [], form, search);
+  const provider = branches.data?.provider ?? null;
+  // The branch list is the freshest word on the catalog: a link the server dropped shows up here first.
+  useEffect(() => {
+    if (provider) syncCatalogProvider(provider);
+  }, [provider, syncCatalogProvider]);
+  const list = storeChoices(branches.data?.branches ?? [], form, search, provider);
   const failure = branches.isError ? describeBranchesError(branches.error) : null;
   const selected = hasSelectedStore(form);
 
@@ -56,6 +66,9 @@ export default function StoreSelectionPage() {
           <h1 id="store-title">Де будемо купувати продукти?</h1>
         </div>
 
+        {storeClearedByCatalogChange && (
+          <div className="info-callout" role="status">Каталог змінився, тому вибір магазину скинуто. Оберіть магазин ще раз.</div>
+        )}
         {branches.data?.isDemoData && (
           <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність умовні.</span><Link className="demo-callout-link" to={`${routes.settings}#${SILPO_CARD_ID}`}><AppIcon name="catalog" size={16} /> Підключити Сільпо</Link></div>
         )}
