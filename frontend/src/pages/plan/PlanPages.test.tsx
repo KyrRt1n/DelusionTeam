@@ -14,7 +14,7 @@ import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
 import { activePlanningStep, describePlanningFailure, PLANNING_STEPS } from "./PlanningPage.js";
 import { replacementContext } from "./PlanReplacementPage.js";
-import { describeBranchesError, storeChoices } from "./StoreSelectionPage.js";
+import { describeBranchesError, splitByMatch, storeChoices } from "./StoreSelectionPage.js";
 import { BranchesHttpError } from "../../features/branches/branchesClient.js";
 
 const render = (path: string, plan: unknown = samplePlan, seed?: (client: QueryClient) => void) => {
@@ -291,7 +291,8 @@ describe("store selection (branches)", () => {
   it("lists branches from the backend with the demo-catalog note", () => {
     const plain = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches, provider: "mock", isDemoData: true })));
     expect(plain).toContain("Сільпо, вул. Антоновича");
-    expect(plain).toContain("Печерський район · Самовивіз, Кур'єр");
+    expect(plain).toContain("Печерський район Самовивіз Кур'єр");
+    expect(plain).toContain("Магазини в центрі Києва");
     expect(plain).toContain("Демо-каталог");
   });
 
@@ -382,6 +383,12 @@ describe("store step: central stores, others by search", () => {
     expect(storeChoices(central, { ...picked, storeProvider: "silpo" }, "", "silpo")[0]?.provider).toBe("silpo");
     expect(storeChoices(central, none, "", "silpo")[0]?.provider).toBe("silpo");
     expect(storeChoices(central, picked, "")).toHaveLength(3);
+  });
+
+  it("highlights every case-insensitive match of the search text", () => {
+    expect(splitByMatch("Сільпо, Печерськ", "печ")).toEqual([{ text: "Сільпо, ", match: false }, { text: "Печ", match: true }, { text: "ерськ", match: false }]);
+    expect(splitByMatch("аа", "а")).toEqual([{ text: "а", match: true }, { text: "а", match: true }]);
+    expect(splitByMatch("Оболонь", " ")).toEqual([{ text: "Оболонь", match: false }]);
   });
 
   it("does not add the picked store to search results or duplicate a central one", () => {
