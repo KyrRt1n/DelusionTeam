@@ -49,7 +49,8 @@ describe("MealPlanner", () => {
   });
 
   it("returns one dish when only one is eligible", () => {
-    const dishes = planner().plan({ ...base, appliances: ["oven"], maxCookingMinutes: 60 });
-    expect(dishes).toHaveLength(1);
+    // oven dishes: hake (35 min) and chicken thighs (45 min); a 40-minute limit leaves only the hake
+    const dishes = planner().plan({ ...base, appliances: ["oven"], maxCookingMinutes: 40 });
+    expect(dishes.map((dish) => dish.title)).toEqual(["Хек з овочами в духовці"]);
   });
 });
