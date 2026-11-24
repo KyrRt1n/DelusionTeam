@@ -1,5 +1,5 @@
 import Fastify from "fastify";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { MealPlanner } from "../../domain/planning/MealPlanner.js";
 import { MealPlanService, type MealPlanRepository, type MealPlanSummary, type UpdateResult } from "../../domain/planning/MealPlanService.js";
 import type { StoreCatalogPort } from "../../domain/ports/StoreCatalogPort.js";
@@ -110,6 +110,12 @@ app.register(mealPlansRoutes, {
 
 afterAll(async () => {
   await app.close();
+});
+
+// Plans rotate dishes against the user's recent plans, so every test starts with an empty history:
+// tests must not depend on the plans earlier tests created.
+beforeEach(() => {
+  plans.plans.clear();
 });
 
 const post = (userId: string | null, payload: unknown) =>
@@ -372,9 +378,28 @@ describe("GET /api/meal-plans (US-5.6, US-5.7)", () => {
     expect(items).toEqual([]);
   });
 
+  it("rotates dishes: three plans in a row with the same conditions share no dish", async () => {
+    const titles: string[][] = [];
+    for (let run = 0; run < 3; run += 1) {
+      const body = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+      titles.push(body.dishes.map((dish) => dish.title));
+    }
+    expect(titles.flat()).toHaveLength(6);
+    expect(new Set(titles.flat()).size).toBe(6);
+  });
+
+  it("rotates against the user's own plans only", async () => {
+    const mine = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    plans.plans.forEach((plan) => { plan.userId = secondUser; });
+    const afterOthers = (await post(firstUser, { branchId: "vasylkivska" })).json() as Body;
+    expect(afterOthers.dishes.map((dish) => dish.title)).toEqual(mine.dishes.map((dish) => dish.title));
+  });
+
   it("validates the limit", async () => {
     expect((await list(firstUser, "?limit=0")).statusCode).toBe(400);
     expect((await list(firstUser, "?limit=abc")).statusCode).toBe(400);
+    await post(firstUser, { branchId: "vasylkivska" });
+    await post(firstUser, { branchId: "vasylkivska" });
     expect(((await list(firstUser, "?limit=1")).json() as unknown[]).length).toBe(1);
   });
 });

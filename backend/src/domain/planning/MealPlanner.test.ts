@@ -44,6 +44,29 @@ describe("MealPlanner", () => {
     expect(dishes.map((dish) => dish.title)).not.toContain("Куряче філе з гречкою та овочами");
   });
 
+  it("puts dishes of recent plans last, so the same conditions give other dishes", () => {
+    const first = planner().plan(base).map((dish) => dish.title);
+    const second = planner().plan(base, new Set(first)).map((dish) => dish.title);
+    expect(second).toHaveLength(2);
+    expect(second.some((title) => first.includes(title))).toBe(false);
+  });
+
+  it("is deterministic for the same input and history", () => {
+    const recent = new Set(["Куряче філе з гречкою та овочами"]);
+    expect(planner().plan(base, recent).map((d) => d.title)).toEqual(planner().plan(base, recent).map((d) => d.title));
+  });
+
+  it("falls back to recent dishes instead of failing when nothing else is eligible", () => {
+    const only = planner().plan({ ...base, appliances: ["slow_cooker"], maxCookingMinutes: 60 });
+    const again = planner().plan({ ...base, appliances: ["slow_cooker"], maxCookingMinutes: 60 }, new Set(only.map((d) => d.title)));
+    expect(again.map((d) => d.title)).toEqual(only.map((d) => d.title));
+  });
+
+  it("never brings back a recipe that the filters exclude, even when it is not recent", () => {
+    const dishes = planner().plan({ ...base, allergens: ["eggs"] }, new Set(["Вівсянка з бананом на молоці"]));
+    expect(dishes.every((dish) => !dish.title.includes("Омлет") && !dish.title.includes("Сирники"))).toBe(true);
+  });
+
   it("throws a domain error when nothing matches", () => {
     expect(() => planner().plan({ ...base, appliances: ["kettle"] })).toThrow(NoMatchingDishesError);
   });

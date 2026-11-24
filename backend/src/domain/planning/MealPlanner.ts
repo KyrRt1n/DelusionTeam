@@ -58,12 +58,21 @@ export class MealPlanner {
     private readonly newId: () => string = randomUUID,
   ) {}
 
-  plan(input: PlannerInput): PlannedDish[] {
+  /**
+   * `recentTitles` — dishes of the user's latest plans: eligible recipes not among them go first, so
+   * repeated runs with the same conditions rotate dishes. They are only deprioritised, never dropped,
+   * and the result stays deterministic for the same input and history.
+   */
+  plan(input: PlannerInput, recentTitles: ReadonlySet<string> = new Set()): PlannedDish[] {
     const exclusions = normalizeExclusions(input.exclusions);
     const eligible = this.recipes.filter((recipe) => isEligible(recipe, input, exclusions));
     if (eligible.length === 0) throw new NoMatchingDishesError();
+    const ordered = [
+      ...eligible.filter((recipe) => !recentTitles.has(recipe.title)),
+      ...eligible.filter((recipe) => recentTitles.has(recipe.title)),
+    ];
 
-    return pick(eligible).map((recipe) => ({
+    return pick(ordered).map((recipe) => ({
       dishId: this.newId(),
       title: recipe.title,
       mealSlot: recipe.mealSlot,
