@@ -220,6 +220,25 @@
   font-size: 13px;
 }
 
+/* ingredient name, then the matched product and its nutrition on their own muted lines */
+.ingredient-list li > span {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ingredient-list li > span > small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.ingredient-list li > span > small .replacement-badge {
+  margin-left: 6px;
+}
+
 .recipe-list {
   display: grid;
   gap: 17px;
