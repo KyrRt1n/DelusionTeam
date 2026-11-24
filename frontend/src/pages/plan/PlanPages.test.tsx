@@ -213,6 +213,27 @@ describe("product replacement (US-6.3)", () => {
     expect(list).toContain(`href="${planRoutes.replacement(planId, herbsIngredientId)}"`);
   });
 
+  it("AC-US-6.3-01 tells apart replacement links when one product covers the same ingredient in two dishes", () => {
+    const oilA = "44444444-4444-4444-8444-444444444444";
+    const oilB = "55555555-5555-4555-8555-555555555555";
+    const base = samplePlan.dishes[0]!;
+    const oil = (ingredientId: string) => ({ ingredientId, canonicalName: "соняшникова олія", amount: 10, unit: "ml" as const, optional: false });
+    const plan: MealPlanResult = {
+      ...samplePlan,
+      dishes: [
+        { ...base, ingredients: [...base.ingredients, oil(oilA)] },
+        { ...base, dishId: "66666666-6666-4666-8666-666666666666", title: "Омлет з тунцем", ingredients: [oil(oilB)] },
+      ],
+      shoppingList: {
+        ...samplePlan.shoppingList,
+        items: [{ ...samplePlan.shoppingList.items[0]!, providerProductId: "mock-oil", name: "Олія", ingredientIds: [oilA, oilB], replacementOf: null }],
+      },
+    };
+    const plain = text(render(planRoutes.shoppingList(planId), plan));
+    expect(plain).toContain("Замінити для: соняшникова олія (Куряче філе з гречкою та овочами)");
+    expect(plain).toContain("Замінити для: соняшникова олія (Омлет з тунцем)");
+  });
+
   it("AC-US-6.3-01 shows the ingredient, current product, packages and the re-check explanation", () => {
     const plain = text(render(planRoutes.replacement(planId, chickenIngredientId)));
     expect(plain).toContain("Підібрати заміну");
