@@ -29,6 +29,7 @@ export const initialMealPlanForm: MealPlanForm = {
   storeId: "",
   storeName: "",
   storeMeta: "",
+  storeProvider: null,
   appliances: ["Плита"],
   budget: 250,
   servings: 2,

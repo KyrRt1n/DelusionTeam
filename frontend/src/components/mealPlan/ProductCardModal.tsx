@@ -2,6 +2,7 @@ import { formatMoney } from "../../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
 import { describePurchase, describeStock, formatAmount, formatDateTime, formatNutrient } from "../../features/mealPlan/planFormat.js";
 import { useProductCard } from "../../features/mealPlan/useMealPlanApi.js";
+import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import { AppIcon } from "../ui/AppIcon.js";
 import ProductPhoto from "./ProductPhoto.js";
 import { Button } from "../ui/Button.js";
@@ -20,7 +21,8 @@ function cardErrorMessage(error: unknown): string {
   if (error instanceof MealPlanHttpError) {
     if (error.status === 401) return "Сесія завершилася. Увійдіть знову, щоб побачити дані магазину.";
     if (error.status === 404) return "Цього товару вже немає в плані.";
-    if (error.status === 424 || error.status === 429) return "Магазин зараз не відповідає. Спробуйте трохи пізніше.";
+    const catalog = catalogErrorMessage(error.status);
+    if (catalog) return catalog;
   }
   return "Не вдалося отримати дані магазину.";
 }
@@ -61,7 +63,13 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
             <small>за упаковку</small>
           </div>
 
-          {query.isPending && <p className="product-card-status" role="status">Перевіряємо ціну й наявність у магазині…</p>}
+          {query.isPending && (
+            <div className="product-card-skeleton">
+              <span className="skeleton-status" role="status">Перевіряємо ціну й наявність у магазині…</span>
+              <span className="skeleton-block skeleton-line" aria-hidden="true" />
+              <span className="skeleton-block skeleton-line skeleton-line--short" aria-hidden="true" />
+            </div>
+          )}
 
           {query.isError && (
             <div className="product-card-status product-card-status--error" role="alert">

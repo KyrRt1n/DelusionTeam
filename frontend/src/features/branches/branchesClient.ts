@@ -52,7 +52,7 @@ export async function listBranches(query: string, request: Request = fetch): Pro
   };
 }
 
-const deliveryLabel: Record<DeliveryType, string> = { pickup: "Самовивіз", courier: "Кур'єр", express: "Експрес-доставка" };
+export const deliveryLabel: Record<DeliveryType, string> = { pickup: "Самовивіз", courier: "Кур'єр", express: "Експрес-доставка" };
 
 /** "Голосіївський район · Самовивіз, Кур'єр" — the secondary line of a branch card. */
 export function describeBranch(branch: Branch): string {

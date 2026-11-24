@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { planRoutes } from "../../app/routes.js";
@@ -7,18 +6,18 @@ import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
 import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
-import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
+import PlanProductPhoto from "../../components/mealPlan/PlanProductPhoto.js";
+import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
-import type { ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
 import { describePurchase } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
 export default function ShoppingListPage() {
   const { planId } = useParams();
   const query = useMealPlanResult(planId);
-  const [selected, setSelected] = useState<{ item: ShoppingItem; open: boolean } | null>(null);
+  const card = useProductCardSelection();
   const message = planQueryMessage(query);
   if (message || !query.data || !planId) return message;
 
@@ -47,9 +46,9 @@ export default function ShoppingListPage() {
             <div className="cart-products">
               {items.map((item) => (
                 <article className="cart-product" key={item.providerProductId}>
-                  <ProductPhoto className="cart-product-photo" key={item.imageUrl ?? "none"} src={item.imageUrl} name={item.name} />
+                  <PlanProductPhoto className="cart-product-photo" planId={planId} catalog={plan.catalog} item={item} />
                   <span>
-                    <button type="button" className="cart-product-open" aria-haspopup="dialog" onClick={() => setSelected({ item, open: true })}>
+                    <button type="button" className="cart-product-open" aria-haspopup="dialog" onClick={() => card.show(item)}>
                       <strong>{item.name}</strong>
                     </button>
                     <small>{describePurchase(item)}</small>
@@ -86,9 +85,9 @@ export default function ShoppingListPage() {
       </section>
       <ProductCardModal
         planId={planId}
-        item={selected?.item ?? null}
-        open={selected?.open ?? false}
-        onClose={() => setSelected((current) => (current ? { ...current, open: false } : null))}
+        item={card.item}
+        open={card.open}
+        onClose={card.close}
       />
     </main>
   );

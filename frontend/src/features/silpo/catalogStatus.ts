@@ -2,16 +2,24 @@
 
 import type { SilpoConnection } from "./silpoClient.js";
 
-export type CatalogBadge = { label: string; title: string; connected: boolean };
+export type CatalogBadge = { label: string; title: string; connected: boolean; lost: boolean };
 
-export function catalogBadge(status: SilpoConnection | undefined): CatalogBadge {
+/** The account was linked in this browser and the server dropped the link (its token could not be refreshed). */
+export function isSilpoLinkLost(status: SilpoConnection | undefined, wasConnected: boolean): boolean {
+  return wasConnected && status?.configured === true && !status.connected;
+}
+
+export function catalogBadge(status: SilpoConnection | undefined, wasConnected = false): CatalogBadge {
   if (status?.connected) {
-    return { label: "Сільпо підключено", title: "Плани будуються за реальними цінами й наявністю Сільпо", connected: true };
+    return { label: "Сільпо підключено", title: "Плани будуються за реальними цінами й наявністю Сільпо", connected: true, lost: false };
+  }
+  if (isSilpoLinkLost(status, wasConnected)) {
+    return { label: "Перепідключити Сільпо", title: "Доступ до Сільпо завершився, плани знову рахуються за демо-каталогом", connected: false, lost: true };
   }
   if (status?.configured) {
-    return { label: "Підключити Сільпо", title: "Зараз використовується демо-каталог. Підключіть акаунт Сільпо для реальних цін", connected: false };
+    return { label: "Підключити Сільпо", title: "Зараз використовується демо-каталог. Підключіть акаунт Сільпо для реальних цін", connected: false, lost: false };
   }
-  return { label: "Демо-каталог", title: "Ціни та наявність — демонстраційні дані", connected: false };
+  return { label: "Демо-каталог", title: "Ціни та наявність — демонстраційні дані", connected: false, lost: false };
 }
 
 /** Settings anchor of the "Підключення Сільпо" card. */

@@ -90,7 +90,7 @@ export default function AppHeader() {
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
   const silpo = useSilpoConnection(authState.status === "authenticated");
-  const badge = catalogBadge(authState.status === "authenticated" ? silpo.data : undefined);
+  const badge = catalogBadge(authState.status === "authenticated" ? silpo.data : undefined, silpo.wasConnected);
   const avatarId = authState.status === "authenticated"
     ? (currentUser.data?.id === authState.user.id ? currentUser.data.avatarId : authState.user.avatarId) ?? "avocado"
     : "avocado";
@@ -123,7 +123,7 @@ export default function AppHeader() {
           </Link>
         </MotionChoices>
 
-        <Link className={`catalog-badge${badge.connected ? " is-connected" : ""}`} to={`${routes.settings}#${SILPO_CARD_ID}`} title={badge.title}>
+        <Link className={`catalog-badge${badge.connected ? " is-connected" : ""}${badge.lost ? " is-lost" : ""}`} to={`${routes.settings}#${SILPO_CARD_ID}`} title={badge.title}>
           <AppIcon name="catalog" size={16} />
           {badge.label}
         </Link>
@@ -176,7 +176,6 @@ export default function AppHeader() {
               <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><AppIcon name="plans" />Мої плани</Link>
               <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><AppIcon name="settings" />Налаштування</Link>
               <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />Власні параметри</Link>
-              <Link to={routes.cart}><AppIcon name="cart" />Demo-кошик</Link>
             </nav>
             <Link className="drawer-states-link" to={routes.systemStates}><AppIcon name="info" size={16} /> Переглянути системні стани</Link>
           </aside>

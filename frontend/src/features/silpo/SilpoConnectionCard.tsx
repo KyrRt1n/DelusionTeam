@@ -1,11 +1,10 @@
-import { SILPO_CARD_ID } from "./catalogStatus.js";
+import { isSilpoLinkLost, SILPO_CARD_ID } from "./catalogStatus.js";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
 import ConfirmationModal from "../../components/ui/ConfirmationModal.js";
-import { formatDateTime } from "../mealPlan/planFormat.js";
 import { SilpoHttpError, silpoReturnNotice, type SilpoConnection } from "./silpoClient.js";
 import { useConnectSilpo, useDisconnectSilpo, useSilpoConnection } from "./useSilpoConnection.js";
 
@@ -35,6 +34,7 @@ export default function SilpoConnectionCard() {
   const disconnect = useDisconnectSilpo();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const view = silpoCardView(status);
+  const lost = notice !== "error" && isSilpoLinkLost(status.data, status.wasConnected);
   const actionError = connect.isError ? connect.error : disconnect.isError ? disconnect.error : null;
 
   return (
@@ -54,16 +54,18 @@ export default function SilpoConnectionCard() {
 
       {view === "disconnected" && (
         <>
-          <p><strong>Не підключено</strong></p>
+          {lost
+            ? <div className="field-error" role="alert">Доступ до Сільпо завершився, тому нові плани знову рахуються за демо-каталогом. Підключіть акаунт ще раз.</div>
+            : <p><strong>Не підключено</strong></p>}
           <Button fullWidth disabled={connect.isPending || connect.isSuccess} onClick={() => connect.mutate()}>
-            <AppIcon name="catalog" /> {connect.isPending || connect.isSuccess ? "Переходимо до Сільпо…" : "Підключити Сільпо"}
+            <AppIcon name="catalog" /> {connect.isPending || connect.isSuccess ? "Переходимо до Сільпо…" : lost ? "Підключити знову" : "Підключити Сільпо"}
           </Button>
         </>
       )}
 
       {view === "connected" && (
         <>
-          <p><strong>Підключено</strong>{status.data?.expiresAt ? ` · доступ дійсний до ${formatDateTime(status.data.expiresAt)}` : ""}</p>
+          <p><strong>Підключено</strong> · доступ оновлюється автоматично</p>
           <Button variant="secondary" fullWidth disabled={disconnect.isPending} onClick={() => setConfirmOpen(true)}>
             {disconnect.isPending ? "Відключаємо…" : "Відключити"}
           </Button>

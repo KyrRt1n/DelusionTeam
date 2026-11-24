@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
 import type { DemoProduct, MealPlanForm } from "./types.js";
-import { createPlanningDraft, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
+import { clearStoreOnCatalogChange, createPlanningDraft, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
 
-export type SelectedStore = { branchId: string; name: string; meta: string };
+export type SelectedStore = { branchId: string; name: string; meta: string; provider: "mock" | "silpo" | null };
 
 type MealPlanContextValue = {
   form: MealPlanForm;
@@ -12,6 +12,10 @@ type MealPlanContextValue = {
   startNewPlan: () => void;
   updateForm: <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => void;
   selectStore: (store: SelectedStore) => void;
+  /** Tells the draft which catalog the user has now; a branch picked in another catalog is cleared. */
+  syncCatalogProvider: (provider: "mock" | "silpo") => void;
+  /** true after a catalog switch cleared the chosen store, until another store is picked */
+  storeClearedByCatalogChange: boolean;
   toggleAppliance: (appliance: string) => void;
   /** Fixed products of the frontend-only demo dish/cart pages. */
   products: DemoProduct[];
@@ -43,6 +47,7 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
   const { form, reachedStep } = draft;
   const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
+  const [storeClearedByCatalogChange, setStoreCleared] = useState(false);
 
   const markPlanningStepReached = useCallback((step: PlanningStep) => {
     setDraft((current) => reachPlanningStep(current, step));
@@ -52,6 +57,7 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
     setDraft(createPlanningDraft());
     setConfirmedCartId(null);
     setShowPartial(false);
+    setStoreCleared(false);
   }, []);
 
   const updateForm = <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => {
@@ -61,7 +67,16 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
 
   // The chosen branch lives in the same in-memory draft as the other wizard answers; POST /api/meal-plans sends its id.
   const selectStore = useCallback((store: SelectedStore) => {
-    setDraft((current) => ({ ...current, form: { ...current.form, storeId: store.branchId, storeName: store.name, storeMeta: store.meta } }));
+    setDraft((current) => ({ ...current, form: { ...current.form, storeId: store.branchId, storeName: store.name, storeMeta: store.meta, storeProvider: store.provider } }));
+    setStoreCleared(false);
+  }, []);
+
+  const syncCatalogProvider = useCallback((provider: "mock" | "silpo") => {
+    setDraft((current) => {
+      const next = clearStoreOnCatalogChange(current, provider);
+      if (next !== current) setStoreCleared(true);
+      return next;
+    });
   }, []);
 
   const toggleAppliance = (appliance: string) => {
@@ -82,6 +97,8 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
         startNewPlan,
         updateForm,
         selectStore,
+        syncCatalogProvider,
+        storeClearedByCatalogChange,
         toggleAppliance,
         products: demoProducts,
         total: demoTotal,
