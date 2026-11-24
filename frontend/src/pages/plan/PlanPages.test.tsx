@@ -8,7 +8,8 @@ import { planRoutes, routes } from "../../app/routes.js";
 import { MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
 import { forgetCreatedPlans, rememberCreatedPlan } from "../../features/mealPlan/planSession.js";
 import { chickenIngredientId, dishId, herbsIngredientId, planId, sampleListItem, samplePlan } from "../../features/mealPlan/testPlan.js";
-import { mealPlanKey, mealPlanListKey } from "../../features/mealPlan/useMealPlanApi.js";
+import { mealPlanKey, mealPlanListKey, productCardKey } from "../../features/mealPlan/useMealPlanApi.js";
+import { needsPhotoLookup } from "../../components/mealPlan/PlanProductPhoto.js";
 import { branchesKey } from "../../features/branches/useBranches.js";
 import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
@@ -246,6 +247,19 @@ describe("product replacement (US-6.3)", () => {
       expect(html).toContain(`src="${photo}"`);
       expect(html).toContain('aria-haspopup="dialog"');
     }
+  });
+
+  it("reads the photo of a Silpo plan saved without photos from the product card", () => {
+    const photo = "https://images.silpo.ua/products/thigh.png";
+    const item = samplePlan.shoppingList.items[0];
+    if (!item) throw new Error("sample plan has no shopping items");
+    const silpo = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
+    const card = { providerProductId: item.providerProductId, name: item.name, imageUrl: photo };
+    const html = render(planRoutes.shoppingList(planId), silpo, (client) => client.setQueryData(productCardKey(planId, item.providerProductId), card));
+    expect(html).toContain(`src="${photo}"`);
+    expect(needsPhotoLookup(silpo.catalog, null)).toBe(true);
+    expect(needsPhotoLookup(silpo.catalog, photo)).toBe(false);
+    expect(needsPhotoLookup(samplePlan.catalog, null)).toBe(false);
   });
 
   it("falls back to the package icon when a product has no photo", () => {

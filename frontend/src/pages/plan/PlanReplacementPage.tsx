@@ -6,6 +6,7 @@ import { DemoCatalogBadge } from "../../components/mealPlan/PlanContextNotes.js"
 import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
 import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
+import PlanProductPhoto from "../../components/mealPlan/PlanProductPhoto.js";
 import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
 import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
@@ -76,7 +77,9 @@ export default function PlanReplacementPage() {
           )}
 
           <article className="current-product">
-            <ProductPhoto className="current-product-photo" key={item?.imageUrl ?? "none"} src={item?.imageUrl} name={item?.name ?? ingredient.canonicalName} />
+            {item
+              ? <PlanProductPhoto className="current-product-photo" planId={planId} catalog={plan.catalog} item={item} />
+              : <ProductPhoto className="current-product-photo" src={null} name={ingredient.canonicalName} />}
             <span>
               <small>{succeeded ? "Новий товар" : "Поточний товар"}</small>
               {item

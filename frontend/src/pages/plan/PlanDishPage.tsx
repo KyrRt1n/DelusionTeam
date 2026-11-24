@@ -7,6 +7,7 @@ import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PortionControls from "../../components/mealPlan/PortionControls.js";
 import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
+import PlanProductPhoto from "../../components/mealPlan/PlanProductPhoto.js";
 import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
 import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
@@ -58,7 +59,9 @@ export default function PlanDishPage() {
                 const item = found?.match ? shoppingItems.get(found.match.providerProductId) ?? null : null;
                 return (
                   <li key={ingredient.ingredientId}>
-                    <ProductPhoto className="ingredient-photo" key={item?.imageUrl ?? "none"} src={item?.imageUrl} name={item?.name ?? ingredient.canonicalName} iconSize={20} />
+                    {item
+                      ? <PlanProductPhoto className="ingredient-photo" planId={planId} catalog={plan.catalog} item={item} iconSize={20} />
+                      : <ProductPhoto className="ingredient-photo" src={null} name={ingredient.canonicalName} iconSize={20} />}
                     <span className="ingredient-text">
                       {ingredient.canonicalName}{ingredient.optional ? " (за бажанням)" : ""}
                       <small>
