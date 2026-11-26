@@ -30,6 +30,17 @@ export interface CodexRecipeProvenance {
   promptVersion: string;
 }
 
+export type RecipeSource = "template" | "codex";
+export const GENERATION_FAILURES = ["cli_failed", "draft_rejected", "plan_ineligible", "duplicates"] as const;
+export type GenerationFailure = (typeof GENERATION_FAILURES)[number];
+
+export interface GenerationAttempt {
+  outcome: "accepted" | GenerationFailure;
+  modelId: string;
+  promptVersion: string;
+  latencyMs: number;
+}
+
 export interface PlannedIngredient {
   ingredientId: string;
   canonicalName: string;
@@ -42,6 +53,7 @@ export interface PlannedIngredient {
 
 export interface PlannedDish {
   dishId: string;
+  source?: RecipeSource;
   title: string;
   mealSlot: MealSlot;
   requiredAppliances: Appliance[];
@@ -103,4 +115,5 @@ export interface StoredMealPlan {
   updatedAt: Date;
   dishes: PlannedDish[];
   lines: MatchedLine[];
+  generationAttempts?: GenerationAttempt[];
 }

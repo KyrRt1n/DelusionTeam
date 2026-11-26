@@ -4,21 +4,25 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LlmClient, type CodexPilotInput } from "./LlmClient.js";
+import { LlmClient } from "./LlmClient.js";
+import type { RecipeGenerationInput } from "../../domain/planning/RecipeGenerator.js";
 
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
 const { spawn: realSpawn } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
 const spawnMock = vi.mocked(spawn);
 
-const input: CodexPilotInput = {
+const input: RecipeGenerationInput = {
+  count: 2,
   appliances: ["stove"],
   maxCookingMinutes: 30,
   servings: 2,
   budgetPerDay: 400,
   allergens: ["peanuts"],
   nutritionTargets: { kcal: 1800, proteinG: 90, fatG: 60, carbsG: 225 },
-  catalog: [{ canonicalName: "рис", unit: "g" }],
-  existingTitles: ["Каша"],
+  catalog: [{ canonicalName: "рис", unit: "g", packages: [] }],
+  exclusions: [],
+  avoid: [],
+  selected: [],
 };
 
 const rice = {
@@ -40,7 +44,7 @@ const assertRequest = `
   const schema = JSON.parse(fs.readFileSync(schemaFile, "utf8"));
   const prompt = fs.readFileSync(0, "utf8");
   const input = JSON.parse(prompt.slice(prompt.lastIndexOf("\\n") + 1));
-  if (!prompt.startsWith("cooksi-recipes-v1\\n") || input.servings !== 2 ||
+  if (!prompt.startsWith("cooksi-recipes-v2\\n") || input.servings !== 2 ||
       input.catalog[0].canonicalName !== "\u0440\u0438\u0441" ||
       input.nutritionTargets.kcal !== 1800 || schema.additionalProperties ||
       schema.properties.recipes.minItems !== 2 || fs.readdirSync(".").length !== 0) process.exit(12);
@@ -85,7 +89,7 @@ describe("LlmClient", () => {
 
     await expect(client({ reasoningEffort: "high" }).generate(input)).resolves.toEqual({
       recipes: reply.recipes,
-      provenance: { cliVersion: "0.172.0", modelId: "explicit-model", promptVersion: "cooksi-recipes-v1" },
+      provenance: { cliVersion: "0.172.0", modelId: "explicit-model", promptVersion: "cooksi-recipes-v2" },
     });
     expect(spawnMock).toHaveBeenCalledTimes(2);
     expect(spawnMock.mock.calls[0]?.slice(0, 2)).toEqual([binaryPath, ["--version"]]);
@@ -99,7 +103,7 @@ describe("LlmClient", () => {
     ]));
     expect(args?.slice(-7, -5)).toEqual(["-m", "explicit-model"]);
     expect(args?.at(-1)).toBe("-");
-    expect(args?.join(" ")).not.toContain("cooksi-recipes-v1");
+    expect(args?.join(" ")).not.toContain("cooksi-recipes-v2");
     expect(options?.shell).toBe(false);
     expect(options?.env?.CODEX_HOME).toBe(await realpath(codexHome));
     expect(options?.env).not.toHaveProperty("OPENAI_API_KEY");
@@ -112,6 +116,14 @@ describe("LlmClient", () => {
     await expect(client({ binaryPath: join(codexHome, "missing") }).generate(input))
       .rejects.toThrow("could not be started");
     expect(spawnMock).toHaveBeenCalledTimes(1);
+    await expectClean();
+  });
+
+  it("requests and accepts exactly one recipe for a missing slot", async () => {
+    cli(assertRequest.replace("minItems !== 2", "minItems !== 1") +
+      " if (input.count !== 1 || schema.properties.recipes.maxItems !== 1) process.exit(13);" +
+      " fs.writeFileSync(output, " + JSON.stringify(JSON.stringify({ recipes: [rice] })) + ");");
+    await expect(client().generate({ ...input, count: 1 })).resolves.toMatchObject({ recipes: [rice] });
     await expectClean();
   });
 

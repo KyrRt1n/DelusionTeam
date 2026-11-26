@@ -8,6 +8,12 @@ the current maintainer request. `BLOCKED` means that the repository does not con
 enough human-approved direction; it is not an invitation for an implementer to choose
 a policy. No conclusion below is taken from commit `edb1673`.
 
+The 2026-11-26 menu creation decision supersedes the repair and appliance-detector
+rules below for the local Codex flow. Cooksi checks explicitly named appliances
+using a deterministic Ukrainian and English term list. It retries only duplicate
+dishes. Other failures use the ready-dish fallback or `NO_MATCHING_DISHES`.
+See [Local menu generation](codex-menu-generation.md).
+
 ## Decision status
 
 ### 1. Canonical allergen taxonomy — DECIDED AND ALIGNED

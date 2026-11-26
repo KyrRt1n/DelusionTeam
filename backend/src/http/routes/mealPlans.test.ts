@@ -9,6 +9,7 @@ import { ProfileService, type ProfileRepository } from "../../domain/profile/Pro
 import type { UserProfile } from "../../domain/profile/types.js";
 import { createSession, readSession } from "../../infra/auth/session.js";
 import { MockCatalogAdapter } from "../../infra/catalog/MockCatalogAdapter.js";
+import { MOCK_PRODUCTS } from "../../infra/catalog/mockCatalogData.js";
 import { mealPlansRoutes } from "./mealPlans.js";
 
 const firstUser = "3f2a1b0c-9d8e-4a7b-8c6d-5e4f3a2b1c0d";
@@ -170,13 +171,12 @@ describe("POST /api/meal-plans", () => {
     expect(response.json().shoppingList.missingIngredientIds).toHaveLength(1);
   });
 
-  it("reports an explicit overrun for a tiny budget", async () => {
+  it("returns no matching dishes when no ready recipe fits the budget", async () => {
     profiles.set(firstUser, profile(firstUser, { budgetPerDay: 100 }));
-    const body = (await post(firstUser, { branchId: "vasylkivska" })).json();
+    const response = await post(firstUser, { branchId: "vasylkivska" });
     profiles.set(firstUser, profile(firstUser));
-    expect(body.status).toBe("over_budget");
-    expect(body.summary.isOverBudget).toBe(true);
-    expect(body.summary.overBudgetBy).toBeCloseTo(body.summary.totalPrice - 100, 2);
+    expect(response.statusCode).toBe(422);
+    expect(response.json().error.code).toBe("NO_MATCHING_DISHES");
   });
 });
 
@@ -249,9 +249,7 @@ describe("failure handling", () => {
 
   it("does not store a plan whose response cannot be built", async () => {
     const repository = new MemoryPlans();
-    const target = build(repository, [
-      { providerProductId: "x", name: "", category: "x", matches: ["куряче філе"], packageSize: 500, packageUnit: "g", price: 10, inStock: true, nutritionPer100g: null, composition: null },
-    ]);
+    const target = build(repository, MOCK_PRODUCTS.map((product) => ({ ...product, name: "" })));
     const response = await request(target, JSON.stringify({ branchId: "vasylkivska" }));
     expect(response.statusCode).toBe(500);
     expect(response.json().error.code).toBe("INTERNAL_ERROR");
@@ -332,7 +330,7 @@ describe("plan contents: nutrition, allergens, automatic replacement, demo marke
   });
 
   it("never offers a product that directly contains a selected allergen", async () => {
-    const body = await withProfile({ allergens: ["gluten"], budgetPerDay: 150 }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
+    const body = await withProfile({ allergens: ["gluten"], budgetPerDay: 500 }, async () => (await post(firstUser, { branchId: "vasylkivska" })).json() as Body);
     expect(body.matchedIngredients.map((line) => line.match?.providerProductId)).not.toContain("mock-chicken-breaded-400");
   });
 });

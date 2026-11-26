@@ -2,6 +2,7 @@ import { hasDirectConflict } from "../allergens/allergenCheck.js";
 import type { Allergen, Appliance } from "../profile/types.js";
 import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
 import type { RecipeTemplate } from "./types.js";
+import { mentionedAppliances } from "./recipeIdentity.js";
 
 export interface RecipeConstraints {
   appliances: readonly Appliance[];
@@ -15,7 +16,10 @@ export type ConstraintViolation = "appliance" | "time" | "allergen" | "exclusion
 export class ConstraintValidator {
   validate(recipe: RecipeTemplate, constraints: RecipeConstraints): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
-    if (!recipe.requiredAppliances.every((appliance) => constraints.appliances.includes(appliance))) {
+    if (
+      !recipe.requiredAppliances.every((appliance) => constraints.appliances.includes(appliance)) ||
+      !mentionedAppliances(recipe.steps).every((appliance) => recipe.requiredAppliances.includes(appliance))
+    ) {
       violations.push("appliance");
     }
     if (recipe.minutes > constraints.maxCookingMinutes) violations.push("time");

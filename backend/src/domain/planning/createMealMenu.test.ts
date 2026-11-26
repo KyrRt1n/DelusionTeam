@@ -1,0 +1,159 @@
+import { describe, expect, it, vi } from "vitest";
+import { MockCatalogAdapter } from "../../infra/catalog/MockCatalogAdapter.js";
+import type { UserProfile } from "../profile/types.js";
+import { createMealMenu } from "./createMealMenu.js";
+import { MealPlanner, NoMatchingDishesError } from "./MealPlanner.js";
+import { InvalidRecipeDraftError, type CodexGeneration, type RecipeGenerator } from "./RecipeGenerator.js";
+import { mentionedAppliances, recipeIdentity } from "./recipeIdentity.js";
+import type { RecipeTemplate } from "./types.js";
+
+const profile: UserProfile = {
+  userId: "owner", appliances: ["stove"], maxCookingMinutes: 20, budgetPerDay: 650, servings: 2,
+  allergens: [], exclusions: [], goal: "maintain", manualOverride: null, isDemoProfile: false,
+  activityLevel: "light", ageYears: 25, sex: "unspecified", heightCm: 170, weightKg: 65,
+  targetWeightKg: null, budgetLevel: null, goalFreeText: null, updatedAt: "2026-11-26T00:00:00Z",
+};
+const branch = "vasylkivska";
+const catalog = new MockCatalogAdapter();
+const mock = { catalog, provider: "mock", isDemoData: true } as const;
+const template = (id: string, canonicalName: string, extra: Partial<RecipeTemplate> = {}): RecipeTemplate => ({
+  id, title: `Страва — ${canonicalName}`, mealSlot: "dinner", requiredAppliances: ["stove"], minutes: 12,
+  ingredients: [{ canonicalName, amountPerServing: 80, unit: "g" }],
+  steps: ["Приготуйте на плиті до готовності."], containsAllergens: [], ...extra,
+});
+const rice = template("rice", "рис");
+const potato = template("potato", "картопля");
+const buckwheat = template("buckwheat", "гречана крупа");
+const provenance = { modelId: "test-model", promptVersion: "test-version", cliVersion: "1.2.3" };
+
+function setup(library: RecipeTemplate[] = []) {
+  const generate = vi.fn<RecipeGenerator["generate"]>();
+  const history = vi.fn().mockResolvedValue([]);
+  const options = {
+    loadRecipes: async () => library,
+    generator: { ...provenance, generate },
+    history,
+    vocabulary: (branchId: string) => catalog.recipeVocabulary(branchId),
+  };
+  return { generate, history, options };
+}
+
+function response(...recipes: RecipeTemplate[]): CodexGeneration {
+  return { recipes: recipes.map(({ id: _id, ...recipe }) => recipe), provenance };
+}
+
+describe("Cooksi menu creation", () => {
+  it("recognizes a microwave oven as a single appliance", () => {
+    expect(mentionedAppliances(["Розігрійте в мікрохвильовій печі.", "Скористайтеся microwave oven."])).toEqual(["microwave"]);
+    expect(mentionedAppliances(["Розігрійте в духовці."])).toEqual(["oven"]);
+  });
+
+  it("uses built-in and confirmed recipes with either catalog and never calls Codex for a ready pair", async () => {
+    const { options, generate, history } = setup([potato]);
+    for (const context of [mock, { ...mock, provider: "silpo" as const }]) {
+      const menu = await createMealMenu(profile, branch, context, new MealPlanner([rice]), options);
+      expect(menu.dishes.map(({ title, source }) => ({ title, source }))).toEqual(
+        [rice, potato].map(({ title }) => ({ title, source: "template" })),
+      );
+      expect(menu.generationAttempts).toBeUndefined();
+    }
+    expect(generate).not.toHaveBeenCalled();
+    expect(history).not.toHaveBeenCalled();
+  });
+
+  it("skips a pair that exceeds the whole-package budget and tries another ready pair", async () => {
+    const { options, generate } = setup();
+    const pricey = template("fillet", "куряче філе", { mealSlot: "lunch" });
+    const menu = await createMealMenu({ ...profile, budgetPerDay: 80 }, branch, mock, new MealPlanner([rice, pricey, potato]), options);
+    expect(menu.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
+    expect(menu.totalPrice).toBe(80);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("requests one dish when one is ready and two when none are ready", async () => {
+    const { options, generate } = setup();
+    generate.mockResolvedValueOnce(response(potato)).mockResolvedValueOnce(response(rice, potato));
+    const mixed = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
+    const generated = await createMealMenu(profile, branch, mock, new MealPlanner([]), options);
+    expect(generate.mock.calls.map(([input]) => input.count)).toEqual([1, 2]);
+    expect(mixed.dishes.map(({ source }) => source)).toEqual(["template", "codex"]);
+    expect(generated.dishes.map(({ source }) => source)).toEqual(["codex", "codex"]);
+  });
+
+  it("rejects a renamed, reordered duplicate, keeps the other draft and replaces only the duplicate", async () => {
+    const old = template("old", "рис", { minutes: 30, ingredients: [
+      ...rice.ingredients, { canonicalName: "зелень", amountPerServing: 10, unit: "g", optional: true },
+    ] });
+    const duplicate = { ...old, title: "Нова назва", minutes: 11,
+      ingredients: [...old.ingredients].reverse().map((ingredient) => ({
+        ...ingredient, canonicalName: ingredient.canonicalName.toUpperCase(), amountPerServing: 25,
+      })), steps: ["На плиті доведіть до готовності."] };
+    const { options, generate } = setup([old]);
+    generate.mockResolvedValueOnce(response(duplicate, potato)).mockResolvedValueOnce(response(buckwheat));
+    const menu = await createMealMenu(profile, branch, mock, new MealPlanner([]), options);
+    expect(menu.dishes.map(({ title }) => title)).toEqual([potato.title, buckwheat.title]);
+    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["duplicates", "accepted"]);
+    expect(generate.mock.calls.map(([input]) => input.count)).toEqual([2, 1]);
+    expect(generate.mock.calls[1]?.[0].selected.map(({ title }) => title)).toEqual([potato.title]);
+    expect(generate.mock.calls[1]?.[1]).toBe(generate.mock.calls[0]?.[1]);
+  });
+
+  it("compares against saved dishes and the other dishes from the same draft", async () => {
+    const { options, generate, history } = setup();
+    history.mockResolvedValue([recipeIdentity(rice, rice.steps)]);
+    generate.mockResolvedValueOnce(response(potato, { ...potato, title: "Картопля, інша назва" }))
+      .mockResolvedValueOnce(response(rice));
+    await expect(createMealMenu(profile, branch, mock, new MealPlanner([]), options)).rejects.toBeInstanceOf(NoMatchingDishesError);
+    expect(history).toHaveBeenCalledWith(profile.userId);
+    expect(generate.mock.calls.map(([input]) => input.count)).toEqual([2, 1]);
+  });
+
+  it("falls back to a ready dish after the duplicate retry or an unavailable CLI", async () => {
+    const { options, generate } = setup();
+    generate.mockResolvedValue(response({ ...rice, title: "Інша страва" }));
+    const exhausted = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
+    expect(exhausted.dishes.map(({ source }) => source)).toEqual(["template"]);
+    expect(exhausted.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["duplicates", "duplicates"]);
+    expect(generate).toHaveBeenCalledTimes(2);
+
+    generate.mockReset().mockRejectedValue(new Error("missing CLI"));
+    const failed = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
+    expect(failed.dishes.map(({ title }) => title)).toEqual([rice.title]);
+    expect(failed.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["cli_failed"]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    await expect(createMealMenu(profile, branch, mock, new MealPlanner([]), options)).rejects.toBeInstanceOf(NoMatchingDishesError);
+  });
+
+  it("uses a single ready dish on Silpo and never reads Codex history", async () => {
+    const { options, generate, history } = setup();
+    const menu = await createMealMenu(profile, branch, { ...mock, provider: "silpo" }, new MealPlanner([rice]), options);
+    expect(menu.dishes.map(({ source }) => source)).toEqual(["template"]);
+    expect(generate).not.toHaveBeenCalled();
+    expect(history).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...potato, steps: ["Запечіть у духовці."] },
+    { ...potato, minutes: 21 },
+    { ...potato, ingredients: [{ canonicalName: "картопля", amountPerServing: 0.00001, unit: "g" as const }] },
+    { ...potato, ingredients: [{ canonicalName: "картопля", amountPerServing: 20, unit: "pcs" as const }] },
+    { ...potato, steps: ["Додайте гриби."] },
+  ])("does not retry an invalid draft %#", async (invalid) => {
+    const { options, generate } = setup();
+    generate.mockResolvedValue(response(invalid));
+    const menu = await createMealMenu({ ...profile, exclusions: ["гриби"] }, branch, mock, new MealPlanner([rice]), options);
+    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected"]);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry schema errors or a combined basket that exceeds budget", async () => {
+    const { options, generate } = setup();
+    generate.mockRejectedValueOnce(new InvalidRecipeDraftError())
+      .mockResolvedValueOnce(response(template("fillet", "куряче філе")));
+    const invalid = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
+    const expensive = await createMealMenu({ ...profile, budgetPerDay: 70 }, branch, mock, new MealPlanner([rice]), options);
+    expect(invalid.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected"]);
+    expect(expensive.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible"]);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+});

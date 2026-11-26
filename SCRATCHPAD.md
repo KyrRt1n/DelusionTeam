@@ -8,7 +8,7 @@ file and must not be copied here.
 When a shared update is necessary, an agent must re-read this file immediately before
 saving and carefully merge the targeted change rather than overwrite unrelated context.
 
-Last updated: 2026-10-26.
+Last updated: 2026-11-26.
 
 ---
 
@@ -218,6 +218,12 @@ Blocker entry format:
 ---
 
 ## Recent Decisions
+
+### [DONE] codex-menu-creation — ready recipes and local completion
+- Date: 2026-11-26
+- What was done: The normal create-plan endpoint checks ready templates and confirmed recipes in the main database against the selected branch and package budget. The mock catalog can then fill missing slots through Codex CLI with one duplicate-only retry. Linked Silpo uses ready recipes and its live catalog. Saved menus retain dish sources and Codex attempt outcomes.
+- Verified by: `npm run verify` and all three menu compositions in Edge against local PostgreSQL, including opening each plan from history. The prior recipe database remains readable.
+- Files affected: meal-plan backend and UI, Codex configuration, and [local generation documentation](docs/codex-menu-generation.md).
 
 ### [DONE] risk-register-seed — living risk register
 - Date: 2026-11-21

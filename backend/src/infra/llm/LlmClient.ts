@@ -3,18 +3,9 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 
-import type { CodexRecipeProvenance, RecipeTemplate } from "../../domain/planning/types.js";
-import { RECIPE_PROMPT_VERSION, recipePrompt, type CodexPilotInput } from "./codexRecipePrompt.js";
+import { InvalidRecipeDraftError, type CodexGeneration, type RecipeGenerationInput, type RecipeGenerator } from "../../domain/planning/RecipeGenerator.js";
+import { RECIPE_PROMPT_VERSION, recipePrompt } from "./codexRecipePrompt.js";
 import { recipeDraftJsonSchema, recipeDraftSchema } from "./codexRecipeSchema.js";
-
-export type { CodexPilotInput } from "./codexRecipePrompt.js";
-
-type DraftRecipe = Omit<RecipeTemplate, "id">;
-
-export interface CodexGeneration {
-  recipes: [DraftRecipe, DraftRecipe];
-  provenance: CodexRecipeProvenance;
-}
 
 interface LlmClientOptions {
   binaryPath: string;
@@ -36,11 +27,15 @@ const DISABLED_FEATURES = [
   "skill_mcp_dependency_install",
 ];
 
-export class LlmClient {
+export class LlmClient implements RecipeGenerator {
   constructor(private readonly options: LlmClientOptions) {}
 
-  async generate(input: CodexPilotInput): Promise<CodexGeneration> {
+  get modelId(): string { return this.options.modelId; }
+  readonly promptVersion = RECIPE_PROMPT_VERSION;
+
+  async generate(input: RecipeGenerationInput, requestDeadline = Infinity): Promise<CodexGeneration> {
     const { binaryPath, modelId, codexHome, reasoningEffort = "low", timeoutMs = DEFAULT_TIMEOUT_MS } = this.options;
+    const deadline = Math.min(requestDeadline, performance.now() + Math.min(timeoutMs, DEFAULT_TIMEOUT_MS));
     if (!isAbsolute(binaryPath) || !isAbsolute(codexHome)) {
       throw new Error("Codex CLI and its dedicated home require absolute paths.");
     }
@@ -48,14 +43,14 @@ export class LlmClient {
       throw new Error("An explicit Codex model ID is required.");
     }
     if (!["low", "medium", "high"].includes(reasoningEffort)) {
-      throw new Error("The Codex pilot reasoning effort must be low, medium or high.");
+      throw new Error("Codex reasoning effort must be low, medium or high.");
     }
     const isolatedHome = await realpath(codexHome).catch(() => {
       throw new Error("The dedicated Codex home is unavailable.");
     });
     const defaultHome = join(homedir(), ".codex");
     if (relative(await realpath(defaultHome).catch(() => defaultHome), isolatedHome) === "") {
-      throw new Error("The Codex pilot requires a dedicated home separate from ~/.codex.");
+      throw new Error("Cooksi requires a dedicated Codex home separate from ~/.codex.");
     }
     const homeEntries = await readdir(isolatedHome).catch(() => {
       throw new Error("The dedicated Codex home is unavailable.");
@@ -76,8 +71,7 @@ export class LlmClient {
       const schemaPath = join(workspace, "schema.json");
       const replyPath = join(workspace, "reply.json");
       await mkdir(cwd);
-      await writeFile(schemaPath, JSON.stringify(recipeDraftJsonSchema), { mode: 0o600 });
-      const deadline = performance.now() + timeoutMs;
+      await writeFile(schemaPath, JSON.stringify(recipeDraftJsonSchema(input.count)), { mode: 0o600 });
       const versionOutput = await runCli(binaryPath, ["--version"], cwd, env, deadline);
       const cliVersion = /^codex-cli (\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)$/.exec(versionOutput.trim())?.[1];
       if (!cliVersion) throw new Error("The Codex CLI reported an unrecognized version.");
@@ -103,12 +97,14 @@ export class LlmClient {
       try {
         if ((await stat(replyPath)).size > MAX_RESPONSE_BYTES) throw new Error();
         const draft: unknown = JSON.parse(await readFile(replyPath, "utf8"));
+        const { recipes } = recipeDraftSchema.parse(draft);
+        if (recipes.length !== input.count) throw new InvalidRecipeDraftError();
         return {
-          recipes: recipeDraftSchema.parse(draft).recipes,
+          recipes,
           provenance: { cliVersion, modelId, promptVersion: RECIPE_PROMPT_VERSION },
         };
       } catch {
-        throw new Error("The Codex CLI returned an invalid recipe draft.");
+        throw new InvalidRecipeDraftError();
       }
     } finally {
       await rm(workspace, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
@@ -130,7 +126,7 @@ async function checkSystemConfig(): Promise<void> {
     const metadata = await lstat(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") throw new Error("The Codex CLI system configuration could not be checked.");
     });
-    if (metadata) throw new Error("The Codex pilot requires a host without system or managed Codex configuration.");
+    if (metadata) throw new Error("Cooksi requires a host without system or managed Codex configuration.");
   }
 }
 

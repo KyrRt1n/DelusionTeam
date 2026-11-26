@@ -12,6 +12,8 @@ import type {
   ProductMatch,
   StoreCatalogPort,
 } from "../../domain/ports/StoreCatalogPort.js";
+import { baseUnitOf, normalizeToBaseUnit } from "../../domain/catalog/packages.js";
+import type { CatalogIngredient } from "../../domain/planning/RecipeGenerator.js";
 import { ProductNotFoundError } from "./errors.js";
 import { MOCK_BRANCHES, MOCK_PRODUCTS, type MockProduct } from "./mockCatalogData.js";
 
@@ -45,6 +47,22 @@ export class MockCatalogAdapter implements StoreCatalogPort {
         .filter((product) => product.matches.includes(item.canonicalName) && this.isSold(product, branchId))
         .map((product) => this.toMatch(product, item.ingredientId)),
     );
+  }
+
+  recipeVocabulary(branchId: string): CatalogIngredient[] {
+    this.assertBranch(branchId);
+    const entries = new Map<string, CatalogIngredient>();
+    for (const product of this.products) {
+      if (!product.inStock || !this.isSold(product, branchId)) continue;
+      const unit = baseUnitOf(product.packageUnit);
+      for (const canonicalName of product.matches) {
+        const key = JSON.stringify([canonicalName, unit]);
+        const ingredient = entries.get(key) ?? { canonicalName, unit, packages: [] };
+        ingredient.packages.push({ size: normalizeToBaseUnit(product.packageSize, product.packageUnit), price: product.price });
+        entries.set(key, ingredient);
+      }
+    }
+    return [...entries.values()];
   }
 
   async getProductDetails(branchId: string, providerProductId: string): Promise<ProductDetails> {

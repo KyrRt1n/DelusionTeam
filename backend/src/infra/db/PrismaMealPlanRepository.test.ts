@@ -116,6 +116,7 @@ describe("PrismaMealPlanRepository", () => {
       exclusions: ["гриби"],
       createdAt: plan.createdAt,
       updatedAt: plan.updatedAt,
+      aiRuns: [],
       meals: [
         {
           id: ids.meal,

@@ -27,19 +27,19 @@ export interface PlannerInput {
 }
 
 /** Prefer distinct meal slots so the day is not two breakfasts; then fill by catalog order. */
-function pick(eligible: RecipeTemplate[]): RecipeTemplate[] {
+function prioritize(eligible: RecipeTemplate[]): RecipeTemplate[] {
   const chosen: RecipeTemplate[] = [];
+  const remaining: RecipeTemplate[] = [];
   const slots = new Set<MealSlot>();
   for (const recipe of eligible) {
-    if (chosen.length < MAX_DISHES && !slots.has(recipe.mealSlot)) {
+    if (!slots.has(recipe.mealSlot)) {
       chosen.push(recipe);
       slots.add(recipe.mealSlot);
+    } else {
+      remaining.push(recipe);
     }
   }
-  for (const recipe of eligible) {
-    if (chosen.length < MAX_DISHES && !chosen.includes(recipe)) chosen.push(recipe);
-  }
-  return chosen;
+  return [...chosen, ...remaining];
 }
 
 export class MealPlanner {
@@ -49,11 +49,24 @@ export class MealPlanner {
   ) {}
 
   plan(input: PlannerInput): PlannedDish[] {
-    const validator = new ConstraintValidator();
-    const eligible = this.recipes.filter((recipe) => validator.validate(recipe, input).length === 0);
+    const eligible = this.eligible(input);
     if (eligible.length === 0) throw new NoMatchingDishesError();
+    return eligible.slice(0, MAX_DISHES).map((recipe) => this.toDish(recipe, input.servings));
+  }
 
-    return pick(eligible).map((recipe) => ({
+  library(additional: readonly RecipeTemplate[]): RecipeTemplate[] {
+    const recipes = new Map(this.recipes.map((recipe) => [recipe.id, recipe]));
+    for (const recipe of additional) recipes.set(recipe.id, recipe);
+    return [...recipes.values()];
+  }
+
+  eligible(input: PlannerInput, recipes: readonly RecipeTemplate[] = this.recipes): RecipeTemplate[] {
+    const validator = new ConstraintValidator();
+    return prioritize(recipes.filter((recipe) => validator.validate(recipe, input).length === 0));
+  }
+
+  toDish(recipe: RecipeTemplate, servings: number): PlannedDish {
+    return {
       dishId: this.newId(),
       title: recipe.title,
       mealSlot: recipe.mealSlot,
@@ -62,12 +75,12 @@ export class MealPlanner {
       ingredients: recipe.ingredients.map((ingredient) => ({
         ingredientId: this.newId(),
         canonicalName: ingredient.canonicalName,
-        amount: round3(ingredient.amountPerServing * input.servings),
+        amount: round3(ingredient.amountPerServing * servings),
         unit: ingredient.unit,
         optional: ingredient.optional ?? false,
       })),
       steps: recipe.steps.map((instruction, index) => ({ order: index + 1, instruction })),
       containsAllergens: [...recipe.containsAllergens],
-    }));
+    };
   }
 }
