@@ -24,6 +24,12 @@ export interface RecipeTemplate {
   containsAllergens: Allergen[];
 }
 
+export interface CodexRecipeProvenance {
+  cliVersion: string;
+  modelId: string;
+  promptVersion: string;
+}
+
 export interface PlannedIngredient {
   ingredientId: string;
   canonicalName: string;
