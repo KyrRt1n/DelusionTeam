@@ -1,8 +1,32 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getCurrentUser, logout } from "./authClient.js";
+import { consumePlanningSignIn, getCurrentUser, logout, rememberPlanningSignIn } from "./authClient.js";
 
 describe("auth client", () => {
+  it("resumes planning once and expires abandoned sign-in attempts", () => {
+    const entries = new Map<string, string>();
+    vi.stubGlobal("window", { sessionStorage: {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => entries.set(key, value),
+      removeItem: (key: string) => entries.delete(key),
+    } });
+    vi.useFakeTimers();
+    try {
+      expect(consumePlanningSignIn()).toBe(false);
+      rememberPlanningSignIn();
+      expect(consumePlanningSignIn()).toBe(true);
+      expect(consumePlanningSignIn()).toBe(false);
+
+      rememberPlanningSignIn();
+      vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+      expect(consumePlanningSignIn()).toBe(false);
+      expect(entries.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("returns the authenticated user with cookie credentials", async () => {
     const request = vi.fn(async () => new Response(
       JSON.stringify({ id: "user-1", displayName: "Михайло" }),

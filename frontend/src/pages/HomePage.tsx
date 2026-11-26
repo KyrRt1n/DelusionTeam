@@ -18,7 +18,7 @@ export default function HomePage() {
           <p className="hero-lead">Складіть реалістичний план харчування з урахуванням бюджету, кухонної техніки та ваших уподобань.</p>
           <div className="hero-actions">
             <ButtonLink to={routes.store}>Підібрати страви <AppIcon name="arrow-right" /></ButtonLink>
-            <ButtonLink variant="secondary" to={routes.plans}><AppIcon name="plans" /> Мої плани</ButtonLink>
+            <ButtonLink variant="secondary" to={routes.results}>Переглянути приклад</ButtonLink>
           </div>
         </div>
 

@@ -12,21 +12,23 @@ export default function ResultsPage() {
     <main className="flow-page" id="top">
       <section className="flow-panel results-panel" aria-labelledby="results-title">
         <div className="flow-heading">
-          <p className="eyebrow">Demo-результат</p>
-          <h1 id="results-title">Ваші варіанти вечері</h1>
-          <p>Приклади для перевірки інтерфейсу. Ціни, наявність і поживність не перевірялися в реальному каталозі.</p>
+          <h1 id="results-title">Приклад вечері</h1>
+          <p>Дві страви на вибір із рецептами та списками покупок. Ціни й наявність умовні.</p>
         </div>
 
         <div className="summary-strip">
-          <span>{form.servings} порції</span><span>до {form.maxMinutes} хв</span><span>{form.budget.toFixed(0)} грн</span><span>{form.priority.toLowerCase()}</span><strong>Демо-дані</strong>
+          <strong>Демо-дані</strong><span>{demoServings} порції</span><span>Бюджет прикладу · {formatMoney(form.budget)}</span>
         </div>
 
         <div className="meal-grid">
           <DishCard dish="chicken" badge="Рекомендуємо" photoClassName="meal-photo-chicken" title="Куряче філе з гречкою та овочами" meta={`25 хв · Плита · ${demoServings} порції`} calories="≈ 620" protein="42 г" price={formatMoney(total)} remaining={formatDemoBudgetStatus(form.budget, total)} overBudget={form.budget < total} to={routes.dish} />
           <DishCard dish="omelette" badge="Економний варіант" badgeTone="neutral" photoClassName="meal-photo-omelette" title="Омлет з тунцем та зеленню" meta={`20 хв · Плита · ${demoServings} порції`} calories="≈ 510" protein="35 г" price={formatMoney(omeletteTotal)} remaining={formatDemoBudgetStatus(form.budget, omeletteTotal)} overBudget={form.budget < omeletteTotal} to={routes.secondDish} actionVariant="secondary" />
         </div>
-        <p className="result-note">* Орієнтовне значення для демонстрації на {demoServings} порції. Обрані {form.servings} порції backend перерахує після інтеграції. Не є медичною або дієтологічною рекомендацією.</p>
-        <ButtonLink variant="text" to={routes.home}><AppIcon name="arrow-left" /> Повернутися на головну</ButtonLink>
+        <p className="result-note">* Орієнтовна поживність на порцію.</p>
+        <div className="hero-actions">
+          <ButtonLink to={routes.store}>Створити свій план <AppIcon name="arrow-right" /></ButtonLink>
+          <ButtonLink variant="secondary" to={routes.home}>На головну</ButtonLink>
+        </div>
       </section>
     </main>
   );

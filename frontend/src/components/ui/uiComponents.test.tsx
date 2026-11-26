@@ -91,7 +91,7 @@ describe("shared UI components", () => {
     expect(html).toContain('aria-label="Дії зі стравою"');
     expect(html).toContain("198,70 грн");
     expect(html).toContain('href="/plan/cart?dish=omelette"');
-    expect(html).toContain("До кошика");
+    expect(html).toContain("До списку");
   });
 
   it("announces success politely and provides an accessible close action", () => {

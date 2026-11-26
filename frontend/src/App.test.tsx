@@ -40,7 +40,7 @@ describe("App routes", () => {
     const html = renderRoute(routes.home);
 
     expect(html).toContain("Що приготувати сьогодні?");
-    expect(html).toContain("Демо-каталог");
+    expect(html).toContain("Переглянути приклад без входу");
     expect(html).toContain("Підібрати страви");
     expect(html).toContain(`href="${routes.store}"`);
     expect(html).toContain(`href="${routes.plans}"`);
@@ -53,7 +53,7 @@ describe("App routes", () => {
     const html = renderRoute(routes.home).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "").replace(/>\s+/g, ">");
 
     expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.store}"[^>]*>Підібрати страви`));
-    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.plans}"[^>]*>Мої плани</a>`));
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.results}"[^>]*>Переглянути приклад</a>`));
   });
 
   it.each([
@@ -62,10 +62,10 @@ describe("App routes", () => {
     [routes.restrictions, "Ціль та харчові обмеження"],
     [routes.review, "Перевірте налаштування"],
     [routes.planning, "Готуємо ваш план"],
-    [routes.results, "Ваші варіанти вечері"],
+    [routes.results, "Приклад вечері"],
     [routes.dish, "Куряче філе з гречкою та овочами"],
     [routes.secondDish, "Омлет з тунцем та зеленню"],
-    [routes.cart, "Перевірте кошик"],
+    [routes.cart, "Приклад списку покупок"],
     [routes.success, "Спочатку підтвердіть demo-кошик"],
     [routes.plans, "Мої плани"],
     [routes.settings, "Налаштування"],
@@ -83,6 +83,8 @@ describe("App routes", () => {
   it("keeps demo result totals internally consistent", () => {
     const html = renderRoute(routes.results);
 
+    expect(html).toContain("Ціни й наявність умовні.");
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${routes.store}"[^>]*>Створити свій план`));
     expect(html).toContain("216,40 грн");
     expect(html).toContain("33,60 грн залишиться");
     expect(html).toContain("198,70 грн");
@@ -122,7 +124,7 @@ describe("App routes", () => {
     expect(dishHtml).toContain("2 порції");
     expect(cartHtml).toContain("Тунець у власному соку");
     expect(cartHtml).toContain("198,70 грн");
-    expect(cartHtml).toContain("Товари для demo-рецепта на 2 порції");
+    expect(cartHtml).toContain("Кількість упаковок і сума для страви на дві порції.");
   });
 
   it("guards a direct success route until the matching cart is confirmed", () => {

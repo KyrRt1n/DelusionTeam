@@ -1,5 +1,4 @@
 import { AppIcon } from "../../components/ui/AppIcon.js";
-import { useState } from "react";
 
 import heroImage from "../../assets/images/chicken-buckwheat.webp";
 import { routes } from "../../app/routes.js";
@@ -12,32 +11,25 @@ import { formatMoney, recipeSteps } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 
 export default function DishDetailsPage() {
-  const [portionNotice, setPortionNotice] = useState("");
   const { form, products, total } = useMealPlan();
   const proteinName = products[0]?.name ?? "Філе куряче охолоджене";
 
   return (
     <main className="completion-flow-root dish-with-mobile-actions" id="top">
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
-        <DishLink variant="text" className="completion-back" to={routes.results}><AppIcon name="arrow-left" /> До варіантів вечері</DishLink>
+        <DishLink variant="text" className="completion-back" to={routes.results}><AppIcon name="arrow-left" /> До прикладу вечері</DishLink>
 
         <div className="details-layout">
           <div className="details-main">
             <DishPhoto dish="chicken" className="dish-hero-image" src={heroImage} alt="Куряче філе з гречкою та овочами" badges={["25 хв", "Плита", "2 порції"]} />
-            <div className="detail-badges"><span>Рекомендований demo-варіант</span></div>
+            <div className="detail-badges"><span>Демо-рецепт</span></div>
             <h1 id="dish-title">Куряче філе з гречкою та овочами</h1>
-            <p className="completion-lead">Збалансований демонстраційний варіант на дві порції. Дані про товари та поживність ще має надати backend.</p>
+            <p className="completion-lead">Рецепт на дві порції з прикладом списку покупок.</p>
 
             <div className="constraint-reminder">
-              <strong>Обмеження враховано у макеті</strong>
-              <span>Без арахісу та грибів. Перед реальною покупкою склад кожного товару потрібно перевірити повторно.</span>
+              <strong>Перевірте етикетки перед покупкою</strong>
+              <span>Склад товарів залежить від виробника.</span>
             </div>
-
-            <div className="portion-row">
-              <span><small>Кількість</small><strong>2 порції</strong></span>
-              <div><button type="button" onClick={() => setPortionNotice("У робочій версії backend запропонує більшу порцію.")}>Порція замала</button><button type="button" onClick={() => setPortionNotice("У робочій версії backend запропонує меншу порцію.")}>Порція завелика</button></div>
-            </div>
-            <p className="action-notice" aria-live="polite">{portionNotice}</p>
 
             <div className="nutrition-grid" aria-label="Орієнтовна поживність">
               <span><small>Калорії*</small><strong>≈ 620 ккал</strong></span>
@@ -45,7 +37,7 @@ export default function DishDetailsPage() {
               <span><small>Жири*</small><strong>16 г</strong></span>
               <span><small>Вуглеводи*</small><strong>68 г</strong></span>
             </div>
-            <p className="source-note">* Орієнтовна demo-оцінка. Джерело буде показане після отримання перевірених даних.</p>
+            <p className="source-note">* Орієнтовна поживність на порцію.</p>
 
             <section className="content-card">
               <h2>Інгредієнти для страви</h2>
@@ -79,9 +71,9 @@ export default function DishDetailsPage() {
                 </article>
               ))}
             </div>
-            <div className="leftover-callout">Залишки упаковок показані окремо, щоб майбутній backend міг врахувати їх у наступних планах.</div>
+            <div className="leftover-callout">Залишок показує, скільки продукту буде в упаковці після приготування.</div>
             <BudgetSummary budget={form.budget} total={total} />
-            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}><AppIcon name="cart" /> Переглянути demo-кошик</ButtonLink>
+            <ButtonLink className="dish-desktop-cart-action" fullWidth to={routes.cart}><AppIcon name="cart" /> Список покупок</ButtonLink>
           </aside>
         </div>
       </section>

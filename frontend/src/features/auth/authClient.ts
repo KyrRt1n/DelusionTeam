@@ -1,6 +1,28 @@
 import { isAvatarId, type AvatarId } from "../avatar/avatars.js";
 
 export const currentUserKey = ["current-user"] as const;
+const planningSignInKey = "cooksi:planning-sign-in";
+const planningSignInLifetimeMs = 10 * 60 * 1000;
+
+export function rememberPlanningSignIn(): void {
+  try {
+    window.sessionStorage.setItem(planningSignInKey, String(Date.now()));
+  } catch {
+    // Sign-in still works if storage is unavailable.
+  }
+}
+
+export function consumePlanningSignIn(): boolean {
+  try {
+    const pending = window.sessionStorage.getItem(planningSignInKey);
+    if (pending === null) return false;
+    window.sessionStorage.removeItem(planningSignInKey);
+    const elapsed = Date.now() - Number(pending);
+    return elapsed >= 0 && elapsed <= planningSignInLifetimeMs;
+  } catch {
+    return false;
+  }
+}
 
 export interface AuthUser {
   id: string;

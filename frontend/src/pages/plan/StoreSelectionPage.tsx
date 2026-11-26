@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { Progress } from "../../components/flow/FlowNavigation.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
-import { Button } from "../../components/ui/Button.js";
+import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { InputField } from "../../components/ui/InputField.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
+import { currentUserKey, getCurrentUser, rememberPlanningSignIn } from "../../features/auth/authClient.js";
 import { BranchesHttpError, deliveryLabel, describeBranch, MAX_BRANCH_QUERY_LENGTH, type Branch, type DeliveryType } from "../../features/branches/branchesClient.js";
 import { useBranches } from "../../features/branches/useBranches.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
@@ -84,16 +86,35 @@ export default function StoreSelectionPage() {
   const { form, selectStore, syncCatalogProvider, storeClearedByCatalogChange } = useMealPlan();
   const [search, setSearch] = useState("");
   const [nextAttempted, setNextAttempted] = useState(false);
-  const branches = useBranches(search);
+  const currentUser = useQuery({ queryKey: currentUserKey, queryFn: () => getCurrentUser(), enabled: false });
+  const isGuest = currentUser.data === null;
+  const branches = useBranches(search, !isGuest);
   const isSearching = search.trim() !== "";
   const provider = branches.data?.provider ?? null;
   // The branch list is the freshest word on the catalog: a link the server dropped shows up here first.
   useEffect(() => {
-    if (provider) syncCatalogProvider(provider);
-  }, [provider, syncCatalogProvider]);
+    if (provider && !isGuest) syncCatalogProvider(provider);
+  }, [provider, isGuest, syncCatalogProvider]);
   const list = storeChoices(branches.data?.branches ?? [], form, search, provider);
   const failure = branches.isError ? describeBranchesError(branches.error) : null;
   const selected = hasSelectedStore(form);
+
+  if (isGuest || failure?.signIn) {
+    return (
+      <main className="flow-page" id="top">
+        <section className="flow-panel" aria-labelledby="planning-entry-title">
+          <div className="flow-heading">
+            <h1 id="planning-entry-title">Створіть свій план харчування</h1>
+            <p>Увійдіть через GitHub, щоб обрати магазин, підібрати страви й зберегти план.</p>
+          </div>
+          <div className="hero-actions">
+            <a className="primary-button" href="/api/auth/github" onClick={rememberPlanningSignIn}>Увійти й створити план</a>
+            <ButtonLink variant="secondary" to={routes.results}>Переглянути приклад</ButtonLink>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="flow-page" id="top">
@@ -110,7 +131,7 @@ export default function StoreSelectionPage() {
         {branches.data?.isDemoData && (
           <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність умовні.</span><Link className="demo-callout-link" to={`${routes.settings}#${SILPO_CARD_ID}`}><AppIcon name="catalog" size={16} /> Підключити Сільпо</Link></div>
         )}
-        <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />
+        {!branches.isPending && <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />}
 
         {branches.isPending && (
           <div className="store-list" aria-busy="true">
@@ -127,9 +148,7 @@ export default function StoreSelectionPage() {
         {failure && (
           <div className="field-error" role="alert">
             {failure.message}{" "}
-            {failure.signIn
-              ? <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
-              : <Button variant="text" onClick={() => void branches.refetch()}><AppIcon name="refresh" size={16} /> Спробувати ще раз</Button>}
+            <Button variant="text" onClick={() => void branches.refetch()}><AppIcon name="refresh" size={16} /> Спробувати ще раз</Button>
           </div>
         )}
 
@@ -171,7 +190,7 @@ export default function StoreSelectionPage() {
 
         <div className="flow-actions">
           <Button variant="secondary" onClick={() => navigate(routes.home)}><AppIcon name="arrow-left" /> Назад</Button>
-          <Button onClick={() => { if (selected) navigate(routes.conditions); else setNextAttempted(true); }}>Далі: умови <AppIcon name="arrow-right" /></Button>
+          {branches.data && <Button onClick={() => { if (selected) navigate(routes.conditions); else setNextAttempted(true); }}>Далі: умови <AppIcon name="arrow-right" /></Button>}
         </div>
       </section>
     </main>

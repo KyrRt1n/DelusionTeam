@@ -17,6 +17,7 @@ import { activePlanningStep, describePlanningFailure, PLANNING_STEPS } from "./P
 import { replacementContext } from "./PlanReplacementPage.js";
 import { describeBranchesError, splitByMatch, storeChoices } from "./StoreSelectionPage.js";
 import { BranchesHttpError } from "../../features/branches/branchesClient.js";
+import { currentUserKey } from "../../features/auth/authClient.js";
 
 const render = (path: string, plan: unknown = samplePlan, seed?: (client: QueryClient) => void) => {
   const client = new QueryClient();
@@ -301,6 +302,20 @@ describe("store selection (branches)", () => {
     { branchId: "vasylkivska", displayName: "Сільпо, вул. Велика Васильківська", cityOrDistrict: "Голосіївський район", deliveryTypes: ["pickup" as const] },
     { branchId: "antonovycha", displayName: "Сільпо, вул. Антоновича", cityOrDistrict: "Печерський район", deliveryTypes: ["pickup" as const, "courier" as const] },
   ];
+
+  it("offers sign-in and a public example to a guest, even with cached stores", () => {
+    const html = render(routes.store, samplePlan, (client) => {
+      client.setQueryData(currentUserKey, null);
+      client.setQueryData(branchesKey(""), { branches, provider: "mock", isDemoData: true });
+    });
+    const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? "";
+    expect(main).toContain('href="/api/auth/github"');
+    expect(main).toContain("Увійти й створити план");
+    expect(main).toMatch(new RegExp(`href="${routes.results}"[^>]*>Переглянути приклад`));
+    expect(main).not.toContain("store-search");
+    expect(main).not.toContain("Далі: умови");
+    expect(main).not.toContain("Сільпо, вул. Антоновича");
+  });
 
   it("lists branches from the backend with the demo-catalog note", () => {
     const plain = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches, provider: "mock", isDemoData: true })));
