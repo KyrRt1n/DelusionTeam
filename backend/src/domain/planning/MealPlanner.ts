@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { Allergen, Appliance } from "../profile/types.js";
 import { round3 } from "../catalog/packages.js";
-import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
+import { ConstraintValidator } from "./ConstraintValidator.js";
 import { RECIPES } from "./recipes.js";
 import type { MealSlot, PlannedDish, RecipeTemplate } from "./types.js";
 
@@ -24,16 +24,6 @@ export interface PlannerInput {
   allergens: readonly Allergen[];
   exclusions: readonly string[];
   servings: number;
-}
-
-
-function isEligible(recipe: RecipeTemplate, input: PlannerInput, exclusions: string[]): boolean {
-  if (!recipe.requiredAppliances.every((appliance) => input.appliances.includes(appliance))) return false;
-  if (recipe.minutes > input.maxCookingMinutes) return false;
-  if (recipe.containsAllergens.some((allergen) => input.allergens.includes(allergen))) return false;
-  return ![recipe.title, ...recipe.ingredients.map((ingredient) => ingredient.canonicalName)].some((name) =>
-    matchesExclusion(name, exclusions),
-  );
 }
 
 /** Prefer distinct meal slots so the day is not two breakfasts; then fill by catalog order. */
@@ -59,8 +49,8 @@ export class MealPlanner {
   ) {}
 
   plan(input: PlannerInput): PlannedDish[] {
-    const exclusions = normalizeExclusions(input.exclusions);
-    const eligible = this.recipes.filter((recipe) => isEligible(recipe, input, exclusions));
+    const validator = new ConstraintValidator();
+    const eligible = this.recipes.filter((recipe) => validator.validate(recipe, input).length === 0);
     if (eligible.length === 0) throw new NoMatchingDishesError();
 
     return pick(eligible).map((recipe) => ({

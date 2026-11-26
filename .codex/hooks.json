@@ -1,0 +1,28 @@
+{
+  "description": "Require Codex to commit its work on a feature branch before finishing a turn.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const cp=require('node:child_process'); const root=cp.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trimEnd(); process.exitCode=cp.spawnSync(process.execPath,[require('node:path').join(root,'scripts/codex-commit-hook.mjs')],{stdio:'inherit'}).status ?? 1\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const cp=require('node:child_process'); const root=cp.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trimEnd(); process.exitCode=cp.spawnSync(process.execPath,[require('node:path').join(root,'scripts/codex-commit-hook.mjs')],{stdio:'inherit'}).status ?? 1\"",
+            "timeout": 15,
+            "statusMessage": "Checking for uncommitted Codex changes"
+          }
+        ]
+      }
+    ]
+  }
+}

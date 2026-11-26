@@ -1,6 +1,38 @@
-// ConstraintValidator — deterministic draft plan checks (appliances, allergens, budget, time).
-// TODO [repo-init]: stub only. Business logic to be implemented in Week 2.
+import { hasDirectConflict } from "../allergens/allergenCheck.js";
+import type { Allergen, Appliance } from "../profile/types.js";
+import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
+import type { RecipeTemplate } from "./types.js";
+
+export interface RecipeConstraints {
+  appliances: readonly Appliance[];
+  maxCookingMinutes: number;
+  allergens: readonly Allergen[];
+  exclusions: readonly string[];
+}
+
+export type ConstraintViolation = "appliance" | "time" | "allergen" | "exclusion";
 
 export class ConstraintValidator {
-  // stub
+  validate(recipe: RecipeTemplate, constraints: RecipeConstraints): ConstraintViolation[] {
+    const violations: ConstraintViolation[] = [];
+    if (!recipe.requiredAppliances.every((appliance) => constraints.appliances.includes(appliance))) {
+      violations.push("appliance");
+    }
+    if (recipe.minutes > constraints.maxCookingMinutes) violations.push("time");
+    if (
+      recipe.containsAllergens.some((allergen) => constraints.allergens.includes(allergen)) ||
+      recipe.ingredients.some((ingredient) =>
+        hasDirectConflict(constraints.allergens, { name: ingredient.canonicalName }),
+      )
+    ) {
+      violations.push("allergen");
+    }
+    const exclusions = normalizeExclusions(constraints.exclusions);
+    if ([recipe.title, ...recipe.ingredients.map((ingredient) => ingredient.canonicalName)].some((name) =>
+      matchesExclusion(name, exclusions),
+    )) {
+      violations.push("exclusion");
+    }
+    return violations;
+  }
 }
