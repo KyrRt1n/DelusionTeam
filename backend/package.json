@@ -11,6 +11,8 @@
     "lint:fix": "eslint src --ext .ts --fix",
     "test": "vitest run",
     "test:contract": "vitest run src/infra/catalog/__contract__",
+    "llm:smoke": "tsx src/pilot/codexRecipeSmoke.ts",
+    "recipe:import": "tsx src/infra/db/importPilotRecipes.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:generate": "prisma generate",

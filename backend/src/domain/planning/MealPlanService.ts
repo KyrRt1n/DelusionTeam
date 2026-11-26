@@ -84,6 +84,49 @@ export interface CatalogContext {
 }
 export type CatalogResolver = (userId: string) => Promise<CatalogContext>;
 
+type DraftProfile = Pick<UserProfile, "userId" | "allergens" | "exclusions" | "budgetPerDay" | "servings" | "goal">;
+
+/** Applies the same catalog, basket and budget rules to a transient set of planned dishes. */
+export async function draftMealPlan(
+  profile: DraftProfile,
+  branchId: string,
+  { catalog, provider }: CatalogContext,
+  dishes: PlannedDish[],
+  newId: () => string = randomUUID,
+  now: () => Date = () => new Date(),
+): Promise<StoredMealPlan> {
+  const constraints = { allergens: profile.allergens, exclusions: normalizeExclusions(profile.exclusions) };
+  const matched = await new CatalogMatcher(catalog).match(branchId, dishes, constraints);
+  const lines = await new BasketService(catalog).cheapenOnce(
+    branchId,
+    dishes,
+    matched,
+    profile.budgetPerDay,
+    profile.exclusions,
+    profile.allergens,
+  );
+  const createdAt = now();
+  const { summary } = BasketService.buildShoppingList(dishes, lines, profile.budgetPerDay);
+  return {
+    id: newId(),
+    userId: profile.userId,
+    status: summary.isOverBudget ? "over_budget" : "ready",
+    branchId,
+    catalogProvider: provider,
+    portionScale: 1,
+    allergens: [...profile.allergens],
+    exclusions: [...profile.exclusions],
+    budget: profile.budgetPerDay,
+    servings: profile.servings,
+    goal: profile.goal,
+    totalPrice: summary.totalPrice,
+    createdAt,
+    updatedAt: createdAt,
+    dishes,
+    lines,
+  };
+}
+
 /** The plan was matched in a catalog that is not available to the user any more. */
 export class PlanCatalogUnavailableError extends Error {
   constructor(readonly planProvider: CatalogProvider) {
@@ -109,41 +152,9 @@ export class MealPlanService {
 
   /** Builds a plan without storing it, so the caller can validate its response before save(). */
   async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
-    const { catalog, provider } = context ?? (await this.resolveCatalog(profile.userId));
+    const resolved = context ?? (await this.resolveCatalog(profile.userId));
     const dishes = this.planner.plan(profile);
-    const constraints = { allergens: profile.allergens, exclusions: normalizeExclusions(profile.exclusions) };
-    const matched = await new CatalogMatcher(catalog).match(branchId, dishes, constraints);
-    const lines = await new BasketService(catalog).cheapenOnce(
-      branchId,
-      dishes,
-      matched,
-      profile.budgetPerDay,
-      profile.exclusions,
-      profile.allergens,
-    );
-    const createdAt = this.now();
-    return this.withTotals(
-      {
-        id: this.newId(),
-        userId: profile.userId,
-        status: "ready",
-        branchId,
-        catalogProvider: provider,
-        portionScale: 1,
-        allergens: [...profile.allergens],
-        exclusions: [...profile.exclusions],
-        budget: profile.budgetPerDay,
-        servings: profile.servings,
-        goal: profile.goal,
-        totalPrice: 0,
-        createdAt,
-        updatedAt: createdAt,
-        dishes,
-        lines,
-      },
-      dishes,
-      lines,
-    );
+    return draftMealPlan(profile, branchId, resolved, dishes, this.newId, this.now);
   }
 
   save(plan: StoredMealPlan): Promise<void> {

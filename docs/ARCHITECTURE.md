@@ -480,3 +480,7 @@ to the current task.
 - In `AuditService` logs, tokens and exact addresses are redacted before
   writing, not after — i.e., the logging subsystem physically never receives
   these values as input.
+- The local Codex pilot stores confirmed, per-serving `RecipeTemplate` records and
+  provenance in `Recipe`, independently of `MealPlan` snapshots. The HTTP planner
+  reads the in-code templates. [Pilot workflow](codex-llm-pilot.md) ·
+  [Planning validation decisions](planning-validation-decisions.md)
