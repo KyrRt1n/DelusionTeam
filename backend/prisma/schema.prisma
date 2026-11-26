@@ -38,6 +38,26 @@ enum Unit {
   PCS
 }
 
+enum RecipeSource {
+  manual
+  codex
+}
+
+/// A library template with ingredient amounts for one serving.
+model Recipe {
+  id            String       @id
+  template      Json
+  source        RecipeSource
+  addedBy       String?
+  sourceCommit  String?
+  author        String?
+  cliVersion    String?
+  modelId       String?
+  promptVersion String?
+  confirmedAt   DateTime?
+  fingerprint   String?      @unique
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   githubId        String?          @unique
