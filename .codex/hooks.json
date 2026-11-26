@@ -1,6 +1,17 @@
 {
-  "description": "Require Codex to commit its work on a feature branch before finishing a turn.",
+  "description": "Protect environment files and require Codex to commit its work on a feature branch.",
   "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const cp=require('node:child_process'); const root=cp.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trimEnd(); process.exitCode=cp.spawnSync(process.execPath,[require('node:path').join(root,'scripts/codex-env-hook.mjs')],{stdio:'inherit'}).status ?? 1\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
