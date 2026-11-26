@@ -2,49 +2,48 @@
 
 Пілот призначений для локального або закритого демо під керуванням оператора. У віддаленому застосунку, доступному іншим користувачам, використовуйте готові шаблони до підтвердження OpenAI щодо такого використання підписки. [Режим Codex exec](https://learn.chatgpt.com/docs/non-interactive-mode) · [Використання Codex із підпискою ChatGPT](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) · [Умови використання OpenAI](https://openai.com/policies/terms-of-use/)
 
-## Підготовка
+## Налаштування і перегляд бібліотеки
 
-1. Встановіть Codex CLI окремо від Cooksi. Вкажіть абсолютний шлях до нативного `codex.exe` або `codex`, виділіть окрему директорію для авторизації й виберіть доступну вашому акаунту модель. Прапорці пілота перевірено на Codex CLI `0.172.0`. [Моделі Codex](https://learn.chatgpt.com/docs/models)
+Перенесіть блок `COOKSI_PILOT_*` із [backend/.env.example](../backend/.env.example) у наявний `backend/.env`. Для `COOKSI_PILOT_DATABASE_URL` використайте облікові дані свого локального PostgreSQL і назву БД `cooksi_codex_pilot`. Звичайний застосунок використовує `DATABASE_URL`. Команди пілота автоматично читають `backend/.env` і перевіряють локальний хост, назву пілотної БД та схему `public`.
 
-   ```powershell
-   $env:COOKSI_PILOT_CODEX_BIN = 'C:/absolute/path/to/codex.exe'
-   $env:COOKSI_PILOT_CODEX_HOME = Join-Path $env:LOCALAPPDATA 'Cooksi/codex-pilot'
-   $env:COOKSI_PILOT_CODEX_MODEL = 'gpt-6.1-terra'
-   $env:COOKSI_PILOT_CODEX_EFFORT = 'high'
-   New-Item -ItemType Directory -Force $env:COOKSI_PILOT_CODEX_HOME | Out-Null
-   $env:CODEX_HOME = $env:COOKSI_PILOT_CODEX_HOME
-   & $env:COOKSI_PILOT_CODEX_BIN -c 'cli_auth_credentials_store="file"' -c 'forced_login_method="chatgpt"' login
-   ```
+На машині, де вже проходило демо, `cooksi_codex_pilot` створена й мігрована. Щоб відкрити збережений рецепт, достатньо задати адресу пілотної БД і виконати з кореня репозиторію команду нижче. Відкрийте `http://127.0.0.1:5555`, виберіть `Recipe` і знайдіть `source = codex`. Вміст рецепта лежить у полі `template`. Для цього перегляду авторизація Codex не потрібна.
 
-   Виконайте вхід у ChatGPT у браузері. Для цього пілота використовуйте локальну машину й акаунт без керованих налаштувань Codex. Політики адміністратора можуть мати пріоритет над прапорцями CLI. Зберігайте файли авторизації в окремій локальній директорії з обмеженим доступом. На macOS/Linux задайте ті самі змінні через `export` і викличте нативний бінарник за його абсолютним шляхом.
+```powershell
+npm run recipe:studio --workspace=backend
+```
 
-2. Створіть порожню локальну PostgreSQL БД `cooksi_codex_pilot` і встановіть `COOKSI_PILOT_DATABASE_URL` із локальними обліковими даними. Команди запису пілота перевіряють loopback-хост, назву БД і дозволяють лише схему `public`. Для міграції передайте перевірену пілотну адресу стандартному скрипту Prisma в окремій сесії PowerShell.
+На новій машині запустіть локальний PostgreSQL і виконайте підготовку один раз. Якщо роль PostgreSQL не має права створювати БД, попередньо створіть `cooksi_codex_pilot` під відповідною роллю.
 
-   ```powershell
-   $pilotDb = [uri]$env:COOKSI_PILOT_DATABASE_URL
-   if ($pilotDb.Scheme -notin @('postgresql', 'postgres') -or
-       $pilotDb.Host -notin @('localhost', '127.0.0.1', '[::1]') -or
-       $pilotDb.AbsolutePath -cne '/cooksi_codex_pilot' -or $pilotDb.Fragment -or
-       $pilotDb.Query -cnotin @('', '?schema=public')) { throw 'Очікується локальна cooksi_codex_pilot' }
-   $savedDatabaseUrl = $env:DATABASE_URL
-   try {
-       $env:DATABASE_URL = $env:COOKSI_PILOT_DATABASE_URL
-       npm run db:migrate --workspace=backend
-   } finally {
-       $env:DATABASE_URL = $savedDatabaseUrl
-   }
-   npm run db:generate --workspace=backend
-   npm run recipe:import --workspace=backend
-   npm run recipe:import --workspace=backend
-   ```
+```powershell
+npm run recipe:migrate --workspace=backend
+npm run db:generate --workspace=backend
+npm run recipe:import --workspace=backend
+```
 
-   На порожній `Recipe` імпорт додає сім шаблонів. Другий імпорт додає нуль. Запустіть `npm run verify` із пілотною адресою, щоб перевірити повний вміст ручних записів, дедуплікацію та відкат транзакції в PostgreSQL.
+На порожній `Recipe` імпорт додає сім шаблонів. Повторний імпорт додає нуль. Для запуску тестів реальної БД передайте `COOKSI_PILOT_DATABASE_URL` у середовище процесу `npm run verify`.
+
+## Авторизація Codex для генерації
+
+Задайте `COOKSI_PILOT_CODEX_BIN` як абсолютний шлях до нативного `codex.exe` або `codex`. Для npm-інсталяції на Windows його можна знайти командою `Get-ChildItem (Join-Path $env:APPDATA 'npm/node_modules/@openai/codex') -Filter codex.exe -Recurse | Select-Object -ExpandProperty FullName`. Вкажіть у `COOKSI_PILOT_CODEX_HOME` окрему директорію поза репозиторієм. У прикладі нижче вона відповідає `%LOCALAPPDATA%/Cooksi/codex-pilot`. У `.env` запишіть повний шлях до цієї папки.
+
+Якщо ви вже ввійшли в Codex через ChatGPT і CLI зберігає авторизацію в `~/.codex/auth.json`, можна використати її в окремій директорії пілота. У PowerShell скопіюйте тільки файл авторизації, якщо в директорії пілота ще немає власного. Тримайте цю директорію поза репозиторієм.
+
+```powershell
+$pilotHome = Join-Path $env:LOCALAPPDATA 'Cooksi/codex-pilot'
+New-Item -ItemType Directory -Force -Path $pilotHome | Out-Null
+$pilotAuth = Join-Path $pilotHome 'auth.json'
+if (!(Test-Path -LiteralPath $pilotAuth)) {
+    Copy-Item -LiteralPath (Join-Path $env:USERPROFILE '.codex/auth.json') -Destination $pilotAuth
+}
+```
+
+Якщо авторизація зберігається в системному сховищі, увійдіть у тому самому акаунті для окремого профілю. В окремому терміналі задайте `CODEX_HOME` рівним `COOKSI_PILOT_CODEX_HOME`, тоді виконайте `codex -c 'cli_auth_credentials_store="file"' -c 'forced_login_method="chatgpt"' login`. Пілот розрахований на машину й акаунт без керованих налаштувань Codex. Прапорці перевірено на версії `0.172.0` з `gpt-6.1-terra` на `high`. [Моделі Codex](https://learn.chatgpt.com/docs/models)
 
 ## Сценарій демо
 
 1. Запустіть `npm run llm:smoke --workspace=backend`. Пілот передає через stdin тільки синтетичний профіль, словник тестового каталогу й назви готових шаблонів. Дві страви в `source: "codex"` пройшли `ConstraintValidator`, підбір товарів і перевірку бюджету. Перегляньте `summary`, `nutrition`, `shoppingList` і `matchedIngredients[].allergenRisk`. Цілі калорій та БЖВ є орієнтирами промпта. Поживність обчислюється із доступних даних каталогу, а невідомі значення позначаються у плані. За алергій перевіряйте фактичний склад і етикетки.
 2. Запустіть `npm run llm:smoke --workspace=backend -- --save`. У цьому запуску перегляньте нову пару страв. Оберіть `1`, `2` або `1 2` за порядком у `plan.dishes`, потім введіть `ТАК`. Enter на виборі або відмова на підтвердженні скасовує запис.
-3. Після завершення процесу відкрийте PostgreSQL через Prisma Studio (`npm run db:studio --workspace=backend` з `DATABASE_URL` пілотної БД). У `Recipe` звірте назву, кроки й кількості на одну порцію, `source = codex`, `cliVersion`, `modelId`, `promptVersion` і `confirmedAt`. Після вибору однієї страви знайдіть тільки її серед записів цього запуску.
+3. Після завершення процесу відкрийте Prisma Studio через `npm run recipe:studio --workspace=backend`. У `Recipe` звірте назву, кроки й кількості на одну порцію, `source = codex`, `cliVersion`, `modelId`, `promptVersion` і `confirmedAt`. Після вибору однієї страви знайдіть тільки її серед записів цього запуску.
 4. Для перевірки резервного сценарію тимчасово задайте `COOKSI_PILOT_CODEX_BIN` абсолютним шляхом до відсутнього файлу. Повторіть smoke. `source: "template"` і `fallbackReason` ідентифікують план із готових шаблонів. Запис у цьому сценарії недоступний.
 
 ## Формат і межі зберігання

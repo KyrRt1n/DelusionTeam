@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RECIPES } from "../../domain/planning/recipes.js";
@@ -38,6 +40,20 @@ describe("pilot database URL", () => {
     "https://localhost/cooksi_codex_pilot",
   ])("rejects URLs outside the pilot database: %s", (url) => {
     expect(() => pilotDatabaseUrl(url)).toThrow("COOKSI_PILOT_DATABASE_URL");
+  });
+});
+
+describe("pilot Prisma commands", () => {
+  it.each(["migrate", "studio"])("rejects the application database before running %s", (command) => {
+    const script = fileURLToPath(new URL("./runPilotPrisma.ts", import.meta.url));
+    const result = spawnSync(process.execPath, ["--import", "tsx", script, command], {
+      encoding: "utf8",
+      env: { ...process.env, COOKSI_PILOT_DATABASE_URL: "postgresql://pilot@localhost/cooksi" },
+      timeout: 5_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Set COOKSI_PILOT_DATABASE_URL to the local PostgreSQL database cooksi_codex_pilot.");
   });
 });
 
