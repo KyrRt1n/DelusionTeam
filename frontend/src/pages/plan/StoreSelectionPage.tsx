@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -14,7 +14,8 @@ import { useBranches } from "../../features/branches/useBranches.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
-import { SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
+import { isSilpoLinkLost, silpoSettingsPath } from "../../features/silpo/catalogStatus.js";
+import { useSilpoConnection } from "../../features/silpo/useSilpoConnection.js";
 
 export function describeBranchesError(error: unknown): { message: string; signIn: boolean } {
   if (error instanceof BranchesHttpError) {
@@ -86,18 +87,29 @@ export default function StoreSelectionPage() {
   const { form, selectStore, syncCatalogProvider, storeClearedByCatalogChange } = useMealPlan();
   const [search, setSearch] = useState("");
   const [nextAttempted, setNextAttempted] = useState(false);
+  const choiceErrorRef = useRef<HTMLParagraphElement>(null);
   const currentUser = useQuery({ queryKey: currentUserKey, queryFn: () => getCurrentUser(), enabled: false });
   const isGuest = currentUser.data === null;
   const branches = useBranches(search, !isGuest);
+  const connection = useSilpoConnection(false);
+  const refreshConnection = connection.refetch;
+  const connected = connection.data?.connected;
+  const reconnect = isSilpoLinkLost(connection.data, connection.wasConnected);
   const isSearching = search.trim() !== "";
   const provider = branches.data?.provider ?? null;
   // The branch list is the freshest word on the catalog: a link the server dropped shows up here first.
   useEffect(() => {
     if (provider && !isGuest) syncCatalogProvider(provider);
   }, [provider, isGuest, syncCatalogProvider]);
+  useEffect(() => {
+    if (!isGuest && provider === "mock" && connected) void refreshConnection();
+  }, [provider, isGuest, connected, refreshConnection]);
   const list = storeChoices(branches.data?.branches ?? [], form, search, provider);
   const failure = branches.isError ? describeBranchesError(branches.error) : null;
   const selected = hasSelectedStore(form);
+  useEffect(() => {
+    if (nextAttempted && !selected) choiceErrorRef.current?.focus();
+  }, [nextAttempted, selected]);
 
   if (isGuest || failure?.signIn) {
     return (
@@ -121,17 +133,21 @@ export default function StoreSelectionPage() {
       <Progress step={1} />
       <section className="flow-panel" aria-labelledby="store-title">
         <div className="flow-heading">
-          <p className="eyebrow">Крок 1 із 4</p>
           <h1 id="store-title">Де будемо купувати продукти?</h1>
+          {provider === "silpo" && <p>Ціни й наявність «Сільпо» перевіряємо для самовивозу з обраного магазину.</p>}
         </div>
 
         {storeClearedByCatalogChange && (
           <div className="info-callout" role="status">Каталог змінився, тому вибір магазину скинуто. Оберіть магазин ще раз.</div>
         )}
         {branches.data?.isDemoData && (
-          <div className="demo-callout"><strong>Демо-каталог</strong><span>Ціни та наявність умовні.</span><Link className="demo-callout-link" to={`${routes.settings}#${SILPO_CARD_ID}`}><AppIcon name="catalog" size={16} /> Підключити Сільпо</Link></div>
+          <div className="demo-callout">
+            <strong>Демо-каталог</strong>
+            <span>{reconnect ? "Зв’язок із «Сільпо» втрачено. Зараз ціни й наявність умовні." : "Ціни та наявність умовні."}</span>
+            {connection.data?.configured && !connection.data.connected && <Link className="demo-callout-link" to={silpoSettingsPath}><AppIcon name="catalog" size={16} /> {reconnect ? "Перепідключити Сільпо" : "Підключити Сільпо"}</Link>}
+          </div>
         )}
-        {!branches.isPending && <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />}
+        {!branches.isPending && <InputField label="Місто або вулиця магазину" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Наприклад, Хрещатик" />}
 
         {branches.isPending && (
           <div className="store-list" aria-busy="true">
@@ -155,8 +171,9 @@ export default function StoreSelectionPage() {
         {list.length > 0 && (
           <p className="store-list-heading">{isSearching ? `Знайдено магазинів: ${branches.data?.branches.length ?? 0}` : "Магазини в центрі Києва"}</p>
         )}
+        {nextAttempted && !selected && <p className="field-error" id="store-choice-error" ref={choiceErrorRef} tabIndex={-1} role="alert">Оберіть магазин зі списку, щоб продовжити.</p>}
         {list.length > 0 && (
-          <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Магазини" aria-busy={branches.isFetching || undefined}>
+          <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Магазини" aria-busy={branches.isFetching || undefined} aria-describedby={nextAttempted && !selected ? "store-choice-error" : undefined}>
             {list.map((store) => {
               const isSelected = form.storeId === store.branchId;
               return (
@@ -185,8 +202,6 @@ export default function StoreSelectionPage() {
             Магазинів за цим запитом не знайдено. {isSearching && <Button variant="text" onClick={() => setSearch("")}>Очистити пошук</Button>}
           </div>
         )}
-
-        {nextAttempted && !selected && <p className="field-error" role="alert">Оберіть магазин зі списку, щоб продовжити.</p>}
 
         <div className="flow-actions">
           <Button variant="secondary" onClick={() => navigate(routes.home)}><AppIcon name="arrow-left" /> Назад</Button>

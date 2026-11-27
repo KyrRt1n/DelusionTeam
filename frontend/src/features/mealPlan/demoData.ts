@@ -6,7 +6,6 @@ export const demoStore = {
   meta: "Голосіївський район · Самовивіз",
 };
 
-export const applianceOptions = ["Плита", "Духовка", "Мікрохвильовка", "Блендер"] as const;
 export const timeOptions = [
   { value: 15, label: "15 хв" },
   { value: 30, label: "30 хв" },
@@ -34,11 +33,8 @@ export const initialMealPlanForm: MealPlanForm = {
   budget: 250,
   servings: 2,
   maxMinutes: 30,
-  goal: "Підтримання",
-  priority: "Більше білка",
-  peanutExcluded: true,
-  exclusions: "Гриби",
-  wish: "",
+  allergens: [],
+  exclusions: [],
 };
 
 export const recipeSteps = [

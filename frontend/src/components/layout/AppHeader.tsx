@@ -134,7 +134,7 @@ export default function AppHeader() {
 
         <Link className={`catalog-badge${badge.connected ? " is-connected" : ""}${badge.lost ? " is-lost" : ""}`} to={catalogTarget} title={catalogTitle}>
           <AppIcon name="catalog" size={16} />
-          {showCatalogStatus ? badge.label : "Демо"}
+          <span>{showCatalogStatus ? badge.label : "Демо"}</span>
         </Link>
         {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
         {authState.status === "anonymous" && (
@@ -167,7 +167,7 @@ export default function AppHeader() {
               {authState.status === "authenticated" ? <ProfileAvatar id={avatarId} /> : <span className="profile-button" aria-hidden="true"><AppIcon name="user" /></span>}
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
-                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
+                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід" : "Вхід не виконано"}</small>
               </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}><AppIcon name="close" /></button>
             </div>
@@ -189,7 +189,6 @@ export default function AppHeader() {
               <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><AppIcon name="settings" />Налаштування</Link>
               <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />Власні параметри</Link>
             </nav>
-            <Link className="drawer-states-link" to={routes.systemStates}><AppIcon name="info" size={16} /> Переглянути системні стани</Link>
           </aside>
         </div>
       )}

@@ -1,12 +1,23 @@
 import { initialMealPlanForm } from "./demoData.js";
+import { profileToPlanningConditions } from "./planRequest.js";
+import type { ProfileUpdate } from "../preferences/preferencesClient.js";
 import type { MealPlanForm } from "./types.js";
 import { validateMealPlanConditions } from "./validation.js";
 
 export type PlanningStep = 1 | 2 | 3 | 4;
-export type PlanningDraft = { form: MealPlanForm; reachedStep: PlanningStep };
+export type PlanningDraft = { form: MealPlanForm; reachedStep: PlanningStep; preferencesInitialized?: true };
 
 export function createPlanningDraft(): PlanningDraft {
-  return { form: { ...initialMealPlanForm, appliances: [...initialMealPlanForm.appliances] }, reachedStep: 1 };
+  return { form: { ...initialMealPlanForm, appliances: [...initialMealPlanForm.appliances], allergens: [], exclusions: [] }, reachedStep: 1 };
+}
+
+export function initializePlanningConditions(draft: PlanningDraft, profile: ProfileUpdate): PlanningDraft {
+  if (draft.preferencesInitialized) return draft;
+  return {
+    ...draft,
+    preferencesInitialized: true,
+    form: { ...draft.form, ...profileToPlanningConditions(profile) },
+  };
 }
 
 export function getAvailablePlanningStep(draft: PlanningDraft): PlanningStep {
@@ -28,7 +39,7 @@ export function hasSelectedStore(form: Pick<MealPlanForm, "storeId">): boolean {
 export function clearStoreOnCatalogChange(draft: PlanningDraft, provider: "mock" | "silpo"): PlanningDraft {
   const { storeProvider } = draft.form;
   if (!hasSelectedStore(draft.form) || storeProvider === null || storeProvider === provider) return draft;
-  return { reachedStep: 1, form: { ...draft.form, storeId: "", storeName: "", storeMeta: "", storeProvider: null } };
+  return { ...draft, reachedStep: 1, form: { ...draft.form, storeId: "", storeName: "", storeMeta: "", storeProvider: null } };
 }
 
 export function getNavigablePlanningStep(draft: PlanningDraft): PlanningStep {

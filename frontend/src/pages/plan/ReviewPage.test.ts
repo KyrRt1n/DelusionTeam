@@ -22,9 +22,9 @@ describe("review summaries", () => {
     expect(summary.errors).toEqual(["Оберіть хоча б один кухонний прилад", "Бюджет не може перевищувати 100 000 грн"]);
   });
 
-  it("preserves valid budget formatting and allows the existing flow", () => {
-    const summary = getReviewSummary({ appliances: ["Плита"], budget: 321, maxMinutes: 45 });
-    expect(summary.budgetLabel).toBe("321 грн");
+  it("preserves kopecks in the budget shown on review", () => {
+    const summary = getReviewSummary({ appliances: ["Плита"], budget: 321.75, maxMinutes: 45 });
+    expect(summary.budgetLabel).toBe("321,75 грн");
     expect(summary.errors).toEqual([]);
   });
 });

@@ -7,8 +7,8 @@ import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { formatMoney } from "../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type MealPlanListItem } from "../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
-import { formatDateTime, formatPortionScale, isPriceStale } from "../features/mealPlan/planFormat.js";
-import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
+import { formatDateTime, formatPortionScale, isPriceStale, pricesCheckedAt } from "../features/mealPlan/planFormat.js";
+import { useDeletePlan, useMealPlanList, useMealPlanResult } from "../features/mealPlan/useMealPlanApi.js";
 
 export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "list";
 
@@ -21,7 +21,30 @@ export function savedPlansView(query: { isPending: boolean; isError: boolean; er
 /** "Сніданок · Обід" for the confirmation text; a plan without dishes gets a neutral name. */
 export const planTitle = (plan: Pick<MealPlanListItem, "dishTitles">): string => plan.dishTitles.join(" · ") || "План без страв";
 
+export function SavedPlanListDetails({ planId }: { planId: string }) {
+  const query = useMealPlanResult(planId);
+  if (query.isPending) return <p role="status">Завантажуємо дані списку…</p>;
+  if (query.isError) {
+    return <p role="alert">Дані списку недоступні. <Button variant="text" onClick={() => void query.refetch()}>Спробувати ще раз</Button></p>;
+  }
+  const plan = query.data;
+  if (!plan) return <p>План недоступний.</p>;
+
+  const { isComplete, missingIngredientIds } = plan.shoppingList;
+  const missingCount = missingIngredientIds.length;
+  const checkedAt = plan.catalog.isDemoData ? null : pricesCheckedAt(plan);
+  const remaining = plan.summary.budget - plan.summary.totalPrice;
+  return (
+    <div className="saved-plan-details-body">
+      <p>{isComplete ? "Усі товари підібрано." : `Список неповний. Бракує позицій: ${missingCount}.`}</p>
+      {isComplete && remaining >= 0 && <p>Залишок бюджету {formatMoney(remaining)}.</p>}
+      {checkedAt && <p>Найдавніша перевірка цін · <time dateTime={checkedAt}>{formatDateTime(checkedAt)}</time>.{isPriceStale(checkedAt) && " Ціни могли змінитися."}</p>}
+    </div>
+  );
+}
+
 function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; deleting: boolean; onDelete: () => void }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const difference = plan.budget - plan.totalPrice;
   return (
     <article className="saved-plan-card saved-plan-card--real">
@@ -31,15 +54,14 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
         <div className="detail-badges">
           {plan.status === "over_budget" && <span className="badge-danger">Перевищує бюджет</span>}
           {plan.catalog.isDemoData && <span>демо-дані</span>}
-          {!plan.catalog.isDemoData && isPriceStale(plan.updatedAt) && <span title={`Ціни на ${formatDateTime(plan.updatedAt)}`}>ціни могли змінитися</span>}
           {Math.abs(plan.portionScale - 1) > 1e-9 && <span>порція {formatPortionScale(plan.portionScale)}</span>}
         </div>
         <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>
         <div className="saved-plan-footer">
           <span>
-            <small>Сума</small>
+            <small>Вартість підібраних товарів</small>
             <strong>{formatMoney(plan.totalPrice)}</strong>
-            <small>{difference >= 0 ? `у межах бюджету, залишок ${formatMoney(difference)}` : `більше за бюджет на ${formatMoney(-difference)}`}</small>
+            {difference < 0 && <small>більше за бюджет на {formatMoney(-difference)}</small>}
           </span>
           <span className="saved-plan-actions">
             <Button
@@ -55,6 +77,10 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
             <ButtonLink variant="secondary" to={planRoutes.result(plan.mealPlanId)}>Відкрити план <AppIcon name="arrow-right" size={17} /></ButtonLink>
           </span>
         </div>
+        <details className="saved-plan-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+          <summary>Стан списку й ціни</summary>
+          {detailsOpen && <SavedPlanListDetails planId={plan.mealPlanId} />}
+        </details>
       </div>
     </article>
   );

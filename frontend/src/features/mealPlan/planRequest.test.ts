@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { initialProfile, PreferencesHttpError, type UserProfile } from "../preferences/preferencesClient.js";
-import { createPlanFromForm, type CreatePlanDeps } from "./createPlan.js";
-import { formToProfileUpdate, parseExclusions } from "./planRequest.js";
+import { initialProfile, type UserProfile } from "../preferences/preferencesClient.js";
+import { createPlanFromForm, PlanConditionsChangedError, type CreatePlanDeps } from "./createPlan.js";
+import { formToProfileUpdate, hasSavedPlanningConditions, profileToPlanningConditions } from "./planRequest.js";
 import { samplePlan } from "./testPlan.js";
 import { initialMealPlanForm } from "./demoData.js";
 
-const form = { ...initialMealPlanForm, appliances: ["Плита", "Мікрохвильовка"], budget: 400, servings: 3, maxMinutes: 45, goal: "Набір маси" as const, peanutExcluded: true, exclusions: "Гриби, Рис;  " };
+const form = { ...initialMealPlanForm, appliances: ["Плита", "Мікрохвильовка"], budget: 400, servings: 3, maxMinutes: 45, allergens: ["gluten", "peanuts"] as const, exclusions: ["Гриби", "Рис"] };
+const editedForm = { ...form, allergens: [...form.allergens] };
 
 describe("formToProfileUpdate", () => {
   it("maps wizard labels onto API values and keeps the rest of the profile", () => {
-    const base = { ...initialProfile, ageYears: 31, allergens: ["gluten" as const] };
-    expect(formToProfileUpdate(form, base)).toEqual({
+    const base = { ...initialProfile, ageYears: 31, goal: "gain_muscle" as const, allergens: ["gluten" as const] };
+    expect(formToProfileUpdate(editedForm, base)).toEqual({
       ...base,
       appliances: ["stove", "microwave"],
       goal: "gain_muscle",
@@ -23,57 +24,50 @@ describe("formToProfileUpdate", () => {
     });
   });
 
-  it("removes the peanut allergen when it is no longer excluded and drops unknown appliances", () => {
-    const result = formToProfileUpdate({ ...form, peanutExcluded: false, appliances: ["Плита", "Невідомо"] }, { ...initialProfile, allergens: ["peanuts"] });
-    expect(result.allergens).toEqual([]);
+  it("writes the full allergen selection and drops unknown appliances", () => {
+    const result = formToProfileUpdate({ ...editedForm, allergens: ["soy"], appliances: ["Плита", "Невідомо"] }, { ...initialProfile, allergens: ["peanuts"] });
+    expect(result.allergens).toEqual(["soy"]);
     expect(result.appliances).toEqual(["stove"]);
   });
 
-  it("splits and trims exclusions", () => {
-    expect(parseExclusions(" a , b;\n c ,, ")).toEqual(["a", "b", "c"]);
-    expect(parseExclusions("")).toEqual([]);
+  it("round-trips saved conditions without changing non-preset limits or exclusion names", () => {
+    const saved = { ...initialProfile, maxCookingMinutes: 27, exclusions: ["Сир, тертий"], allergens: ["eggs" as const] };
+    const seeded = { ...initialMealPlanForm, ...profileToPlanningConditions(saved) };
+    expect(formToProfileUpdate(seeded, saved)).toEqual(saved);
+    expect(hasSavedPlanningConditions(seeded, saved)).toBe(true);
+    expect(hasSavedPlanningConditions(editedForm, saved)).toBe(false);
   });
 });
 
 describe("createPlanFromForm", () => {
-  const profile: UserProfile = { ...initialProfile, userId: "11111111-1111-4111-8111-111111111111", updatedAt: "2026-11-01T00:00:00.000Z" };
+  const profile: UserProfile = { ...formToProfileUpdate(editedForm, initialProfile), userId: "11111111-1111-4111-8111-111111111111", updatedAt: "2026-11-01T00:00:00.000Z" };
   const deps = (overrides: Partial<CreatePlanDeps> = {}): CreatePlanDeps => ({
     getPreferences: vi.fn().mockResolvedValue({ status: "ready", profile }),
-    savePreferences: vi.fn().mockResolvedValue(profile),
     createMealPlan: vi.fn().mockResolvedValue(samplePlan),
     ...overrides,
   });
 
-  it("saves the conditions first, then requests the plan for the chosen store", async () => {
-    const calls: string[] = [];
-    const d = deps({
-      savePreferences: vi.fn().mockImplementation(async () => { calls.push("save"); return profile; }),
-      createMealPlan: vi.fn().mockImplementation(async () => { calls.push("create"); return samplePlan; }),
-    });
-    expect(await createPlanFromForm({ ...form, storeId: "antonovycha" }, d)).toBe(samplePlan);
-    expect(calls).toEqual(["save", "create"]);
+  it("requests the chosen store's plan with the explicitly saved conditions", async () => {
+    const d = deps();
+    expect(await createPlanFromForm({ ...editedForm, storeId: "antonovycha" }, d)).toBe(samplePlan);
     expect(d.createMealPlan).toHaveBeenCalledWith("antonovycha");
-    const saved = vi.mocked(d.savePreferences).mock.calls[0]?.[0];
-    expect(saved).not.toHaveProperty("userId");
-    expect(saved?.budgetPerDay).toBe(400);
   });
 
-  it("starts from the demo profile when none is saved yet", async () => {
+  it("requires review rather than silently creating a profile", async () => {
     const d = deps({ getPreferences: vi.fn().mockResolvedValue({ status: "missing" }) });
-    await createPlanFromForm(form, d);
-    expect(vi.mocked(d.savePreferences).mock.calls[0]?.[0].ageYears).toBe(initialProfile.ageYears);
+    await expect(createPlanFromForm(editedForm, d)).rejects.toThrow(PlanConditionsChangedError);
+    expect(d.createMealPlan).not.toHaveBeenCalled();
   });
 
   it("reports 401 without sending anything when the user is signed out", async () => {
     const d = deps({ getPreferences: vi.fn().mockResolvedValue({ status: "unauthorized" }) });
-    await expect(createPlanFromForm(form, d)).rejects.toMatchObject({ status: 401 });
-    expect(d.savePreferences).not.toHaveBeenCalled();
+    await expect(createPlanFromForm(editedForm, d)).rejects.toMatchObject({ status: 401 });
     expect(d.createMealPlan).not.toHaveBeenCalled();
   });
 
-  it("maps a 401 on save to the same error and never requests a plan", async () => {
-    const d = deps({ savePreferences: vi.fn().mockRejectedValue(new PreferencesHttpError(401, "save")) });
-    await expect(createPlanFromForm(form, d)).rejects.toMatchObject({ status: 401, code: "AUTH_EXPIRED" });
+  it("requires a fresh confirmation when the server conditions differ", async () => {
+    const d = deps();
+    await expect(createPlanFromForm({ ...editedForm, budget: 200 }, d)).rejects.toThrow(PlanConditionsChangedError);
     expect(d.createMealPlan).not.toHaveBeenCalled();
   });
 });

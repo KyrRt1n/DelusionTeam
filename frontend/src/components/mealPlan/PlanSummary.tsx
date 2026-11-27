@@ -1,32 +1,32 @@
 import { formatMoney } from "../../features/mealPlan/demoData.js";
 import type { PlanSummaryData } from "../../features/mealPlan/mealPlanClient.js";
+import { AppIcon } from "../ui/AppIcon.js";
 import BudgetMeter from "./BudgetMeter.js";
 
 /** Totals computed by the backend (whole packages); the UI only displays them. */
-export default function PlanSummary({ summary, isComplete }: { summary: PlanSummaryData; isComplete: boolean }) {
-  // "Залишок" is only meaningful for a complete list; the overrun comes from the backend as-is.
-  const showRemaining = summary.isOverBudget || isComplete;
-  const difference = summary.isOverBudget ? summary.overBudgetBy : summary.budget - summary.totalPrice;
+export default function PlanSummary({ summary, isComplete, missingCount }: { summary: PlanSummaryData; isComplete: boolean; missingCount: number }) {
+  // Remaining budget is only meaningful for a complete list within budget.
+  const showRemaining = isComplete && !summary.isOverBudget;
   return (
     <>
-      <BudgetMeter budget={summary.budget} total={summary.totalPrice} />
+      {isComplete && <BudgetMeter budget={summary.budget} total={summary.totalPrice} />}
       <dl className="price-summary">
-        <div><dt>{isComplete ? "Товари" : "Знайдені товари"}</dt><dd>{formatMoney(summary.totalPrice)}</dd></div>
+        <div><dt>{isComplete ? "Вартість покупок" : "Знайдені товари"}</dt><dd>{formatMoney(summary.totalPrice)}</dd></div>
         <div><dt>Бюджет</dt><dd>{formatMoney(summary.budget)}</dd></div>
         {showRemaining && (
-          <div className="price-summary-total"><dt>{summary.isOverBudget ? "Перевищення" : "Залишок"}</dt><dd>{formatMoney(difference)}</dd></div>
+          <div className="price-summary-total"><dt>Залишок</dt><dd>{formatMoney(summary.budget - summary.totalPrice)}</dd></div>
         )}
       </dl>
       {summary.isOverBudget && (
-        <div className="allergen-warning" role="status">
-          <strong>Набір перевищує бюджет на {formatMoney(summary.overBudgetBy)}</strong>
-          <span>Збільште бюджет або змініть умови.</span>
+        <div className="plan-budget-warning" role="status">
+          <AppIcon name="warning" size={17} />
+          <span>{isComplete ? "Набір перевищує бюджет на" : "Знайдені товари вже перевищують бюджет на"} {formatMoney(summary.overBudgetBy)}</span>
         </div>
       )}
       {!isComplete && (
-        <div className="allergen-warning" role="status">
-          <strong>Список неповний</strong>
-          <span>Частини товарів немає в магазині.</span>
+        <div className="plan-budget-warning" role="status">
+          <AppIcon name="info" size={17} />
+          <span><strong>Список неповний.</strong> Не підібрано позицій: {missingCount}.</span>
         </div>
       )}
     </>

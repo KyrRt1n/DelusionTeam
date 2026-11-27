@@ -1,6 +1,4 @@
-export type Goal = "Підтримання" | "Схуднення" | "Набір маси";
-
-export type Priority = "Збалансовано" | "Більше білка" | "Економія";
+import type { ProfileUpdate } from "../preferences/preferencesClient.js";
 
 export type MealPlanForm = {
   /** branchId from GET /api/branches; empty until the user picks a store. */
@@ -14,11 +12,8 @@ export type MealPlanForm = {
   budget: number;
   servings: number;
   maxMinutes: number;
-  goal: Goal;
-  priority: Priority;
-  peanutExcluded: boolean;
-  exclusions: string;
-  wish: string;
+  allergens: ProfileUpdate["allergens"];
+  exclusions: string[];
 };
 
 export type DemoProductIcon = "poultry" | "grain" | "vegetables" | "oil" | "egg" | "fish" | "greens" | "tomato" | "spices";

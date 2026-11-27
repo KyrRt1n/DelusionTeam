@@ -5,15 +5,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import App from "../../App.js";
 import { planRoutes, routes } from "../../app/routes.js";
-import { MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
+import { MealPlanHttpError, type MealPlanResult, type ProductCard } from "../../features/mealPlan/mealPlanClient.js";
+import { PlanConditionsChangedError } from "../../features/mealPlan/createPlan.js";
 import { forgetCreatedPlans, rememberCreatedPlan } from "../../features/mealPlan/planSession.js";
 import { chickenIngredientId, dishId, herbsIngredientId, planId, sampleListItem, samplePlan } from "../../features/mealPlan/testPlan.js";
 import { mealPlanKey, mealPlanListKey, productCardKey } from "../../features/mealPlan/useMealPlanApi.js";
 import { needsPhotoLookup } from "../../components/mealPlan/PlanProductPhoto.js";
+import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
 import { branchesKey } from "../../features/branches/useBranches.js";
 import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
-import { activePlanningStep, describePlanningFailure, PLANNING_STEPS } from "./PlanningPage.js";
+import { SavedPlanListDetails } from "../SavedPlansPage.js";
+import { describePlanningFailure } from "./PlanningPage.js";
 import { replacementContext } from "./PlanReplacementPage.js";
 import { describeBranchesError, splitByMatch, storeChoices } from "./StoreSelectionPage.js";
 import { BranchesHttpError } from "../../features/branches/branchesClient.js";
@@ -37,20 +40,22 @@ describe("real plan pages", () => {
     expect(html).toContain("Куряче філе з гречкою та овочами");
     expect(html).toContain(planRoutes.dish(planId, dishId));
     expect(html).toContain(planRoutes.shoppingList(planId));
+    expect(html.indexOf(planRoutes.shoppingList(planId))).toBeLessThan(html.indexOf(planRoutes.dish(planId, dishId)));
+    expect(html).toContain('class="plan-meal-photo"');
     expect(text(html)).toContain("Вечеря");
   });
 
   it("shows whole packages, line total, leftover and the explicit overrun", () => {
     const plain = text(render(planRoutes.shoppingList(planId)));
-    expect(plain).toContain("2 × 450 г · потрібно 750 г · залишок 150 г");
+    expect(plain).toContain("Купити 2 × 450 г Для рецепта 750 г Залишиться 150 г");
     expect(plain).toContain("178,00 грн");
-    expect(plain).toContain("Перевищення");
-    expect(plain).toContain("Набір перевищує бюджет на 28,00 грн");
+    expect(plain).toContain("Знайдені товари вже перевищують бюджет на 28,00 грн");
   });
 
   it("flags a missing product and does not call the sum a full receipt", () => {
     const plain = text(render(planRoutes.shoppingList(planId)));
-    expect(plain).toContain("Немає в магазині зелень");
+    expect(plain).toContain("Не підібрано в цьому магазині");
+    expect(plain).toContain("Підібрати товар для «зелень");
     expect(plain).toContain("Список неповний");
     expect(plain).toContain("Знайдені товари");
   });
@@ -99,13 +104,13 @@ describe("saved plans (US-5.6, US-5.7)", () => {
     rememberCreatedPlan(planId);
     const plain = text(render(planRoutes.result(planId)));
     expect(plain).toContain("План збережено");
-    expect(plain).not.toContain("на момент збереження");
+    expect(plain).not.toContain("Збережені ціни плану");
   });
 
   it("AC-US-5.7-01 marks prices and availability of an opened saved plan as historical on all plan pages", () => {
     for (const path of [planRoutes.result(planId), planRoutes.dish(planId, dishId), planRoutes.shoppingList(planId)]) {
       const plain = text(render(path));
-      expect(plain).toContain("Ціни на момент збереження: 9 листопада 2026");
+      expect(plain).toContain("Збережені ціни плану");
       expect(plain).not.toContain("План збережено");
     }
   });
@@ -114,8 +119,33 @@ describe("saved plans (US-5.6, US-5.7)", () => {
     const real = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
     expect(text(render(planRoutes.shoppingList(planId), real))).toContain("Ціни могли змінитися");
     expect(text(render(planRoutes.shoppingList(planId)))).not.toContain("Ціни могли змінитися");
-    const listItem = { ...sampleListItem, catalog: { provider: "silpo" as const, isDemoData: false } };
-    expect(text(render(routes.plans, samplePlan, (client) => client.setQueryData(mealPlanListKey, [listItem])))).toContain("ціни могли змінитися");
+  });
+
+  it("uses product check dates and reports incomplete lists in the history details", () => {
+    const real = { ...samplePlan, updatedAt: new Date().toISOString(), catalog: { provider: "silpo" as const, isDemoData: false }, summary: { ...samplePlan.summary, budget: 300 } };
+    const client = new QueryClient();
+    client.setQueryData(mealPlanKey(planId), real);
+    const html = renderToStaticMarkup(<QueryClientProvider client={client}><SavedPlanListDetails planId={planId} /></QueryClientProvider>);
+    const plain = text(html);
+    expect(plain).toContain("Список неповний. Бракує позицій: 1.");
+    expect(plain).not.toContain("Залишок бюджету");
+    expect(plain).toContain("Ціни могли змінитися");
+    expect(html).toContain('dateTime="2026-11-09T10:00:00.000Z"');
+  });
+
+  it("recovers the Silpo branch name on a saved plan and its shopping list", () => {
+    const real = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
+    const item = samplePlan.shoppingList.items[0];
+    if (!item) throw new Error("sample plan has no shopping items");
+    for (const path of [planRoutes.result(planId), planRoutes.shoppingList(planId)]) {
+      const html = render(path, real, (client) => {
+        client.setQueryData(silpoConnectionKey, { configured: true, connected: true, expiresAt: null });
+        client.setQueryData(productCardKey(planId, item.providerProductId), { branch: { branchId: samplePlan.branchId, displayName: "Сільпо, вул. Велика Васильківська" } });
+      });
+      const plain = text(html);
+      expect(plain).toContain("Сільпо, вул. Велика Васильківська");
+      expect(plain).toContain("Самовивіз · каталог «Сільпо»");
+    }
   });
 
   it("AC-US-5.7-01 lists own saved plans with date, dishes, total vs budget, badges and a link to the plan", () => {
@@ -138,7 +168,9 @@ describe("saved plans (US-5.6, US-5.7)", () => {
     expect(plain).not.toContain("порція ×");
     expect(plain).not.toContain("демо-дані");
     expect(plain).not.toContain("Перевищує бюджет");
-    expect(plain).toContain("у межах бюджету, залишок 30,00 грн");
+    expect(plain).toContain("Вартість підібраних товарів");
+    expect(plain).toContain("Стан списку й ціни");
+    expect(plain).not.toContain("у межах бюджету");
   });
 
   it("AC-US-5.7-02 shows an honest empty state with a planning CTA and no invented entries", () => {
@@ -230,6 +262,8 @@ describe("product replacement (US-6.3)", () => {
     expect(plain).toContain("Стегно куряче без кістки, 450 г");
     expect(plain).toContain("2 × 450 г · потрібно 750 г · залишок 150 г · 178,00 грн");
     expect(plain).toContain("Заміна перевіряється на ваші алергени (яйця) і небажані продукти");
+    expect(plain).toContain("одразу оновимо збережений план");
+    expect(plain).toContain("Підібрати й замінити");
   });
 
   it("AC-US-6.3-03 shows an ingredient without a product honestly, without inventing one", () => {
@@ -278,11 +312,12 @@ describe("product replacement (US-6.3)", () => {
 });
 
 describe("portion resize controls (US-5.8)", () => {
-  it("AC-US-5.8-01 shows Менше/Більше with the current portion label on result and dish pages", () => {
+  it("AC-US-5.8-01 shows the portion step and scope on result and dish pages", () => {
     for (const path of [planRoutes.result(planId), planRoutes.dish(planId, dishId)]) {
       const plain = text(render(path));
-      expect(plain).toContain("Менше");
-      expect(plain).toContain("Більше");
+      expect(plain).toContain("Розмір порції для всього меню");
+      expect(plain).toContain("−10%");
+      expect(plain).toContain("+10%");
       expect(plain).toContain("стандартна порція");
     }
     expect(text(render(planRoutes.result(planId), { ...samplePlan, portion: { scale: 1.1, canMakeSmaller: true, canMakeLarger: true } }))).toContain("×1,1 (+10%)");
@@ -291,8 +326,8 @@ describe("portion resize controls (US-5.8)", () => {
   it("AC-US-5.8-02 disables a direction the backend reports as unavailable", () => {
     const html = render(planRoutes.result(planId), { ...samplePlan, portion: { scale: 0.5, canMakeSmaller: false, canMakeLarger: true } });
     const buttons = html.match(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/g) ?? [];
-    expect(buttons.find((button) => button.includes("Менше"))).toContain('disabled=""');
-    expect(buttons.find((button) => button.includes("Більше"))).not.toContain('disabled=""');
+    expect(buttons.find((button) => button.includes("−10%"))).toContain('disabled=""');
+    expect(buttons.find((button) => button.includes("+10%"))).not.toContain('disabled=""');
     expect(text(html)).toContain("Це найменша доступна порція");
   });
 });
@@ -328,6 +363,8 @@ describe("store selection (branches)", () => {
   it("hides the demo note for a real catalog and shows an empty state for no matches", () => {
     const real = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches, provider: "silpo", isDemoData: false })));
     expect(real).not.toContain("Демо-каталог Ціни");
+    expect(real).toContain("Місто або вулиця магазину");
+    expect(real).toContain("для самовивозу з обраного магазину");
     const empty = text(render(routes.store, samplePlan, (client) => client.setQueryData(branchesKey(""), { branches: [], provider: "mock", isDemoData: true })));
     expect(empty).toContain("Магазинів за цим запитом не знайдено");
   });
@@ -340,6 +377,44 @@ describe("store selection (branches)", () => {
     expect(describeBranchesError(new BranchesHttpError(424, "PROVIDER_UNAVAILABLE")).message).toContain("тимчасово недоступний");
     expect(describeBranchesError(new BranchesHttpError(429, "RATE_LIMITED")).message).toContain("Забагато запитів");
     expect(describeBranchesError(new Error("x")).signIn).toBe(false);
+  });
+});
+
+describe("product price display", () => {
+  function renderCard(inStock: boolean) {
+    const item = samplePlan.shoppingList.items[0];
+    if (!item) throw new Error("sample plan has no shopping items");
+    const catalog = { provider: "silpo", isDemoData: false } as const;
+    const card: ProductCard = {
+      providerProductId: item.providerProductId, name: item.name, imageUrl: null, productUrl: null,
+      packageSize: item.packageSize, packageUnit: item.packageUnit, price: 99, oldPrice: 105, inStock,
+      stock: null, nutritionPer100g: null, composition: null, branch: { branchId: "store-1", displayName: "Сільпо, Хрещатик" },
+      catalog, checkedAt: "2026-11-27T09:00:00.000Z",
+    };
+    const client = new QueryClient();
+    client.setQueryData(productCardKey(planId, item.providerProductId), card);
+    return text(renderToStaticMarkup(
+      <QueryClientProvider client={client}><StaticRouter location={routes.plans}>
+        <ProductCardModal open onClose={() => undefined} item={item} catalog={catalog} planId={planId} />
+      </StaticRouter></QueryClientProvider>,
+    ));
+  }
+
+  it("separates the live per-package price from the saved price and total", () => {
+    const plain = renderCard(true);
+    expect(plain).toContain("Поточна ціна 99,00 грн");
+    expect(plain).toContain("Ціна в плані 89,00 грн");
+    expect(plain).toContain("Сума в плані 178,00 грн");
+  });
+
+  it("shows the original plan price without implying an unavailable product has a live price", () => {
+    const plain = renderCard(false);
+    expect(plain).toContain("Немає в наявності");
+    expect(plain).toContain("Поточна ціна недоступна");
+    expect(plain).toContain("Наявність перевірено");
+    expect(plain).toContain("Ціна в плані 89,00 грн");
+    expect(plain).not.toContain("99,00 грн");
+    expect(plain).not.toContain("105,00 грн");
   });
 });
 
@@ -377,11 +452,11 @@ describe("settings: Silpo connection card", () => {
 });
 
 describe("planning progress", () => {
-  it("advances the steps with elapsed time and keeps the last one active until the plan arrives", () => {
-    expect(activePlanningStep(0)).toBe(0);
-    expect(activePlanningStep(1000)).toBe(1);
-    expect(activePlanningStep(2000)).toBe(2);
-    expect(activePlanningStep(60_000)).toBe(PLANNING_STEPS.length - 1);
+  it("reports that planning is underway without pretending to know the completed phases", () => {
+    const html = render(routes.planning);
+    expect(text(html)).toContain("Підбираємо страви й перевіряємо товари…");
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain('aria-current="step"');
   });
 });
 
@@ -390,6 +465,7 @@ describe("describePlanningFailure", () => {
     expect(describePlanningFailure(new MealPlanHttpError(401, "AUTH_EXPIRED", "create")).kind).toBe("auth");
     expect(describePlanningFailure(new MealPlanHttpError(422, "NO_MATCHING_DISHES", "create")).kind).toBe("conditions");
     expect(describePlanningFailure(new MealPlanHttpError(424, "PROVIDER_UNAVAILABLE", "create")).kind).toBe("retry");
+    expect(describePlanningFailure(new PlanConditionsChangedError()).kind).toBe("review");
     expect(describePlanningFailure(new Error("boom")).kind).toBe("retry");
   });
 });

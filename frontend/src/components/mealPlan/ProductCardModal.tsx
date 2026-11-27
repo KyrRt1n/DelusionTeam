@@ -1,16 +1,19 @@
 import { formatMoney } from "../../features/mealPlan/demoData.js";
-import { MealPlanHttpError, type ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
+import { MealPlanHttpError, type CatalogInfo, type ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
 import { describePurchase, describeStock, formatAmount, formatDateTime, formatNutrient } from "../../features/mealPlan/planFormat.js";
 import { useProductCard } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
+import { silpoSettingsPath } from "../../features/silpo/catalogStatus.js";
+import { useNeedsSilpoReconnect } from "../../features/silpo/useSilpoConnection.js";
 import { AppIcon } from "../ui/AppIcon.js";
 import ProductPhoto from "./ProductPhoto.js";
-import { Button } from "../ui/Button.js";
+import { Button, ButtonLink } from "../ui/Button.js";
 import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 
 type ProductCardModalProps = {
   planId: string;
+  catalog: CatalogInfo;
   /** the shopping-list line the card was opened from; kept while the closing animation runs */
   item: ShoppingItem | null;
   open: boolean;
@@ -28,13 +31,15 @@ function cardErrorMessage(error: unknown): string {
 }
 
 /** Product card: live photo, price and stock of a plan product in the plan's store. */
-export default function ProductCardModal({ planId, item, open, onClose }: ProductCardModalProps) {
+export default function ProductCardModal({ planId, catalog, item, open, onClose }: ProductCardModalProps) {
   const presence = useAnimatedPresence<HTMLDivElement>(open, "dialog");
   const dialogRef = useFocusTrap<HTMLDivElement>(onClose, presence.present, presence.panelRef);
   const query = useProductCard(planId, open && item ? item.providerProductId : null);
+  const reconnect = useNeedsSilpoReconnect(query.error, catalog);
   if (!presence.present || !item) return null;
 
-  const card = query.data?.providerProductId === item.providerProductId ? query.data : undefined;
+  const checking = query.isPending || query.isFetching;
+  const card = !checking && !query.isError && query.data?.providerProductId === item.providerProductId ? query.data : undefined;
   const titleId = "product-card-title";
 
   return (
@@ -55,15 +60,16 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
 
         <div className="product-card-body">
           <h2 id={titleId}>{card?.name ?? item.name}</h2>
-          <p className="product-card-package">Упаковка {formatAmount(card?.packageSize ?? item.packageSize, card?.packageUnit ?? item.packageUnit)}</p>
+          {card?.inStock && (
+            <div className="product-card-price">
+              <small>{catalog.isDemoData ? "Демо-ціна" : "Поточна ціна"}</small>
+              <strong>{formatMoney(card.price)}</strong>
+              {card.oldPrice !== null && <s aria-label={`Ціна без знижки ${formatMoney(card.oldPrice)}`}>{formatMoney(card.oldPrice)}</s>}
+              <small>за {formatAmount(card.packageSize, card.packageUnit)}</small>
+            </div>
+          )}
 
-          <div className="product-card-price">
-            <strong>{formatMoney(card?.price ?? item.price)}</strong>
-            {card?.oldPrice != null && <s aria-label={`Ціна без знижки ${formatMoney(card.oldPrice)}`}>{formatMoney(card.oldPrice)}</s>}
-            <small>за упаковку</small>
-          </div>
-
-          {query.isPending && (
+          {checking && (
             <div className="product-card-skeleton">
               <span className="skeleton-status" role="status">Перевіряємо ціну й наявність у магазині…</span>
               <span className="skeleton-block skeleton-line" aria-hidden="true" />
@@ -71,10 +77,12 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
             </div>
           )}
 
-          {query.isError && (
+          {query.isError && !checking && (
             <div className="product-card-status product-card-status--error" role="alert">
-              <span>{cardErrorMessage(query.error)}</span>
-              <Button variant="text" onClick={() => void query.refetch()}><AppIcon name="refresh" size={16} /> Ще раз</Button>
+              <span>{reconnect ? "Підключіть «Сільпо» знову, щоб перевірити ціну й наявність." : cardErrorMessage(query.error)}</span>
+              {reconnect
+                ? <ButtonLink variant="text" to={silpoSettingsPath} onClick={onClose}>Перепідключити Сільпо</ButtonLink>
+                : <Button variant="text" onClick={() => void query.refetch()}><AppIcon name="refresh" size={16} /> Ще раз</Button>}
             </div>
           )}
 
@@ -83,12 +91,14 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
               <p className={`product-card-stock${card.inStock ? "" : " product-card-stock--out"}`}>
                 <AppIcon name={card.inStock ? "check" : "blocked"} size={16} /> {describeStock(card)}
               </p>
+              {!card.inStock && !catalog.isDemoData && <p className="product-card-note">Поточна ціна недоступна.</p>}
               <p className="product-card-branch"><AppIcon name="pin" size={16} /> {card.branch.displayName ?? "Магазин плану"}</p>
             </>
           )}
 
           <dl className="product-card-facts">
             <div><dt>У плані</dt><dd>{describePurchase(item)}</dd></div>
+            <div><dt>Ціна в плані</dt><dd>{formatMoney(item.price)} за {formatAmount(item.packageSize, item.packageUnit)}</dd></div>
             <div><dt>Сума в плані</dt><dd>{formatMoney(item.lineTotal)}</dd></div>
             {card?.nutritionPer100g && (
               <div>
@@ -102,13 +112,9 @@ export default function ProductCardModal({ planId, item, open, onClose }: Produc
             {card?.composition && <div><dt>Склад</dt><dd>{card.composition}</dd></div>}
           </dl>
 
-          {card && (
-            <p className="product-card-note">
-              {card.catalog.isDemoData
-                ? "Демо-каталог: ціни умовні."
-                : `Дані магазину на ${formatDateTime(card.checkedAt)}.`}
-            </p>
-          )}
+          {catalog.isDemoData
+            ? <p className="product-card-note">Демо-каталог: ціни умовні.</p>
+            : card && <p className="product-card-note">{card.inStock ? "Ціну й наявність перевірено" : "Наявність перевірено"} <time dateTime={card.checkedAt}>{formatDateTime(card.checkedAt)}</time>.</p>}
 
           {card?.productUrl && (
             <a className="secondary-button product-card-link" href={card.productUrl} target="_blank" rel="noopener noreferrer">

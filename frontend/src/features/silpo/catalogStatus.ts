@@ -1,5 +1,6 @@
 // Header / drawer catalog status: tells the user which catalog plans use and leads to the Silpo connection.
 
+import { routes } from "../../app/routes.js";
 import type { SilpoConnection } from "./silpoClient.js";
 
 export type CatalogBadge = { label: string; title: string; connected: boolean; lost: boolean };
@@ -24,3 +25,4 @@ export function catalogBadge(status: SilpoConnection | undefined, wasConnected =
 
 /** Settings anchor of the "Підключення Сільпо" card. */
 export const SILPO_CARD_ID = "silpo";
+export const silpoSettingsPath = `${routes.settings}#${SILPO_CARD_ID}`;

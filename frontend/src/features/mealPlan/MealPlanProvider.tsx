@@ -1,13 +1,20 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { Button } from "../../components/ui/Button.js";
+import { rememberPlanningSignIn } from "../auth/authClient.js";
+import { initialProfile, type ProfileUpdate } from "../preferences/preferencesClient.js";
+import { usePreferences } from "../preferences/usePreferences.js";
 import type { DemoProduct, MealPlanForm } from "./types.js";
-import { clearStoreOnCatalogChange, createPlanningDraft, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
+import { profileToPlanningConditions } from "./planRequest.js";
+import { clearStoreOnCatalogChange, createPlanningDraft, initializePlanningConditions, reachPlanningStep, updatePlanningDraft, type PlanningStep } from "./planningDraft.js";
 
 export type SelectedStore = { branchId: string; name: string; meta: string; provider: "mock" | "silpo" | null };
 
 type MealPlanContextValue = {
   form: MealPlanForm;
   reachedStep: PlanningStep;
+  preferencesInitialized: boolean;
+  initializePreferences: (profile: ProfileUpdate) => void;
   markPlanningStepReached: (step: PlanningStep) => void;
   startNewPlan: () => void;
   updateForm: <Key extends keyof MealPlanForm>(key: Key, value: MealPlanForm[Key]) => void;
@@ -48,6 +55,10 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
   const [confirmedCartId, setConfirmedCartId] = useState<DemoCartId | null>(null);
   const [showPartial, setShowPartial] = useState(false);
   const [storeClearedByCatalogChange, setStoreCleared] = useState(false);
+
+  const initializePreferences = useCallback((profile: ProfileUpdate) => {
+    setDraft((current) => initializePlanningConditions(current, profile));
+  }, []);
 
   const markPlanningStepReached = useCallback((step: PlanningStep) => {
     setDraft((current) => reachPlanningStep(current, step));
@@ -93,6 +104,8 @@ export function MealPlanProvider({ children, initialForm }: { children: ReactNod
       value={{
         form,
         reachedStep,
+        preferencesInitialized: draft.preferencesInitialized === true,
+        initializePreferences,
         markPlanningStepReached,
         startNewPlan,
         updateForm,
@@ -118,4 +131,44 @@ export function useMealPlan() {
   const value = useContext(MealPlanContext);
   if (!value) throw new Error("useMealPlan must be used inside MealPlanProvider");
   return value;
+}
+
+export function usePlanningPreferences() {
+  const { form, preferencesInitialized, initializePreferences } = useMealPlan();
+  const preferences = usePreferences();
+  const data = preferences.data;
+  const savedProfile = data?.status === "ready" ? data.profile : null;
+  const profile = savedProfile ?? initialProfile;
+  const hasProfileDefaults = data?.status === "ready" || data?.status === "missing";
+
+  useEffect(() => {
+    if (hasProfileDefaults && !preferencesInitialized) initializePreferences(profile);
+  }, [hasProfileDefaults, preferencesInitialized, initializePreferences, profile]);
+
+  return {
+    preferences,
+    savedProfile,
+    form: hasProfileDefaults && !preferencesInitialized ? { ...form, ...profileToPlanningConditions(profile) } : form,
+  };
+}
+
+export function PlanningPreferenceFields({ preferences, children }: {
+  preferences: ReturnType<typeof usePreferences>;
+  children: ReactNode;
+}) {
+  if (preferences.isPending) return <p className="info-callout" role="status">Завантажуємо ваші умови…</p>;
+  if (preferences.isError && !preferences.data) {
+    return <div className="field-error" role="alert">Не вдалося завантажити умови. <Button variant="text" onClick={() => void preferences.refetch()}>Спробувати ще раз</Button></div>;
+  }
+  if (preferences.data?.status === "unauthorized") {
+    return (
+      <>
+        <p className="info-callout">Увійдіть, щоб налаштувати свій план.</p>
+        <div className="hero-actions">
+          <a className="primary-button" href="/api/auth/github" onClick={rememberPlanningSignIn}>Увійти через GitHub</a>
+        </div>
+      </>
+    );
+  }
+  return <>{children}</>;
 }

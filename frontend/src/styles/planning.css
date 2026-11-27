@@ -19,7 +19,7 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  color: #809086;
+  color: var(--color-muted);
 }
 
 .step-link {
@@ -605,49 +605,16 @@ fieldset.form-section {
   margin-inline: auto;
 }
 
-.planning-list {
-  max-width: 520px;
-  display: grid;
-  gap: 10px;
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-  text-align: left;
+.planning-progress {
+  width: min(100%, 240px);
+  height: 8px;
+  accent-color: var(--color-primary);
 }
 
-.planning-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 15px;
-  border-radius: 12px;
-  background: #f7f7f1;
-  color: var(--color-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.planning-list li span {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: white;
-  font-size: 11px;
-}
-
-.planning-list .is-complete {
-  color: var(--color-primary);
-}
-
-.planning-list .is-complete span {
-  background: var(--color-mint);
-}
-
-.planning-list .is-active {
-  background: var(--color-sand);
-  color: var(--color-ink);
+@media (prefers-reduced-motion: reduce) {
+  .planning-progress {
+    display: none;
+  }
 }
 
 .summary-strip {
@@ -832,8 +799,8 @@ fieldset.form-section {
     border-radius: 22px;
   }
 
-  .flow-progress small {
-    font-size: 10px;
+  .step-link {
+    padding-inline: 4px;
   }
 
   .flow-heading h1 {
@@ -849,6 +816,39 @@ fieldset.form-section {
   .form-grid,
   .review-grid {
     grid-template-columns: 1fr;
+  }
+
+  .review-grid {
+    gap: 10px;
+  }
+
+  .review-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    min-height: 0;
+    padding: 10px 14px 14px;
+  }
+
+  .review-card > span {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+
+  .review-card h2,
+  .review-card p {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .review-card button {
+    position: static;
+    grid-area: 1 / 2;
+    min-height: 44px;
+    margin-block: -6px;
+    padding-inline: 6px;
   }
 
   .segmented-options {

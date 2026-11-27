@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "./validation.js";
+import { addMealPlanExclusion, validateMealPlanConditions } from "./validation.js";
 
 describe("validateMealPlanConditions", () => {
   it("accepts a valid kitchen and budget", () => {
@@ -20,10 +20,13 @@ describe("validateMealPlanConditions", () => {
     });
   });
 
-  it("adds and removes explicit food exclusions without duplicates", () => {
-    expect(parseMealPlanExclusions("Гриби, оливки")).toEqual(["Гриби", "оливки"]);
-    expect(addMealPlanExclusion("Гриби", " Оливки ")).toEqual({ value: "Гриби, Оливки", error: "" });
-    expect(addMealPlanExclusion("Гриби", "гриби").error).toBe("Цей продукт уже додано");
-    expect(removeMealPlanExclusion("Гриби, Оливки", "Гриби")).toBe("Оливки");
+  it("accepts exact kopecks and rejects fractions that cannot be stored", () => {
+    expect(validateMealPlanConditions({ appliances: ["Плита"], budget: 321.23 })).toEqual({});
+    expect(validateMealPlanConditions({ appliances: ["Плита"], budget: 321.234 }).budget).toBe("Вкажіть бюджет з точністю до копійок");
+  });
+
+  it("adds one trimmed food exclusion without splitting or duplicating it", () => {
+    expect(addMealPlanExclusion(["Гриби"], " Оливки, фаршировані перцем ")).toEqual({ value: ["Гриби", "Оливки, фаршировані перцем"], error: "" });
+    expect(addMealPlanExclusion(["Гриби"], "гриби")).toEqual({ value: ["Гриби"], error: "Цей інгредієнт уже додано" });
   });
 });

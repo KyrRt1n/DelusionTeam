@@ -59,8 +59,8 @@ describe("App routes", () => {
   it.each([
     [routes.store, "Де будемо купувати продукти?"],
     [routes.conditions, "Ваші умови на сьогодні"],
-    [routes.restrictions, "Ціль та харчові обмеження"],
-    [routes.review, "Перевірте налаштування"],
+    [routes.restrictions, "Харчові обмеження"],
+    [routes.review, "Перевірте умови плану"],
     [routes.planning, "Готуємо ваш план"],
     [routes.results, "Приклад вечері"],
     [routes.dish, "Куряче філе з гречкою та овочами"],
@@ -165,16 +165,18 @@ describe("App routes", () => {
   });
 
   it("renders the food exclusion controls without helper copy", () => {
-    const html = renderRoute(routes.restrictions);
+    const html = renderRoute(routes.restrictions, { status: "ready", profile: { ...loadedProfile, exclusions: ["Гриби"], allergens: ["gluten"] } });
 
     expect(html).toContain("Додати");
     expect(html).not.toContain("Введіть продукт і натисніть");
     expect(html).toContain('aria-label="Прибрати Гриби"');
+    expect(html).toContain("Глютен");
+    expect(html).not.toContain("Додаткове побажання");
   });
 
   it("uses a dedicated add-button style for exclusion inputs", () => {
     const settings = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
-    const restrictions = renderRoute(routes.restrictions);
+    const restrictions = renderRoute(routes.restrictions, { status: "ready", profile: loadedProfile });
 
     expect(settings).toContain('class="exclusion-add-button"');
     expect(restrictions).toContain('class="exclusion-add-button"');
@@ -182,7 +184,7 @@ describe("App routes", () => {
 
   it("uses the same maximum cooking times in settings and meal-plan creation", () => {
     const settings = renderRoute(routes.settings, { status: "ready", profile: { ...loadedProfile, maxCookingMinutes: 25 } });
-    const conditions = renderRoute(routes.conditions);
+    const conditions = renderRoute(routes.conditions, { status: "ready", profile: loadedProfile });
 
     for (const label of ["15 хв", "30 хв", "45 хв", "До 1 години", "Без обмежень"]) {
       expect(settings).toContain(label);

@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { planRoutes, routes } from "../../app/routes.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
+import { rememberPlanningSignIn } from "../../features/auth/authClient.js";
+import { PlanConditionsChangedError } from "../../features/mealPlan/createPlan.js";
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 
-export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string };
+export type PlanningFailure = { kind: "auth" | "conditions" | "review" | "retry"; message: string };
 
 export function describePlanningFailure(error: unknown): PlanningFailure {
+  if (error instanceof PlanConditionsChangedError) return { kind: "review", message: "Збережені умови змінилися. Перевірте їх, перш ніж створити план." };
   if (error instanceof MealPlanHttpError) {
     if (error.status === 401) return { kind: "auth", message: "Щоб створити й зберегти план, увійдіть через GitHub. Після входу умови доведеться вказати ще раз." };
     if (error.code === "NO_MATCHING_DISHES") return { kind: "conditions", message: "Жодна страва не підходить під обрані техніку, час і обмеження. Змініть умови й спробуйте ще раз." };
@@ -22,44 +25,10 @@ export function describePlanningFailure(error: unknown): PlanningFailure {
   return { kind: "retry", message: "Не вдалося створити план. Перевірте з'єднання й спробуйте ще раз." };
 }
 
-export const PLANNING_STEPS = [
-  "Зберігаємо умови",
-  "Підбираємо страви під техніку й обмеження",
-  "Шукаємо товари в магазині",
-  "Рахуємо упаковки та бюджет",
-] as const;
-
-/**
- * The backend answers once, so the steps are paced by elapsed time: an approximation that keeps the screen
- * alive while the store catalog responds. The last step stays active until the plan arrives.
- */
-const STEP_STARTS_MS = [0, 700, 1800, 4000] as const;
-
-export function activePlanningStep(elapsedMs: number): number {
-  let active = 0;
-  STEP_STARTS_MS.forEach((start, index) => { if (elapsedMs >= start) active = index; });
-  return active;
-}
-
-function usePlanningStep(running: boolean): number {
-  const [elapsed, setElapsed] = useState(0);
-  const startedAt = useRef<number | null>(null);
-  useEffect(() => {
-    if (!running) return;
-    // A retry continues from the step already reached instead of starting the list over.
-    const base = startedAt.current ?? Date.now();
-    startedAt.current = base;
-    const timer = setInterval(() => setElapsed(Date.now() - base), 250);
-    return () => clearInterval(timer);
-  }, [running]);
-  return activePlanningStep(elapsed);
-}
-
 export default function PlanningPage() {
   const navigate = useNavigate();
   const { form } = useMealPlan();
-  const { mutate, isError, isPending, error } = useCreatePlan();
-  const step = usePlanningStep(isPending);
+  const { mutate, isError, error } = useCreatePlan();
   const startedRef = useRef(false);
 
   const start = useCallback(() => {
@@ -83,26 +52,18 @@ export default function PlanningPage() {
   return (
     <main className="flow-page" id="top">
       <section className="flow-panel planning-panel" aria-labelledby="planning-title">
-        <div className="planning-orbit" aria-hidden="true"><AppIcon name="cooking" /></div>
+        <div className="planning-orbit" aria-hidden="true"><AppIcon name={failure ? "warning" : "cooking"} /></div>
         <div className="flow-heading">
-          <h1 id="planning-title">Готуємо ваш план</h1>
+          <h1 id="planning-title">{failure ? "План не створено" : "Готуємо ваш план"}</h1>
+          {!failure && <p role="status">Підбираємо страви й перевіряємо товари…</p>}
         </div>
-        <ol className="planning-list">
-          {PLANNING_STEPS.map((label, index) => {
-            const state = index < step ? "is-complete" : index === step ? "is-active" : "";
-            return (
-              <li className={state} key={label} aria-current={index === step ? "step" : undefined}>
-                <span>{index < step ? <AppIcon name="check" size={16} /> : index + 1}</span>{label}
-              </li>
-            );
-          })}
-        </ol>
+        {!failure && <progress className="planning-progress" aria-hidden="true" />}
         {failure && (
           <>
             <div className="field-error" role="alert">{failure.message}</div>
             <div className="flow-actions">
-              <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
-              {failure.kind === "auth" && <a className="auth-login-button" href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>}
+              <Button variant={failure.kind === "review" ? "primary" : "secondary"} onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
+              {failure.kind === "auth" && <a className="primary-button" href="/api/auth/github" onClick={rememberPlanningSignIn}><AppIcon name="user" size={17} /> Увійти через GitHub</a>}
               {failure.kind === "conditions" && <Button onClick={() => navigate(routes.conditions)}>Змінити умови</Button>}
               {failure.kind === "retry" && <Button onClick={start}><AppIcon name="refresh" /> Спробувати ще раз</Button>}
             </div>
