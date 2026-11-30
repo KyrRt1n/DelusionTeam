@@ -82,7 +82,7 @@ describe("MealPlanner", () => {
       (recipe) => recipe.requiredAppliances.every((appliance) => input.appliances.includes(appliance)) && recipe.minutes <= 60,
     ).map((recipe) => recipe.title);
     expect(eligible.filter((title) => !seen.has(title))).toEqual([]);
-    expect(seen).toContain("Удон з куркою та овочами");
+    expect(seen).toContain("Курячі крильця в соєво-медовому соусі");
   });
 
   it("offers the recipe used longest ago before more recent ones", () => {
