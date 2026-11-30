@@ -93,8 +93,8 @@ export class PlanCatalogUnavailableError extends Error {
 }
 
 export const MAX_LISTED_PLANS = 50;
-/** dishes of this many latest plans go to the end of the queue, so new plans rotate dishes */
-export const RECENT_PLANS_TO_ROTATE = 3;
+/** history of this many latest plans orders recipes least recently used first, so new plans rotate dishes */
+export const RECENT_PLANS_TO_ROTATE = 20;
 
 export class MealPlanService {
   constructor(
@@ -113,7 +113,7 @@ export class MealPlanService {
   async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
     const { catalog, provider } = context ?? (await this.resolveCatalog(profile.userId));
     const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
-    const dishes = this.planner.plan(profile, new Set(recent.flatMap((plan) => plan.dishTitles)));
+    const dishes = this.planner.plan(profile, recent.map((plan) => plan.dishTitles));
     const constraints = { allergens: profile.allergens, exclusions: normalizeExclusions(profile.exclusions) };
     const matched = await new CatalogMatcher(catalog).match(branchId, dishes, constraints);
     const lines = await new BasketService(catalog).cheapenOnce(

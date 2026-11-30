@@ -52,6 +52,16 @@ function pick(eligible: RecipeTemplate[]): RecipeTemplate[] {
   return chosen;
 }
 
+/** Stable sort: never-used recipes keep catalog order in front, then older uses before newer ones. */
+function leastRecentlyUsedFirst(recipes: RecipeTemplate[], recentPlans: ReadonlyArray<readonly string[]>): RecipeTemplate[] {
+  const lastUsed = new Map<string, number>();
+  recentPlans.forEach((titles, age) => {
+    for (const title of titles) if (!lastUsed.has(title)) lastUsed.set(title, age);
+  });
+  const age = (recipe: RecipeTemplate) => lastUsed.get(recipe.title) ?? Number.POSITIVE_INFINITY;
+  return [...recipes].sort((left, right) => age(right) - age(left));
+}
+
 export class MealPlanner {
   constructor(
     private readonly recipes: readonly RecipeTemplate[] = RECIPES,
@@ -59,18 +69,17 @@ export class MealPlanner {
   ) {}
 
   /**
-   * `recentTitles` — dishes of the user's latest plans: eligible recipes not among them go first, so
-   * repeated runs with the same conditions rotate dishes. They are only deprioritised, never dropped,
-   * and the result stays deterministic for the same input and history.
+   * `recentPlans` — dish titles of the user's latest plans, newest first. Eligible recipes are
+   * ordered least recently used first: never offered, then the ones offered longest ago, ties in
+   * catalog order. So repeated runs with the same conditions cycle through every eligible recipe,
+   * not only the first few. Recipes are only deprioritised, never dropped, and the result stays
+   * deterministic for the same input and history.
    */
-  plan(input: PlannerInput, recentTitles: ReadonlySet<string> = new Set()): PlannedDish[] {
+  plan(input: PlannerInput, recentPlans: ReadonlyArray<readonly string[]> = []): PlannedDish[] {
     const exclusions = normalizeExclusions(input.exclusions);
     const eligible = this.recipes.filter((recipe) => isEligible(recipe, input, exclusions));
     if (eligible.length === 0) throw new NoMatchingDishesError();
-    const ordered = [
-      ...eligible.filter((recipe) => !recentTitles.has(recipe.title)),
-      ...eligible.filter((recipe) => recentTitles.has(recipe.title)),
-    ];
+    const ordered = leastRecentlyUsedFirst(eligible, recentPlans);
 
     return pick(ordered).map((recipe) => ({
       dishId: this.newId(),
