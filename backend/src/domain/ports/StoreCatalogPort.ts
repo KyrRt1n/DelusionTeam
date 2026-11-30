@@ -98,9 +98,14 @@ export interface StoreCatalogPort {
     providerProductId: string,
   ): Promise<ProductDetails>;
 
+  /**
+   * forIngredient — canonical name of the ingredient the replacement is for; a provider with fuzzy
+   * "similar products" (Silpo) uses it to drop unrelated items. Optional: callers that know it pass it.
+   */
   findReplacements(
     branchId: string,
     providerProductId: string,
+    forIngredient?: string,
   ): Promise<ProductMatch[]>;
 
   /**

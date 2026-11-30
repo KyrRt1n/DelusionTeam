@@ -34,7 +34,7 @@ export class ReplacementService {
     let candidates: ProductMatch[] | null = null;
     if (current) {
       try {
-        candidates = await this.catalog.findReplacements(branchId, current);
+        candidates = await this.catalog.findReplacements(branchId, current, ingredient.canonicalName);
       } catch (error) {
         // The current product is no longer sold: that is exactly when a replacement is needed.
         if (!isProductNotFound(error)) throw error;
@@ -48,7 +48,7 @@ export class ReplacementService {
       const related: ProductMatch[] = [];
       for (const match of found) {
         try {
-          related.push(...(await this.catalog.findReplacements(branchId, match.providerProductId)));
+          related.push(...(await this.catalog.findReplacements(branchId, match.providerProductId, ingredient.canonicalName)));
         } catch (error) {
           if (!isProductNotFound(error)) throw error;
         }

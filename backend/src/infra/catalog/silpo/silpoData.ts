@@ -203,15 +203,3 @@ export function toBranch(branch: z.infer<typeof SilpoBranchSchema>): Branch {
   };
 }
 
-/**
- * Silpo search relevance is weak (spike §3.5): "філе куряче" returns smoked and dried fillet first,
- * "помідори" returns salted ones. A processed variant is dropped unless the query itself asks for it.
- */
-const PROCESSED_MARKERS = ["копчен", "в'ялен", "вʼялен", "вялен", "сушен", "солон", "маринован", "квашен", "jerky", "чипс", "снек"];
-
-export function isRelevant(query: string, productName: string): boolean {
-  const normalize = (value: string) => value.toLocaleLowerCase("uk").replace(/[’ʼ`]/g, "'");
-  const q = normalize(query);
-  const name = normalize(productName);
-  return !PROCESSED_MARKERS.some((marker) => name.includes(marker) && !q.includes(marker));
-}
