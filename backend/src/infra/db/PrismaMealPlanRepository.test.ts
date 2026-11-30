@@ -180,6 +180,12 @@ describe("PrismaMealPlanRepository", () => {
     const legacy = { ...row, meals: [{ ...meal, instructions: { ...meal.instructions, attribution: undefined } }] };
     const restoredLegacy = await new PrismaMealPlanRepository(client({ findFirst: vi.fn().mockResolvedValue(legacy) })).findById(ids.user, ids.plan);
     expect(restoredLegacy?.dishes[0]?.attribution).toBeNull();
+
+    // plans saved by the first version of ADR-0010 kept the link as `source: { name, url }`
+    const renamed = { ...row, meals: [{ ...meal, instructions: { ...meal.instructions, attribution: undefined, source: attribution } }] };
+    const restoredRenamed = await new PrismaMealPlanRepository(client({ findFirst: vi.fn().mockResolvedValue(renamed) })).findById(ids.user, ids.plan);
+    expect(restoredRenamed?.dishes[0]?.attribution).toEqual(attribution);
+    expect(restoredRenamed?.dishes[0]?.source).toBeUndefined();
   });
 
   it("returns null when the plan is missing or owned by someone else", async () => {

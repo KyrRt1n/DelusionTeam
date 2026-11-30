@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MockCatalogAdapter } from "../../infra/catalog/MockCatalogAdapter.js";
 import type { UserProfile } from "../profile/types.js";
-import { createMealMenu } from "./createMealMenu.js";
+import { createMealMenu, MAX_READY_CANDIDATES } from "./createMealMenu.js";
 import { MealPlanner, NoMatchingDishesError } from "./MealPlanner.js";
 import { InvalidRecipeDraftError, type CodexGeneration, type RecipeGenerator } from "./RecipeGenerator.js";
 import { mentionedAppliances, recipeIdentity } from "./recipeIdentity.js";
@@ -303,5 +303,38 @@ describe("Cooksi menu creation", () => {
     await expect(
       createMealMenu({ ...profile, appliances: ["kettle"] }, branch, mock, new MealPlanner([rice, potato]), options),
     ).rejects.toBeInstanceOf(NoMatchingDishesError);
+  });
+});
+
+describe("ready recipe window", () => {
+  // Same food, different titles: every candidate is matchable, so only the window decides what is tried.
+  const many = Array.from({ length: MAX_READY_CANDIDATES + 4 }, (_, index) => template(`r${index}`, "рис", { title: `Рис ${index}` }));
+
+  function counting() {
+    const searched: string[][] = [];
+    const counted = new Proxy(catalog, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        if (prop !== "searchProducts" || typeof value !== "function") return value;
+        return (branchId: string, items: { canonicalName: string; ingredientId: string }[]) => {
+          searched.push(items.map((item) => item.ingredientId));
+          return (value as (...args: unknown[]) => unknown).call(target, branchId, items);
+        };
+      },
+    });
+    return { context: { ...mock, catalog: counted }, searched };
+  }
+
+  it("tries at most MAX_READY_CANDIDATES ready recipes, so catalog calls do not grow with the library", async () => {
+    const { context, searched } = counting();
+    const poor = { ...profile, budgetPerDay: 1 };
+    await createMealMenu(poor, branch, context, new MealPlanner(many)).catch(() => undefined);
+    expect(searched.length).toBeLessThanOrEqual(MAX_READY_CANDIDATES);
+  });
+
+  it("moves the window with the history, so recipes past it are offered in later plans", async () => {
+    const recent = many.slice(0, MAX_READY_CANDIDATES).map((recipe) => [recipe.title]);
+    const menu = await createMealMenu(profile, branch, mock, new MealPlanner(many), undefined, recent);
+    expect(menu.dishes.every((dish) => !recent.flat().includes(dish.title))).toBe(true);
   });
 });

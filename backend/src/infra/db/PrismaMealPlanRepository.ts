@@ -22,7 +22,7 @@ import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/p
 
 const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
-const InstructionsSchema = z.object({
+const InstructionsObjectSchema = z.object({
   position: z.number().int().nonnegative(),
   source: z.enum(["template", "codex"]).optional(),
   mealSlot: z.enum(["breakfast", "lunch", "dinner", "snack"]),
@@ -41,6 +41,19 @@ const InstructionsSchema = z.object({
     .optional()
     .default(null),
 });
+
+/**
+ * Plans saved before the original-recipe link was renamed (ADR-0010) keep it as `source: { name, url }`;
+ * `source` now means "template" | "codex". Read the old shape as `attribution` so those plans stay readable.
+ */
+function upgradeLegacyInstructions(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object") return raw;
+  const { source, ...rest } = raw as Record<string, unknown>;
+  if (source === null || typeof source !== "object") return raw;
+  return { ...rest, attribution: rest["attribution"] ?? source };
+}
+
+const InstructionsSchema = z.preprocess(upgradeLegacyInstructions, InstructionsObjectSchema);
 
 const NutritionSchema = z.object({
   kcal: z.number().nonnegative(),
@@ -331,7 +344,7 @@ export class PrismaMealPlanRepository implements MealPlanRepository {
       branchId: row.branchId,
       catalogProvider: toProvider(row.catalogProvider),
       dishTitles: row.meals
-        .map((meal) => ({ title: meal.title, position: InstructionsSchema.shape.position.safeParse((meal.instructions as { position?: unknown } | null)?.position).data ?? 0 }))
+        .map((meal) => ({ title: meal.title, position: InstructionsObjectSchema.shape.position.safeParse((meal.instructions as { position?: unknown } | null)?.position).data ?? 0 }))
         .sort((left, right) => left.position - right.position)
         .map((meal) => meal.title),
     }));

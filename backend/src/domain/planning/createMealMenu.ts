@@ -19,6 +19,9 @@ export interface MealMenuOptions {
   generator: RecipeGenerator;
 }
 
+/** Ready recipes considered per plan; see the comment where it is applied. */
+export const MAX_READY_CANDIDATES = 8;
+
 type MatchedDish = { dish: PlannedDish; lines: MatchedLine[] };
 type Menu = { dishes: PlannedDish[]; lines: MatchedLine[]; totalPrice: number; isOverBudget: boolean };
 
@@ -101,7 +104,12 @@ export async function createMealMenu(
     return { dishes, lines, totalPrice: summary.totalPrice, isOverBudget: summary.isOverBudget };
   }
 
-  const eligible = planner.eligible(profile, library, recentPlans).filter((recipe) => validAmounts(recipe, profile.servings));
+  // Every candidate costs catalog searches, product details and replacement lookups (network calls with Silpo),
+  // and pairs grow quadratically. Recipes come least recently used first, so a bounded window still reaches every
+  // recipe over a few plans.
+  const eligible = planner.eligible(profile, library, recentPlans)
+    .filter((recipe) => validAmounts(recipe, profile.servings))
+    .slice(0, MAX_READY_CANDIDATES);
   let ready: MatchedDish | null = null;
   let readyMenu: Menu | null = null;
   let sameSlotMenu: Menu | null = null;
