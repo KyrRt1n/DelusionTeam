@@ -443,6 +443,8 @@
 .profile-aside ul { display: grid; gap: 12px; padding-left: 20px; color: var(--color-muted); line-height: 1.45; }
 .settings-save-card { padding: 24px; border-radius: 22px; background: #dcecdf; }
 .settings-save-card p { line-height: 1.5; }
+.settings-save-status { margin: 0 0 12px; font-size: 13px; color: var(--color-muted); text-align: center; }
+.settings-save-status.is-dirty { color: var(--color-primary); font-weight: 700; }
 
 .back-link { display: inline-block; margin-bottom: 18px; color: var(--color-muted); font-weight: 700; }
 .profile-form { display: grid; gap: 24px; }
