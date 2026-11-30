@@ -1,4 +1,5 @@
 import { initialMealPlanForm } from "./demoData.js";
+import type { ProfileFormFields } from "./planRequest.js";
 import type { MealPlanForm } from "./types.js";
 import { validateMealPlanConditions } from "./validation.js";
 
@@ -41,6 +42,26 @@ export function reachPlanningStep(draft: PlanningDraft, step: PlanningStep): Pla
   const requested = getAvailablePlanningStep({ ...draft, reachedStep: step });
   const reachedStep = Math.max(draft.reachedStep, requested) as PlanningStep;
   return reachedStep === draft.reachedStep ? draft : { ...draft, reachedStep };
+}
+
+/** Which saved profile the draft was filled from, and whether the user has edited those fields since. */
+export type ProfilePrefill = { version: string | null; touched: boolean };
+
+/** Wizard fields that mirror the saved profile; editing one keeps the wizard from being refilled. */
+const PROFILE_FIELDS: ReadonlySet<keyof MealPlanForm> = new Set(["appliances", "budget", "servings", "maxMinutes", "goal", "allergens", "exclusions"]);
+
+export const isProfileField = (key: keyof MealPlanForm): boolean => PROFILE_FIELDS.has(key);
+
+/**
+ * Fills the draft from the saved profile (version = its updatedAt). Returns null when nothing should change:
+ * the user already edited those fields in this draft, or this profile version was applied already.
+ */
+export function prefillFromProfile(draft: PlanningDraft, prefill: ProfilePrefill, fields: ProfileFormFields, version: string): { draft: PlanningDraft; prefill: ProfilePrefill } | null {
+  if (prefill.touched || prefill.version === version) return null;
+  return {
+    draft: { ...draft, form: { ...draft.form, ...fields, appliances: [...fields.appliances], allergens: [...fields.allergens] } },
+    prefill: { version, touched: false },
+  };
 }
 
 export function updatePlanningDraft<Key extends keyof MealPlanForm>(draft: PlanningDraft, key: Key, value: MealPlanForm[Key]): PlanningDraft {

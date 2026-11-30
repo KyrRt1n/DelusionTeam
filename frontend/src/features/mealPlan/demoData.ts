@@ -24,6 +24,8 @@ export function normalizeCookingTimeLimit(minutes: number): number {
 }
 export const progressLabels = ["Магазин", "Умови", "Обмеження", "Перевірка"] as const;
 export const demoServings = 2;
+/** Same upper bound as the profile API (servings 1..12) in Settings and in the wizard. */
+export const MAX_SERVINGS = 12;
 
 export const initialMealPlanForm: MealPlanForm = {
   storeId: "",
@@ -36,7 +38,7 @@ export const initialMealPlanForm: MealPlanForm = {
   maxMinutes: 30,
   goal: "Підтримання",
   priority: "Більше білка",
-  peanutExcluded: true,
+  allergens: ["peanuts"],
   exclusions: "Гриби",
   wish: "",
 };

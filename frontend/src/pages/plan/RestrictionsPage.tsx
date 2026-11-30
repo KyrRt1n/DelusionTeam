@@ -1,12 +1,14 @@
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
-import type { Goal, Priority } from "../../features/mealPlan/types.js";
+import type { Goal, MealPlanForm, Priority } from "../../features/mealPlan/types.js";
+import { activityOptions, allergenOptions } from "../../features/preferences/demoPreferences.js";
+import { usePreferences } from "../../features/preferences/usePreferences.js";
 import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 
 export default function RestrictionsPage() {
@@ -15,6 +17,13 @@ export default function RestrictionsPage() {
   const [exclusionCandidate, setExclusionCandidate] = useState("");
   const [exclusionError, setExclusionError] = useState("");
   const exclusions = parseMealPlanExclusions(form.exclusions);
+  const preferences = usePreferences();
+  const profile = preferences.data?.status === "ready" ? preferences.data.profile : null;
+  const activity = profile ? activityOptions.find((option) => option.value === profile.activityLevel)?.label.toLowerCase() : null;
+
+  const toggleAllergen = (value: MealPlanForm["allergens"][number]) => {
+    updateForm("allergens", form.allergens.includes(value) ? form.allergens.filter((item) => item !== value) : [...form.allergens, value]);
+  };
 
   const continueToReview = () => {
     const invalidConditions = Object.keys(validateMealPlanConditions(form)).length > 0;
@@ -38,7 +47,13 @@ export default function RestrictionsPage() {
           <h1 id="restrictions-title">Ціль та харчові обмеження</h1>
         </div>
 
-        <div className="profile-card"><span className="profile-avatar" aria-hidden="true">25</span><span><strong>Швидкий demo-профіль</strong><small>25 років · 180 см · 73 кг · помірна активність</small></span><span className="selected-pill">Обрано</span></div>
+        {profile && (
+          <div className="profile-card">
+            <span className="profile-avatar" aria-hidden="true">{profile.ageYears}</span>
+            <span><strong>{profile.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</strong><small>{profile.ageYears} років · {profile.heightCm} см · {profile.weightKg} кг{activity ? ` · ${activity} активність` : ""}</small></span>
+            <Link className="selected-pill" to={routes.profile}>Змінити</Link>
+          </div>
+        )}
 
         <fieldset className="form-section">
           <legend>Ціль</legend>
@@ -54,11 +69,12 @@ export default function RestrictionsPage() {
           </MotionChoices>
         </fieldset>
 
-        <label className={`allergen-card${form.peanutExcluded ? " is-selected" : ""}`}>
-          <input type="checkbox" checked={form.peanutExcluded} onChange={(event) => updateForm("peanutExcluded", event.target.checked)} />
-          <AppIcon name="peanut" />
-          <span><strong>Арахіс</strong><small>Виключити страви та непідтверджені товари</small></span>
-        </label>
+        <fieldset className="form-section">
+          <legend>Виключити алергени й непереносимості</legend>
+          <div className="allergen-chips">
+            {allergenOptions.map((item) => <button className={form.allergens.includes(item.value) ? "is-selected" : ""} type="button" aria-pressed={form.allergens.includes(item.value)} onClick={() => toggleAllergen(item.value)} key={item.value}>{item.label}</button>)}
+          </div>
+        </fieldset>
 
         <div className="form-grid">
           <fieldset className="form-section exclusion-builder">

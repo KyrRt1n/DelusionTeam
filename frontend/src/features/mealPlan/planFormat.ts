@@ -17,6 +17,16 @@ const allergenLabel: Record<string, string> = {
   seafood: "морепродукти", eggs: "яйця", soy: "соя", other: "інші алергени",
 };
 
+/** "1 порція", "2 порції", "5 порцій", "21 порція" — Ukrainian plural of the servings count. */
+export function servingsWord(count: number): string {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (last === 1 && lastTwo !== 11) return "порція";
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "порції" : "порцій";
+}
+
+export const formatServings = (count: number): string => `${count} ${servingsWord(count)}`;
+
 export function formatNumber(value: number): string {
   return String(Number(value.toFixed(3))).replace(".", ",");
 }

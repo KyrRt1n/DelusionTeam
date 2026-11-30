@@ -5,6 +5,7 @@ import { FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { timeOptions } from "../../features/mealPlan/demoData.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
+import { formatAllergen, formatServings } from "../../features/mealPlan/planFormat.js";
 import type { MealPlanForm } from "../../features/mealPlan/types.js";
 import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 
@@ -36,10 +37,11 @@ export default function ReviewPage() {
         <div className="review-grid">
           <article className="review-card"><span>Магазин</span><h2>{form.storeName || "Магазин не обрано"}</h2><p>{form.storeMeta}</p><button type="button" onClick={() => navigate(routes.store)}>Змінити</button></article>
           <article className="review-card"><span>Кухня і час</span><h2>{form.appliances.join(", ") || "Не обрано"}</h2><p>{summary.timeLabel}</p><button type="button" onClick={() => navigate(routes.conditions)}>Змінити</button></article>
-          <article className="review-card"><span>Бюджет і порції</span><h2>{summary.budgetLabel}</h2><p>{form.servings} порції</p><button type="button" onClick={() => navigate(routes.conditions)}>Змінити</button></article>
-          <article className="review-card review-card-safe"><span>Ціль та обмеження</span><h2>{form.goal} · {form.priority}</h2><p>{form.peanutExcluded ? "Без арахісу" : "Арахіс не виключено"}{form.exclusions ? ` · Без: ${form.exclusions}` : ""}</p><button type="button" onClick={() => navigate(routes.restrictions)}>Змінити</button></article>
+          <article className="review-card"><span>Бюджет і порції</span><h2>{summary.budgetLabel}</h2><p>{formatServings(form.servings)}</p><button type="button" onClick={() => navigate(routes.conditions)}>Змінити</button></article>
+          <article className="review-card review-card-safe"><span>Ціль та обмеження</span><h2>{form.goal} · {form.priority}</h2><p>{form.allergens.length ? `Без: ${form.allergens.map(formatAllergen).join(", ")}` : "Алергени не виключено"}{form.exclusions ? ` · Не хочу: ${form.exclusions}` : ""}</p><button type="button" onClick={() => navigate(routes.restrictions)}>Змінити</button></article>
         </div>
 
+        <p className="info-callout" role="note">Ці умови збережуться як ваші налаштування, і з них почнеться наступний план.</p>
         {summary.errors.length > 0 && <div className="field-error" role="alert">Перед створенням плану виправте умови: {summary.errors.join(". ")}</div>}
         <FlowActions backTo={routes.restrictions} nextTo={routes.planning} nextLabel={summary.storeMissing ? "Обрати магазин" : summary.errors.length ? "Виправити умови" : "Створити план"} onNext={() => navigate(summary.storeMissing ? routes.store : summary.errors.length ? routes.conditions : routes.planning, { state: summary.errors.length && !summary.storeMissing ? { validateConditions: true } : null })} />
       </section>
