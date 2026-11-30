@@ -15,6 +15,7 @@ import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
 import { MealPlanner } from "./domain/planning/MealPlanner.js";
 import { MealPlanService } from "./domain/planning/MealPlanService.js";
+import { AuditService } from "./domain/audit/AuditService.js";
 import { createCatalogResolver } from "./infra/catalog/CatalogResolver.js";
 import { DEFAULT_SILPO_MCP_URL, SilpoMcpClient } from "./infra/catalog/silpo/SilpoMcpClient.js";
 import { PrismaSilpoConnectionStore } from "./infra/db/PrismaSilpoConnectionStore.js";
@@ -121,13 +122,22 @@ export function buildApp() {
     modelId: process.env.COOKSI_CODEX_MODEL || "codex",
     reasoningEffort: process.env.COOKSI_CODEX_EFFORT || undefined,
   });
+  const audit = new AuditService((entry) => app.log.info(entry, entry.event));
   void app.register(mealPlansRoutes, {
-    service: new MealPlanService(plans, new MealPlanner(), resolveCatalog, undefined, undefined, {
-      loadRecipes: () => recipes.listReady(),
-      history: (userId) => plans.recipeHistory(userId),
-      vocabulary: (branchId) => mock.recipeVocabulary(branchId),
-      generator,
-    }),
+    service: new MealPlanService(
+      plans,
+      new MealPlanner(),
+      resolveCatalog,
+      undefined,
+      undefined,
+      {
+        loadRecipes: () => recipes.listReady(),
+        history: (userId) => plans.recipeHistory(userId),
+        vocabulary: (branchId) => (mock.hasBranch(branchId) ? mock.recipeVocabulary(branchId) : mock.defaultRecipeVocabulary()),
+        generator,
+      },
+      audit,
+    ),
     profiles,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
   });

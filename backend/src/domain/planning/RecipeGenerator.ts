@@ -10,6 +10,11 @@ export interface CatalogIngredient {
   packages: Array<{ size: number; price: number }>;
 }
 
+export interface RepairFeedback {
+  reason: "draft_rejected" | "allergen_conflict";
+  details: string[];
+}
+
 export interface RecipeGenerationInput extends PlannerInput {
   count: number;
   budgetPerDay: number;
@@ -21,6 +26,7 @@ export interface RecipeGenerationInput extends PlannerInput {
     identity: RecipeIdentity;
     ingredients: Array<{ canonicalName: string; amount: number; unit: Unit }>;
   }>;
+  repairFeedback?: RepairFeedback;
 }
 
 export interface CodexGeneration {

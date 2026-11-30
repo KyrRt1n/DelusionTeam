@@ -8,7 +8,7 @@ import { ConstraintValidator } from "./ConstraintValidator.js";
 import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
 import { MAX_DISHES, NoMatchingDishesError, type MealPlanner } from "./MealPlanner.js";
 import type { CatalogContext } from "./MealPlanService.js";
-import { InvalidRecipeDraftError, type CatalogIngredient, type RecipeGenerator } from "./RecipeGenerator.js";
+import { InvalidRecipeDraftError, type CatalogIngredient, type RecipeGenerator, type RepairFeedback } from "./RecipeGenerator.js";
 import { normalizeIngredientName, recipeIdentity, type RecipeIdentity } from "./recipeIdentity.js";
 import type { GenerationAttempt, MatchedLine, PlannedDish, RecipeSource, RecipeTemplate } from "./types.js";
 
@@ -43,6 +43,16 @@ function validAmounts(recipe: RecipeTemplate, servings: number): boolean {
   });
 }
 
+function directAllergenConflicts(dish: PlannedDish, lines: MatchedLine[], profile: UserProfile): string[] {
+  const products = new Map(lines.map((line) => [line.ingredientId, line.product]));
+  return dish.ingredients
+    .filter((ingredient) => {
+      const product = products.get(ingredient.ingredientId);
+      return Boolean(product && hasDirectConflict(profile.allergens, product));
+    })
+    .map((ingredient) => ingredient.canonicalName);
+}
+
 function eligibleProducts(dish: PlannedDish, lines: MatchedLine[], profile: UserProfile): boolean {
   const products = new Map(lines.map((line) => [line.ingredientId, line.product]));
   return dish.ingredients.every((ingredient) => {
@@ -61,14 +71,23 @@ export async function createMealMenu(
   const basket = new BasketService(context.catalog);
   const matches = new Map<RecipeTemplate, MatchedDish | null>();
 
-  async function match(recipe: RecipeTemplate, source: RecipeSource): Promise<MatchedDish | null> {
+  async function matchWithConflicts(recipe: RecipeTemplate, source: RecipeSource): Promise<{ matched: MatchedDish | null; allergenConflicts: string[] }> {
     const previous = matches.get(recipe);
-    if (previous !== undefined) return previous;
+    if (previous !== undefined) return { matched: previous, allergenConflicts: [] };
     const dish = { ...planner.toDish(recipe, profile.servings), source };
     const lines = await matcher.match(branchId, [dish], constraints);
+    let allergenConflicts = directAllergenConflicts(dish, lines, profile);
     const result = eligibleProducts(dish, lines, profile) ? { dish, lines } : null;
+    if (!result && allergenConflicts.length === 0 && profile.allergens.length > 0) {
+      const unconstrained = await matcher.match(branchId, [dish], { allergens: [], exclusions });
+      allergenConflicts = directAllergenConflicts(dish, unconstrained, profile);
+    }
     matches.set(recipe, result);
-    return result;
+    return { matched: result, allergenConflicts };
+  }
+
+  async function match(recipe: RecipeTemplate, source: RecipeSource): Promise<MatchedDish | null> {
+    return (await matchWithConflicts(recipe, source)).matched;
   }
 
   async function assemble(parts: MatchedDish[]): Promise<Menu> {
@@ -115,7 +134,7 @@ export async function createMealMenu(
   }
   if (sameSlotMenu) return sameSlotMenu;
   const overBudgetReady = overBudgetPair ?? overBudgetSingle;
-  if (context.provider === "silpo" || !options) {
+  if (!options) {
     if (readyMenu) return readyMenu;
     if (overBudgetReady) return overBudgetReady;
     throw new NoMatchingDishesError();
@@ -138,6 +157,8 @@ export async function createMealMenu(
   const nutritionTargets = toPromptNutritionTargets(computeDailyNutritionTarget(profile));
   const deadline = performance.now() + 60_000;
   let overBudgetCodex: Menu | null = null;
+  let repairUsed = false;
+  let pendingRepair: RepairFeedback | undefined;
 
   for (let attempt = 0; attempt < 2 && performance.now() < deadline; attempt += 1) {
     const count = MAX_DISHES - selected.length;
@@ -146,6 +167,8 @@ export async function createMealMenu(
       outcome: "cli_failed", latencyMs: 0, modelId: generator.modelId, promptVersion: generator.promptVersion,
     };
     generationAttempts.push(run);
+    const repairFeedback = pendingRepair;
+    pendingRepair = undefined;
     let recipes: RecipeTemplate[];
     try {
       const draft = await generator.generate({
@@ -157,6 +180,7 @@ export async function createMealMenu(
         appliances: profile.appliances, maxCookingMinutes: profile.maxCookingMinutes,
         servings: profile.servings, budgetPerDay: profile.budgetPerDay, allergens: profile.allergens,
         exclusions, nutritionTargets,
+        ...(repairFeedback ? { repairFeedback } : {}),
       }, deadline);
       recipes = draft.recipes.map((recipe, index) => ({
         ...recipe,
@@ -166,39 +190,70 @@ export async function createMealMenu(
         })),
       }));
     } catch (error) {
-      if (error instanceof InvalidRecipeDraftError) run.outcome = "draft_rejected";
+      if (error instanceof InvalidRecipeDraftError) {
+        run.outcome = "draft_rejected";
+        if (!repairUsed) {
+          repairUsed = true;
+          pendingRepair = {
+            reason: "draft_rejected",
+            details: ["Попередня чернетка не відповідала JSON-схемі або кількості страв."],
+          };
+          continue;
+        }
+      }
       break;
     } finally {
       run.latencyMs = Math.round(performance.now() - started);
     }
 
     const drafts = recipes.map((recipe) => ({ recipe, identity: recipeIdentity(recipe, recipe.steps) }));
-    if (drafts.length !== count || drafts.some(({ recipe, identity }) =>
-      validator.validate(recipe, profile).length > 0 ||
-      recipe.steps.some((step) => matchesExclusion(step, exclusions)) ||
-      !validAmounts(recipe, profile.servings) ||
-      identity.ingredients.length !== recipe.ingredients.length ||
-      !recipe.ingredients.every((ingredient) => names.has(ingredientKey(ingredient))),
-    )) {
+    const draftIssues = new Set<string>();
+    if (drafts.length !== count) draftIssues.add("wrong_recipe_count");
+    for (const { recipe, identity } of drafts) {
+      for (const violation of validator.validate(recipe, profile)) draftIssues.add(`constraint:${violation}`);
+      if (recipe.steps.some((step) => matchesExclusion(step, exclusions))) draftIssues.add("exclusion_in_steps");
+      if (!validAmounts(recipe, profile.servings)) draftIssues.add("invalid_amounts");
+      if (identity.ingredients.length !== recipe.ingredients.length) draftIssues.add("duplicate_ingredients");
+      if (!recipe.ingredients.every((ingredient) => names.has(ingredientKey(ingredient)))) draftIssues.add("unknown_catalog_ingredient");
+    }
+    if (draftIssues.size > 0) {
       run.outcome = "draft_rejected";
+      if (!repairUsed) {
+        repairUsed = true;
+        pendingRepair = { reason: "draft_rejected", details: [...draftIssues] };
+        continue;
+      }
       break;
     }
 
     let invalidProducts = false;
+    const batchConflicts = new Set<string>();
+    const batchKeys = new Set<string>();
+    const batchMatched: Array<{ key: string; identity: RecipeIdentity; part: MatchedDish }> = [];
     for (const { recipe, identity } of drafts) {
       const key = JSON.stringify(identity);
-      if (avoid.has(key)) continue;
-      const part = await match(recipe, "codex");
-      if (!part) {
+      if (avoid.has(key) || batchKeys.has(key)) continue;
+      batchKeys.add(key);
+      const { matched, allergenConflicts } = await matchWithConflicts(recipe, "codex");
+      if (!matched) {
         invalidProducts = true;
+        for (const name of allergenConflicts) batchConflicts.add(name);
         break;
       }
-      avoid.set(key, identity);
-      selected.push(part);
+      batchMatched.push({ key, identity, part: matched });
     }
     if (invalidProducts) {
       run.outcome = "plan_ineligible";
+      if (batchConflicts.size > 0 && !repairUsed) {
+        repairUsed = true;
+        pendingRepair = { reason: "allergen_conflict", details: [...batchConflicts] };
+        continue;
+      }
       break;
+    }
+    for (const { key, identity, part } of batchMatched) {
+      avoid.set(key, identity);
+      selected.push(part);
     }
     const menu = await assemble(selected);
     if (menu.isOverBudget) {

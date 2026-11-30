@@ -49,11 +49,24 @@ export class MockCatalogAdapter implements StoreCatalogPort {
     );
   }
 
+  hasBranch(branchId: string): boolean {
+    return this.branches.some((branch) => branch.branchId === branchId);
+  }
+
   recipeVocabulary(branchId: string): CatalogIngredient[] {
     this.assertBranch(branchId);
+    return this.buildVocabulary((product) => this.isSold(product, branchId));
+  }
+
+  /** Branch-independent vocabulary for external catalogs (e.g. Silpo) when generating drafts. */
+  defaultRecipeVocabulary(): CatalogIngredient[] {
+    return this.buildVocabulary(() => true);
+  }
+
+  private buildVocabulary(includeProduct: (product: MockProduct) => boolean): CatalogIngredient[] {
     const entries = new Map<string, CatalogIngredient>();
     for (const product of this.products) {
-      if (!product.inStock || !this.isSold(product, branchId)) continue;
+      if (!product.inStock || !includeProduct(product)) continue;
       const unit = baseUnitOf(product.packageUnit);
       for (const canonicalName of product.matches) {
         const key = JSON.stringify([canonicalName, unit]);

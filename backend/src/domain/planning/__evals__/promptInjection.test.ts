@@ -88,7 +88,7 @@ describe("Prompt injection defense", () => {
           containsAllergens: [],
         },
       ],
-      provenance: { modelId: "mock-model", promptVersion: "cooksi-recipes-v2", cliVersion: "1.0.0" },
+      provenance: { modelId: "mock-model", promptVersion: "cooksi-recipes-v3", cliVersion: "1.0.0" },
     });
 
     await expect(
@@ -101,7 +101,7 @@ describe("Prompt injection defense", () => {
           loadRecipes: async () => [],
           history: async () => [],
           vocabulary: (branchId) => adapter.recipeVocabulary(branchId),
-          generator: { modelId: "mock-model", promptVersion: "cooksi-recipes-v2", generate },
+          generator: { modelId: "mock-model", promptVersion: "cooksi-recipes-v3", generate },
         },
       ),
     ).rejects.toBeInstanceOf(NoMatchingDishesError);

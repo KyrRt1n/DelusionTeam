@@ -124,12 +124,18 @@ describe("Cooksi menu creation", () => {
     await expect(createMealMenu(profile, branch, mock, new MealPlanner([]), options)).rejects.toBeInstanceOf(NoMatchingDishesError);
   });
 
-  it("uses a single ready dish on Silpo and never reads Codex history", async () => {
+  it("uses Codex to complete missing dishes on Silpo and falls back to a ready dish if Codex fails", async () => {
     const { options, generate, history } = setup();
+    generate.mockResolvedValueOnce(response(potato));
     const menu = await createMealMenu(profile, branch, { ...mock, provider: "silpo" }, new MealPlanner([rice]), options);
-    expect(menu.dishes.map(({ source }) => source)).toEqual(["template"]);
-    expect(generate).not.toHaveBeenCalled();
-    expect(history).not.toHaveBeenCalled();
+    expect(menu.dishes.map(({ source }) => source)).toEqual(["template", "codex"]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(history).toHaveBeenCalledTimes(1);
+
+    generate.mockReset().mockRejectedValueOnce(new Error("missing CLI"));
+    const fallback = await createMealMenu(profile, branch, { ...mock, provider: "silpo" }, new MealPlanner([rice]), options);
+    expect(fallback.dishes.map(({ source }) => source)).toEqual(["template"]);
+    expect(fallback.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["cli_failed"]);
   });
 
   it.each([
@@ -138,24 +144,73 @@ describe("Cooksi menu creation", () => {
     { ...potato, ingredients: [{ canonicalName: "картопля", amountPerServing: 0.00001, unit: "g" as const }] },
     { ...potato, ingredients: [{ canonicalName: "картопля", amountPerServing: 20, unit: "pcs" as const }] },
     { ...potato, steps: ["Додайте гриби."] },
-  ])("does not retry an invalid draft %#", async (invalid) => {
+  ])("performs at most one targeted repair for an invalid draft %#", async (invalid) => {
     const { options, generate } = setup();
     generate.mockResolvedValue(response(invalid));
     const menu = await createMealMenu({ ...profile, exclusions: ["гриби"] }, branch, mock, new MealPlanner([rice]), options);
-    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected"]);
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected", "draft_rejected"]);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[0]?.[0].repairFeedback).toBeUndefined();
+    expect(generate.mock.calls[1]?.[0].repairFeedback?.reason).toBe("draft_rejected");
   });
 
-  it("does not retry schema errors or a combined basket that exceeds budget when a ready dish fits", async () => {
+  it("repairs a draft_rejected schema error once and does not retry a combined basket that exceeds budget", async () => {
     const { options, generate } = setup();
-    generate.mockRejectedValueOnce(new InvalidRecipeDraftError())
+    generate
+      .mockRejectedValueOnce(new InvalidRecipeDraftError())
+      .mockResolvedValueOnce(response(potato))
       .mockResolvedValueOnce(response(template("fillet", "куряче філе")));
-    const invalid = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
+    const repaired = await createMealMenu(profile, branch, mock, new MealPlanner([rice]), options);
     const expensive = await createMealMenu({ ...profile, budgetPerDay: 70 }, branch, mock, new MealPlanner([rice]), options);
-    expect(invalid.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected"]);
+    expect(repaired.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected", "accepted"]);
+    expect(repaired.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
     expect(expensive.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible"]);
     expect(expensive.isOverBudget).toBe(false);
     expect(expensive.dishes.map(({ title }) => title)).toEqual([rice.title]);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("performs one targeted repair on a direct post-catalog allergen conflict and stops if it persists", async () => {
+    const { options, generate } = setup();
+    const hiddenGlutenCatalog = Object.assign(Object.create(Object.getPrototypeOf(catalog)), catalog, {
+      getProductDetails: async (branchId: string, providerProductId: string) => {
+        const details = await catalog.getProductDetails(branchId, providerProductId);
+        if (providerProductId.includes("potato")) {
+          return { ...details, composition: "картопля, пшеничне борошно" };
+        }
+        return details;
+      },
+      findReplacements: async () => [],
+    });
+    const customContext = { catalog: hiddenGlutenCatalog, provider: "mock", isDemoData: true } as const;
+
+    // 1) Recovers on 2nd attempt when LLM replaces potato with buckwheat
+    generate.mockResolvedValueOnce(response(potato)).mockResolvedValueOnce(response(buckwheat));
+    const repaired = await createMealMenu(
+      { ...profile, allergens: ["gluten"] },
+      branch,
+      customContext,
+      new MealPlanner([rice]),
+      options,
+    );
+    expect(repaired.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible", "accepted"]);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[1]?.[0].repairFeedback).toEqual({
+      reason: "allergen_conflict",
+      details: ["картопля"],
+    });
+
+    // 2) Stops after 1 repair if the direct allergen conflict remains
+    generate.mockReset().mockResolvedValue(response(potato));
+    const failed = await createMealMenu(
+      { ...profile, allergens: ["gluten"] },
+      branch,
+      customContext,
+      new MealPlanner([rice]),
+      options,
+    );
+    expect(failed.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible", "plan_ineligible"]);
+    expect(failed.dishes.map(({ title }) => title)).toEqual([rice.title]);
     expect(generate).toHaveBeenCalledTimes(2);
   });
 
@@ -198,20 +253,17 @@ describe("Cooksi menu creation", () => {
     });
   });
 
-  it("returns the cheapest over_budget pair on Silpo/no-Codex when no ready dish fits the budget", async () => {
-    const { options, generate } = setup();
+  it("returns the cheapest over_budget pair on no-Codex when no ready dish fits the budget", async () => {
     const fillet = template("fillet", "куряче філе", { mealSlot: "lunch" });
     const menu = await createMealMenu(
       { ...profile, budgetPerDay: 20 },
       branch,
       { ...mock, provider: "silpo" },
       new MealPlanner([rice, fillet, potato]),
-      options,
     );
     expect(menu.isOverBudget).toBe(true);
     expect(menu.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
     expect(menu.totalPrice).toBe(54);
-    expect(generate).not.toHaveBeenCalled();
   });
 
   it("returns an honest over_budget menu with Codex when nothing fits the budget", async () => {

@@ -233,7 +233,7 @@ function createService(evalCase: EvalCase, catalog: StoreCatalogPort, adapter: M
   const repository = new InMemoryMealPlanRepository();
   const generate = vi.fn<RecipeGenerator["generate"]>().mockImplementation(async () => ({
     recipes: (evalCase.mockGeneratorRecipes ?? []) as Array<Omit<RecipeTemplate, "id">>,
-    provenance: { modelId: "eval-mock-model", promptVersion: "cooksi-recipes-v2", cliVersion: "1.0.0" },
+    provenance: { modelId: "eval-mock-model", promptVersion: "cooksi-recipes-v3", cliVersion: "1.0.0" },
   }));
 
   let idCounter = 0;
@@ -247,7 +247,7 @@ function createService(evalCase: EvalCase, catalog: StoreCatalogPort, adapter: M
       loadRecipes: async () => [],
       history: async () => [],
       vocabulary: (branchId) => adapter.recipeVocabulary(branchId),
-      generator: { modelId: "eval-mock-model", promptVersion: "cooksi-recipes-v2", generate },
+      generator: { modelId: "eval-mock-model", promptVersion: "cooksi-recipes-v3", generate },
     },
   );
 

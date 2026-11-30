@@ -4,6 +4,7 @@
 // Domain code: talks to the outside only through StoreCatalogPort and the repository port.
 
 import { randomUUID } from "node:crypto";
+import type { AuditService } from "../audit/AuditService.js";
 import { BasketService } from "../basket/BasketService.js";
 import { ReplacementService } from "../catalog/ReplacementService.js";
 import { nextPortionScale, resizeDishes, resizeLines, type ResizeDirection } from "../nutrition/PortionEstimator.js";
@@ -103,6 +104,7 @@ export class MealPlanService {
     private readonly newId: () => string = randomUUID,
     private readonly now: () => Date = () => new Date(),
     private readonly menuOptions?: MealMenuOptions,
+    private readonly audit?: AuditService,
   ) {}
 
   catalogFor(userId: string): Promise<CatalogContext> {
@@ -137,9 +139,17 @@ export class MealPlanService {
   ): Promise<T> {
     // Within this server, a user's next generation checks history after the previous plan is saved.
     const run = (this.creations.get(profile.userId) ?? Promise.resolve()).catch(() => undefined).then(async () => {
+      const started = performance.now();
       const plan = await this.draft(profile, branchId, context);
       const result = response(plan);
       await this.repository.save(plan);
+      this.audit?.log("meal_plan_created", {
+        planId: plan.id,
+        status: plan.status,
+        provider: plan.catalogProvider,
+        dishCount: plan.dishes.length,
+        latencyMs: Math.round(performance.now() - started),
+      });
       return result;
     });
     this.creations.set(profile.userId, run);
@@ -216,8 +226,9 @@ export class MealPlanService {
     current: { allergens: readonly Allergen[]; exclusions: readonly string[] } = { allergens: [], exclusions: [] },
     options: ChangeOptions = {},
   ): Promise<StoredMealPlan | null> {
+    const started = performance.now();
     const context = await this.resolveCatalog(userId);
-    return this.change(userId, planId, options, async (plan) => {
+    const updated = await this.change(userId, planId, options, async (plan) => {
       if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
       const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
       const widened = {
@@ -229,15 +240,37 @@ export class MealPlanService {
       const lines = await new ReplacementService(context.catalog).replace(widened, branchId, ingredientId);
       return { plan: widened, dishes: plan.dishes, lines };
     });
+    if (updated) {
+      this.audit?.log("meal_plan_product_replaced", {
+        planId: updated.id,
+        status: updated.status,
+        provider: updated.catalogProvider,
+        ingredientId,
+        latencyMs: Math.round(performance.now() - started),
+      });
+    }
+    return updated;
   }
 
   /** US-5.8: changes the whole plan by ±10% of its original amounts per press; products stay the same. */
   async resize(userId: string, planId: string, direction: ResizeDirection, options: ChangeOptions = {}): Promise<StoredMealPlan | null> {
-    return this.change(userId, planId, options, async (plan) => {
+    const started = performance.now();
+    const updated = await this.change(userId, planId, options, async (plan) => {
       const portionScale = nextPortionScale(plan.portionScale, direction);
       const dishes = resizeDishes(plan.dishes, portionScale);
       return { plan: { ...plan, portionScale }, dishes, lines: resizeLines(dishes, plan.lines) };
     });
+    if (updated) {
+      this.audit?.log("meal_plan_resized", {
+        planId: updated.id,
+        status: updated.status,
+        provider: updated.catalogProvider,
+        direction,
+        portionScale: updated.portionScale,
+        latencyMs: Math.round(performance.now() - started),
+      });
+    }
+    return updated;
   }
 
   /**
