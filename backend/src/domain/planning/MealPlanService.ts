@@ -112,13 +112,13 @@ export class MealPlanService {
   /** Builds a plan without storing it, so the caller can validate its response before save(). */
   async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
     const resolved = context ?? (await this.resolveCatalog(profile.userId));
-    const menu = await createMealMenu(profile, branchId, resolved, this.planner, this.menuOptions);
+    const { isOverBudget, ...menu } = await createMealMenu(profile, branchId, resolved, this.planner, this.menuOptions);
     const createdAt = this.now();
     return {
       ...menu,
       id: this.newId(),
       userId: profile.userId,
-      status: "ready",
+      status: isOverBudget ? "over_budget" : "ready",
       branchId,
       catalogProvider: resolved.provider,
       portionScale: 1,

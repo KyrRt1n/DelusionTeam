@@ -171,12 +171,20 @@ describe("POST /api/meal-plans", () => {
     expect(response.json().shoppingList.missingIngredientIds).toHaveLength(1);
   });
 
-  it("returns no matching dishes when no ready recipe fits the budget", async () => {
+  it("returns 201 with over_budget when no ready recipe fits the budget", async () => {
     profiles.set(firstUser, profile(firstUser, { budgetPerDay: 100 }));
     const response = await post(firstUser, { branchId: "vasylkivska" });
     profiles.set(firstUser, profile(firstUser));
-    expect(response.statusCode).toBe(422);
-    expect(response.json().error.code).toBe("NO_MATCHING_DISHES");
+    expect(response.statusCode).toBe(201);
+    const body = response.json() as Body;
+    expect(body.status).toBe("over_budget");
+    expect(body.summary.budget).toBe(100);
+    expect(body.summary.isOverBudget).toBe(true);
+    expect(body.summary.overBudgetBy).toBeGreaterThan(0);
+
+    const reopened = await app.inject({ method: "GET", url: `/api/meal-plans/${body.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reopened.statusCode).toBe(200);
+    expect(reopened.json()).toEqual(body);
   });
 });
 
@@ -272,7 +280,7 @@ type Body = {
     allergenRisk: { status: string; warningReasons: string[] };
   }>;
   shoppingList: { items: Array<{ providerProductId: string; name: string; price: number; quantity: number; lineTotal: number; replacementOf: string | null }>; isComplete: boolean };
-  summary: { totalPrice: number; budget: number; isOverBudget: boolean };
+  summary: { totalPrice: number; budget: number; isOverBudget: boolean; overBudgetBy: number };
 };
 const ingredientByName = (body: Body, name: string) => {
   const found = body.dishes.flatMap((dish) => dish.ingredients).find((ingredient) => ingredient.canonicalName === name);

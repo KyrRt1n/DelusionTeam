@@ -18,7 +18,16 @@ const input: RecipeGenerationInput = {
   servings: 2,
   budgetPerDay: 400,
   allergens: ["peanuts"],
-  nutritionTargets: { kcal: 1800, proteinG: 90, fatG: 60, carbsG: 225 },
+  nutritionTargets: {
+    bmrKcal: 1650,
+    tdeeKcal: 2268.8,
+    targetKcal: 1800,
+    targetProteinG: 90,
+    targetFatG: 60,
+    targetCarbsG: 225,
+    toleranceRatio: 0.05,
+    isManualOverride: true,
+  },
   catalog: [{ canonicalName: "рис", unit: "g", packages: [] }],
   exclusions: [],
   avoid: [],
@@ -46,7 +55,7 @@ const assertRequest = `
   const input = JSON.parse(prompt.slice(prompt.lastIndexOf("\\n") + 1));
   if (!prompt.startsWith("cooksi-recipes-v2\\n") || input.servings !== 2 ||
       input.catalog[0].canonicalName !== "\u0440\u0438\u0441" ||
-      input.nutritionTargets.kcal !== 1800 || schema.additionalProperties ||
+      input.nutritionTargets.targetKcal !== 1800 || schema.additionalProperties ||
       schema.properties.recipes.minItems !== 2 || fs.readdirSync(".").length !== 0) process.exit(12);
 `;
 

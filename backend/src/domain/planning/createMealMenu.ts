@@ -2,6 +2,7 @@ import { hasDirectConflict } from "../allergens/allergenCheck.js";
 import { BasketService } from "../basket/BasketService.js";
 import { CatalogMatcher } from "../catalog/CatalogMatcher.js";
 import { round3 } from "../catalog/packages.js";
+import { computeDailyNutritionTarget, toPromptNutritionTargets } from "../nutrition/NutritionCalculator.js";
 import type { UserProfile } from "../profile/types.js";
 import { ConstraintValidator } from "./ConstraintValidator.js";
 import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
@@ -19,7 +20,20 @@ export interface MealMenuOptions {
 }
 
 type MatchedDish = { dish: PlannedDish; lines: MatchedLine[] };
-type Menu = { dishes: PlannedDish[]; lines: MatchedLine[]; totalPrice: number };
+type Menu = { dishes: PlannedDish[]; lines: MatchedLine[]; totalPrice: number; isOverBudget: boolean };
+
+function cheaper(current: Menu | null, candidate: Menu): Menu {
+  return !current || candidate.totalPrice < current.totalPrice ? candidate : current;
+}
+
+function bestOverBudget(readyOption: Menu | null, codexOption: Menu | null): Menu | null {
+  if (!readyOption) return codexOption;
+  if (!codexOption) return readyOption;
+  if (codexOption.dishes.length !== readyOption.dishes.length) {
+    return codexOption.dishes.length > readyOption.dishes.length ? codexOption : readyOption;
+  }
+  return codexOption.totalPrice < readyOption.totalPrice ? codexOption : readyOption;
+}
 
 // Ingredient.amount is Decimal(12, 3) and the planner rounds to three decimals.
 function validAmounts(recipe: RecipeTemplate, servings: number): boolean {
@@ -57,25 +71,32 @@ export async function createMealMenu(
     return result;
   }
 
-  async function assemble(parts: MatchedDish[]): Promise<Menu | null> {
+  async function assemble(parts: MatchedDish[]): Promise<Menu> {
     const dishes = parts.map(({ dish }) => dish);
     const lines = await basket.cheapenOnce(
       branchId, dishes, parts.flatMap((part) => part.lines), profile.budgetPerDay, exclusions, profile.allergens,
     );
     const { summary } = BasketService.buildShoppingList(dishes, lines, profile.budgetPerDay);
-    return summary.isOverBudget ? null : { dishes, lines, totalPrice: summary.totalPrice };
+    return { dishes, lines, totalPrice: summary.totalPrice, isOverBudget: summary.isOverBudget };
   }
 
   const eligible = planner.eligible(profile, library).filter((recipe) => validAmounts(recipe, profile.servings));
   let ready: MatchedDish | null = null;
   let readyMenu: Menu | null = null;
   let sameSlotMenu: Menu | null = null;
+  let overBudgetPair: Menu | null = null;
+  let overBudgetSingle: Menu | null = null;
   for (const [index, recipe] of eligible.entries()) {
     const first = await match(recipe, "template");
     if (!first) continue;
     if (!readyMenu) {
-      readyMenu = await assemble([first]);
-      if (readyMenu) ready = first;
+      const single = await assemble([first]);
+      if (!single.isOverBudget) {
+        readyMenu = single;
+        ready = first;
+      } else {
+        overBudgetSingle = cheaper(overBudgetSingle, single);
+      }
     }
     for (const partner of eligible.slice(index + 1)) {
       const sameSlot = recipe.mealSlot === partner.mealSlot;
@@ -84,13 +105,19 @@ export async function createMealMenu(
       const second = await match(partner, "template");
       if (!second) continue;
       const pair = await assemble([first, second]);
-      if (pair && !sameSlot) return pair;
-      if (pair) sameSlotMenu = pair;
+      if (!pair.isOverBudget) {
+        if (!sameSlot) return pair;
+        sameSlotMenu = pair;
+      } else {
+        overBudgetPair = cheaper(overBudgetPair, pair);
+      }
     }
   }
   if (sameSlotMenu) return sameSlotMenu;
+  const overBudgetReady = overBudgetPair ?? overBudgetSingle;
   if (context.provider === "silpo" || !options) {
     if (readyMenu) return readyMenu;
+    if (overBudgetReady) return overBudgetReady;
     throw new NoMatchingDishesError();
   }
 
@@ -108,7 +135,9 @@ export async function createMealMenu(
   const selected = ready ? [ready] : [];
   const generationAttempts: GenerationAttempt[] = [];
   const { generator } = options;
+  const nutritionTargets = toPromptNutritionTargets(computeDailyNutritionTarget(profile));
   const deadline = performance.now() + 60_000;
+  let overBudgetCodex: Menu | null = null;
 
   for (let attempt = 0; attempt < 2 && performance.now() < deadline; attempt += 1) {
     const count = MAX_DISHES - selected.length;
@@ -127,7 +156,7 @@ export async function createMealMenu(
         })),
         appliances: profile.appliances, maxCookingMinutes: profile.maxCookingMinutes,
         servings: profile.servings, budgetPerDay: profile.budgetPerDay, allergens: profile.allergens,
-        exclusions, nutritionTargets: profile.manualOverride,
+        exclusions, nutritionTargets,
       }, deadline);
       recipes = draft.recipes.map((recipe, index) => ({
         ...recipe,
@@ -167,10 +196,27 @@ export async function createMealMenu(
       avoid.set(key, identity);
       selected.push(part);
     }
-    const menu = invalidProducts ? null : await assemble(selected);
-    if (!menu) {
+    if (invalidProducts) {
       run.outcome = "plan_ineligible";
       break;
+    }
+    const menu = await assemble(selected);
+    if (menu.isOverBudget) {
+      if (readyMenu) {
+        run.outcome = "plan_ineligible";
+        break;
+      }
+      if (selected.length === MAX_DISHES) {
+        if (!overBudgetReady || menu.totalPrice <= overBudgetReady.totalPrice) {
+          run.outcome = "accepted";
+          return { ...menu, generationAttempts };
+        }
+        run.outcome = "plan_ineligible";
+        break;
+      }
+      overBudgetCodex = cheaper(overBudgetCodex, menu);
+      run.outcome = "duplicates";
+      continue;
     }
     if (selected.length === MAX_DISHES) {
       run.outcome = "accepted";
@@ -180,5 +226,7 @@ export async function createMealMenu(
   }
 
   if (readyMenu) return { ...readyMenu, generationAttempts };
+  const overBudgetFallback = bestOverBudget(overBudgetReady, overBudgetCodex);
+  if (overBudgetFallback) return { ...overBudgetFallback, generationAttempts };
   throw new NoMatchingDishesError();
 }

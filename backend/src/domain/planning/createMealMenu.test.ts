@@ -146,7 +146,7 @@ describe("Cooksi menu creation", () => {
     expect(generate).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry schema errors or a combined basket that exceeds budget", async () => {
+  it("does not retry schema errors or a combined basket that exceeds budget when a ready dish fits", async () => {
     const { options, generate } = setup();
     generate.mockRejectedValueOnce(new InvalidRecipeDraftError())
       .mockResolvedValueOnce(response(template("fillet", "куряче філе")));
@@ -154,6 +154,102 @@ describe("Cooksi menu creation", () => {
     const expensive = await createMealMenu({ ...profile, budgetPerDay: 70 }, branch, mock, new MealPlanner([rice]), options);
     expect(invalid.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["draft_rejected"]);
     expect(expensive.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible"]);
+    expect(expensive.isOverBudget).toBe(false);
+    expect(expensive.dishes.map(({ title }) => title)).toEqual([rice.title]);
     expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes computed DailyNutritionTarget fields (and manualOverride when set) without PII to Codex", async () => {
+    const { options, generate } = setup();
+    generate.mockResolvedValue(response(rice, potato));
+    await createMealMenu(profile, branch, mock, new MealPlanner([]), options);
+    await createMealMenu(
+      { ...profile, manualOverride: { kcal: 2100, proteinG: 150, fatG: 70, carbsG: 218 } },
+      branch,
+      mock,
+      new MealPlanner([]),
+      options,
+    );
+
+    const calculated = generate.mock.calls[0]?.[0].nutritionTargets;
+    expect(calculated).toEqual({
+      bmrKcal: 1509.5,
+      tdeeKcal: 2075.6,
+      targetKcal: 2075.6,
+      targetProteinG: 142.7,
+      targetFatG: 63.4,
+      targetCarbsG: 233.5,
+      toleranceRatio: 0.05,
+      isManualOverride: false,
+    });
+    expect("userId" in (calculated ?? {})).toBe(false);
+    expect("computedAt" in (calculated ?? {})).toBe(false);
+
+    const overridden = generate.mock.calls[1]?.[0].nutritionTargets;
+    expect(overridden).toEqual({
+      bmrKcal: 1509.5,
+      tdeeKcal: 2075.6,
+      targetKcal: 2100,
+      targetProteinG: 150,
+      targetFatG: 70,
+      targetCarbsG: 218,
+      toleranceRatio: 0.05,
+      isManualOverride: true,
+    });
+  });
+
+  it("returns the cheapest over_budget pair on Silpo/no-Codex when no ready dish fits the budget", async () => {
+    const { options, generate } = setup();
+    const fillet = template("fillet", "куряче філе", { mealSlot: "lunch" });
+    const menu = await createMealMenu(
+      { ...profile, budgetPerDay: 20 },
+      branch,
+      { ...mock, provider: "silpo" },
+      new MealPlanner([rice, fillet, potato]),
+      options,
+    );
+    expect(menu.isOverBudget).toBe(true);
+    expect(menu.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
+    expect(menu.totalPrice).toBe(54);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("returns an honest over_budget menu with Codex when nothing fits the budget", async () => {
+    const { options, generate } = setup();
+    const fillet = template("fillet", "куряче філе", { mealSlot: "lunch" });
+    // Ready pair rice + fillet cheapens to 131.9 UAH; Codex returns cheaper buckwheat + potato = 54 UAH (still > budget 20)
+    generate.mockResolvedValueOnce(response(buckwheat, potato));
+    const codexCheaper = await createMealMenu(
+      { ...profile, budgetPerDay: 20 },
+      branch,
+      mock,
+      new MealPlanner([rice, fillet]),
+      options,
+    );
+    expect(codexCheaper.isOverBudget).toBe(true);
+    expect(codexCheaper.totalPrice).toBe(54);
+    expect(codexCheaper.dishes.map(({ title }) => title)).toEqual([buckwheat.title, potato.title]);
+    expect(codexCheaper.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["accepted"]);
+
+    // Ready pair rice + potato cheapens to 54 UAH; Codex returns more expensive buckwheat + fillet (131.9 UAH) -> falls back to cheaper ready pair
+    generate.mockResolvedValueOnce(response(buckwheat, fillet));
+    const readyCheaper = await createMealMenu(
+      { ...profile, budgetPerDay: 20 },
+      branch,
+      mock,
+      new MealPlanner([rice, potato]),
+      options,
+    );
+    expect(readyCheaper.isOverBudget).toBe(true);
+    expect(readyCheaper.totalPrice).toBe(54);
+    expect(readyCheaper.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
+    expect(readyCheaper.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible"]);
+  });
+
+  it("still throws NoMatchingDishesError when no dishes match non-budget constraints", async () => {
+    const { options } = setup();
+    await expect(
+      createMealMenu({ ...profile, appliances: ["kettle"] }, branch, mock, new MealPlanner([rice, potato]), options),
+    ).rejects.toBeInstanceOf(NoMatchingDishesError);
   });
 });

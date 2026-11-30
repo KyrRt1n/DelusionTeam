@@ -1,5 +1,5 @@
+import type { PromptNutritionTargets } from "../nutrition/NutritionCalculator.js";
 import type { Unit } from "../ports/StoreCatalogPort.js";
-import type { ManualNutritionOverride } from "../profile/types.js";
 import type { RecipeIdentity } from "./recipeIdentity.js";
 import type { PlannerInput } from "./MealPlanner.js";
 import type { CodexRecipeProvenance, RecipeTemplate } from "./types.js";
@@ -13,7 +13,7 @@ export interface CatalogIngredient {
 export interface RecipeGenerationInput extends PlannerInput {
   count: number;
   budgetPerDay: number;
-  nutritionTargets: ManualNutritionOverride | null;
+  nutritionTargets: PromptNutritionTargets;
   catalog: readonly CatalogIngredient[];
   avoid: readonly RecipeIdentity[];
   selected: ReadonlyArray<{
