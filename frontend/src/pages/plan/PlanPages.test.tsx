@@ -71,6 +71,16 @@ describe("real plan pages", () => {
     expect(plain).toContain("Обсмажте філе до готовності.");
   });
 
+  it("links the dish to its original recipe only when it has a source", () => {
+    const source = { name: "Євген Клопотенко", url: "https://klopotenko.com/udon-z-kurkoyu-ta-ovochamy-vid-yevgena-klopotenka/" };
+    const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, source }] };
+    const html = render(planRoutes.dish(planId, dishId), plan);
+    expect(html).toContain(`href="${source.url}"`);
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(text(html)).toContain("Рецепт за мотивами: Євген Клопотенко");
+    expect(render(planRoutes.dish(planId, dishId))).not.toContain("Оригінальний рецепт");
+  });
+
   it("renders explicit states for an unknown dish and a missing plan", () => {
     expect(text(render(planRoutes.dish(planId, "nope")))).toContain("Страву не знайдено");
     expect(text(render(planRoutes.result(planId), null))).toContain("План не знайдено");

@@ -81,6 +81,12 @@ export default function PlanDishPage() {
                 <li key={step.order}><span>{step.order}</span><div><p>{step.instruction}</p></div></li>
               ))}
             </ol>
+            {dish.source && (
+              <p className="recipe-source">
+                Рецепт за мотивами: {dish.source.name}.{" "}
+                <a href={dish.source.url} target="_blank" rel="noopener noreferrer">Оригінальний рецепт</a>
+              </p>
+            )}
           </section>
 
           <ButtonLink fullWidth to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>

@@ -1123,3 +1123,15 @@
   .product-card-photo { max-width: 200px; justify-self: center; }
   .product-card-facts div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+.recipe-source {
+  margin: 16px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.recipe-source a {
+  color: var(--color-primary);
+  font-weight: 700;
+}

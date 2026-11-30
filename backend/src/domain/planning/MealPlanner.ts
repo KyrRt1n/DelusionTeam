@@ -87,6 +87,7 @@ export class MealPlanner {
       })),
       steps: recipe.steps.map((instruction, index) => ({ order: index + 1, instruction })),
       containsAllergens: [...recipe.containsAllergens],
+      source: recipe.source ? { ...recipe.source } : null,
     }));
   }
 }

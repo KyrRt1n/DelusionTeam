@@ -31,6 +31,12 @@ const InstructionsSchema = z.object({
   replacements: z.record(z.string()),
   /** ingredientId -> https photo of its product; absent in plans saved before photos were stored */
   images: z.record(z.string().url().startsWith("https://")).optional().default({}),
+  /** original recipe (ADR 0010); absent in plans saved before sources were stored */
+  source: z
+    .object({ name: z.string().min(1), url: z.string().url().startsWith("https://") })
+    .nullable()
+    .optional()
+    .default(null),
 });
 
 const NutritionSchema = z.object({
@@ -83,6 +89,7 @@ function toPlan(row: Row): StoredMealPlan {
       })),
       steps: instructions.steps,
       containsAllergens: instructions.containsAllergens,
+      source: instructions.source,
     });
     for (const ingredient of ordered) {
       const match = ingredient.productMatch;
@@ -155,6 +162,7 @@ function mealsData(plan: StoredMealPlan) {
         ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
         replacements,
         images,
+        ...(dish.source ? { source: { name: dish.source.name, url: dish.source.url } } : {}),
       },
       ingredients: {
         create: dish.ingredients.map((ingredient) => {

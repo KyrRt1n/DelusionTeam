@@ -62,6 +62,15 @@ describe("mealPlanClient", () => {
     expect(isMealPlanResult({ ...samplePlan, nutrition: { ...samplePlan.nutrition, perServing: { ...samplePlan.nutrition.perServing, kcal: -1 } } })).toBe(false);
   });
 
+  it("accepts a dish recipe source only as a named https link", () => {
+    const withSource = (source: unknown) => ({ ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, source }] });
+    expect(isMealPlanResult(withSource({ name: "Євген Клопотенко", url: "https://klopotenko.com/x/" }))).toBe(true);
+    expect(isMealPlanResult(withSource(null))).toBe(true);
+    expect(isMealPlanResult(withSource({ name: "x", url: "javascript:alert(1)" }))).toBe(false);
+    expect(isMealPlanResult(withSource({ name: "x", url: "http://klopotenko.com/x/" }))).toBe(false);
+    expect(isMealPlanResult(withSource({ name: "", url: "https://klopotenko.com/x/" }))).toBe(false);
+  });
+
   it("AC-US-5.5-01 rejects an unknown allergen warning reason or allergen value", () => {
     const [first, second] = samplePlan.matchedIngredients;
     const bad = { ...first!, allergenRisk: { status: "warning", relevantAllergens: ["eggs"], warningReasons: ["looks_safe"] } };

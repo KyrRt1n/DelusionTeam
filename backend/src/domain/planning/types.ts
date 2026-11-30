@@ -22,6 +22,15 @@ export interface RecipeTemplate {
   ingredients: RecipeIngredientTemplate[];
   steps: string[];
   containsAllergens: Allergen[];
+  /** original recipe this template is based on (ADR 0010); absent for our own recipes */
+  source?: RecipeSource;
+}
+
+export interface RecipeSource {
+  /** author or site shown in the attribution, e.g. "Євген Клопотенко" */
+  name: string;
+  /** https page of the original recipe */
+  url: string;
 }
 
 export interface PlannedIngredient {
@@ -43,6 +52,8 @@ export interface PlannedDish {
   ingredients: PlannedIngredient[];
   steps: Array<{ order: number; instruction: string }>;
   containsAllergens: Allergen[];
+  /** original recipe the dish is based on; null/absent for our own recipes and older plans */
+  source?: RecipeSource | null;
 }
 
 export interface PlannedProduct {

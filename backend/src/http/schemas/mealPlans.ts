@@ -57,6 +57,8 @@ const DishSchema = z.object({
   steps: z.array(z.object({ order: z.number().int().positive(), instruction: z.string().min(1) })),
   containsAllergens: z.array(z.enum(ALLERGEN_VALUES)),
   nutrition: NutritionTotalsSchema,
+  /** original recipe the dish is based on (ADR 0010); null for Cooksi's own recipes */
+  source: z.object({ name: z.string().min(1), url: z.string().url().startsWith("https://") }).nullable(),
 });
 
 const ProductMatchSchema = z.object({
@@ -234,6 +236,7 @@ export function toMealPlanResult(plan: StoredMealPlan, currentAllergens: readonl
       ingredients: dish.ingredients.map(({ ingredientId, canonicalName, amount, unit, optional }) => ({ ingredientId, canonicalName, amount, unit, optional })),
       steps: dish.steps,
       containsAllergens: dish.containsAllergens,
+      source: dish.source ?? null,
       nutrition: totals(NutritionCalculator.forDish(dish, plan.lines, plan.servings)),
     })),
     matchedIngredients: plan.lines.map((line) => {

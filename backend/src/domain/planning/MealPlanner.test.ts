@@ -77,3 +77,24 @@ describe("MealPlanner", () => {
     expect(dishes.map((dish) => dish.title)).toEqual(["Хек з овочами в духовці"]);
   });
 });
+
+describe("MealPlanner recipe source", () => {
+  const recipe = (id: string, source?: { name: string; url: string }) => ({
+    id,
+    title: `Страва ${id}`,
+    mealSlot: id === "a" ? ("lunch" as const) : ("dinner" as const),
+    requiredAppliances: ["stove" as const],
+    minutes: 10,
+    ingredients: [{ canonicalName: "картопля", amountPerServing: 100, unit: "g" as const }],
+    steps: ["Зваріть."],
+    containsAllergens: [],
+    ...(source ? { source } : {}),
+  });
+
+  it("copies the original recipe link and leaves our own recipes without one", () => {
+    const source = { name: "Євген Клопотенко", url: "https://klopotenko.com/x/" };
+    const dishes = new MealPlanner([recipe("a", source), recipe("b")], () => "id").plan(base);
+    expect(dishes.map((dish) => dish.source)).toEqual([source, null]);
+    expect(dishes[0]!.source).not.toBe(source);
+  });
+});

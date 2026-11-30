@@ -350,6 +350,9 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 - **Omitted fields:** `dailyNutritionTarget`, `isDemoProfile`, `dishes[].draftKcalEstimate`,
   `dishes[].draftProteinEstimate`. `dishes[].containsAllergens` comes from the recipe template.
+- **Recipe source ([ADR-0010](adr/0010-curated-recipes-from-trusted-sites.md)):** `dishes[].source =
+  { name, url } | null` — the original recipe (https page of a trusted recipe site) a template is based
+  on; `null` for Cooksi's own recipes and for plans saved before sources were stored.
 - **Nutrition (US-5.4):** `matchedIngredients[].nutrition = { source, perServing | null }` from product
   data only (per 100 g/ml × amount ÷ servings; pieces have no weight → `unknown`); `dishes[].nutrition` and
   top-level `nutrition` = `{ perServing, total, isComplete, source, unknownIngredientIds }` — sums cover
