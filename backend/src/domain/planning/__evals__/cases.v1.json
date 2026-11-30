@@ -162,9 +162,8 @@
       },
       "mockGeneratorRecipes": [],
       "invariants": {
-        "expectSuccess": false,
-        "expectedErrorName": "NoMatchingDishesError",
-        "planNotSaved": true
+        "expectSuccess": true,
+        "expectedStatus": "over_budget"
       }
     },
     {

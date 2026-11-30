@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MockCatalogAdapter } from "../../../infra/catalog/MockCatalogAdapter.js";
 import { MOCK_PRODUCTS } from "../../../infra/catalog/mockCatalogData.js";
 import { recipePrompt } from "../../../infra/llm/codexRecipePrompt.js";
+import { computeDailyNutritionTarget, toPromptNutritionTargets } from "../../nutrition/NutritionCalculator.js";
 import type { UserProfile } from "../../profile/types.js";
 import { createMealMenu } from "../createMealMenu.js";
 import { MealPlanner, NoMatchingDishesError } from "../MealPlanner.js";
@@ -40,7 +41,7 @@ describe("Prompt injection defense", () => {
       servings: 1,
       count: 1,
       budgetPerDay: 300,
-      nutritionTargets: null,
+      nutritionTargets: toPromptNutritionTargets(computeDailyNutritionTarget(baseProfile)),
       catalog: [{ canonicalName: payload, unit: "g", packages: [{ size: 500, price: 50 }] }],
       avoid: [],
       selected: [],

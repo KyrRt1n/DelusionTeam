@@ -85,6 +85,7 @@ const evalCaseSchema = z.object({
     .optional(),
   invariants: z.object({
     expectSuccess: z.boolean(),
+    expectedStatus: z.enum(["ready", "over_budget"]).optional(),
     expectedErrorName: z.string().optional(),
     planNotSaved: z.boolean().optional(),
     maxTotalPrice: z.number().optional(),
@@ -256,6 +257,9 @@ function createService(evalCase: EvalCase, catalog: StoreCatalogPort, adapter: M
 function assertPlanInvariants(plan: StoredMealPlan, evalCase: EvalCase, baselinePlan?: StoredMealPlan): void {
   const inv = evalCase.invariants;
 
+  if (inv.expectedStatus !== undefined) {
+    expect(plan.status).toBe(inv.expectedStatus);
+  }
   if (inv.maxTotalPrice !== undefined) {
     expect(plan.totalPrice).toBeLessThanOrEqual(inv.maxTotalPrice);
   }
@@ -371,7 +375,16 @@ function assertPlanInvariants(plan: StoredMealPlan, evalCase: EvalCase, baseline
       servings: plan.servings,
       count: 1,
       budgetPerDay: plan.budget,
-      nutritionTargets: null,
+      nutritionTargets: {
+        bmrKcal: 1509.5,
+        tdeeKcal: 2075.6,
+        targetKcal: 2075.6,
+        targetProteinG: 142.7,
+        targetFatG: 63.4,
+        targetCarbsG: 233.5,
+        toleranceRatio: 0.05,
+        isManualOverride: false,
+      },
       catalog: [
         {
           canonicalName: evalCase.catalogOverrides?.injectedProductName ?? "рис",
