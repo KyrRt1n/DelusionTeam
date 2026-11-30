@@ -1,7 +1,7 @@
 # Звіт про якість — Практична 6
 
 - Дата: 2026-12-01. Гілка: `feat/klopotenko-recipes` (злито з `main`).
-- Команда запуску: `npm run verify` → **905 тестів зелені** (frontend 450, backend 440, контрактні 15), lint і typecheck без помилок.
+- Команда запуску: `npm run verify` → **907 тестів зелені** (frontend 450, backend 442, контрактні 15), lint і typecheck без помилок.
 - Стратегія: [testing-strategy.md](testing-strategy.md).
 
 ## 1. Історії та сценарії, покриті автотестами
