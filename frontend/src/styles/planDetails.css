@@ -1135,3 +1135,64 @@
   color: var(--color-primary);
   font-weight: 700;
 }
+
+/* Store photos next to dish ingredients and on the replacement screen. */
+.ingredient-photo {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: white;
+  object-fit: contain;
+}
+
+.ingredient-photo--empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+}
+
+.ingredient-list li > .ingredient-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ingredient-product-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ingredient-product-open:hover,
+.ingredient-product-open:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+
+.current-product-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: white;
+  object-fit: contain;
+}
+
+.current-product-photo--empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+}
+
+.current-product--previous {
+  grid-template-columns: auto 1fr;
+  margin-bottom: -20px;
+  opacity: 0.7;
+}
+
+.current-product--previous strong { text-decoration: line-through; }
+
+.plan-saved-note--stale {
+  border-color: #e2cfac;
+  background: #fff7ee;
+}

@@ -29,6 +29,7 @@ export type PortionInfo = { scale: number; canMakeSmaller: boolean; canMakeLarge
 export type PlanIngredient = { ingredientId: string; canonicalName: string; amount: number; unit: PlanUnit; optional: boolean };
 export type PlanDish = {
   dishId: string;
+  source?: "template" | "codex";
   title: string;
   mealSlot: MealSlot;
   requiredAppliances: string[];
@@ -38,7 +39,7 @@ export type PlanDish = {
   containsAllergens: string[];
   nutrition: NutritionTotals;
   /** original recipe the dish is based on; null/absent for Cooksi's own recipes */
-  source?: { name: string; url: string } | null;
+  attribution?: { name: string; url: string } | null;
 };
 export type PlanMatch = {
   ingredientId: string;
@@ -77,6 +78,10 @@ export type ShoppingItem = {
   imageUrl?: string | null;
 };
 export type PlanSummaryData = { totalPrice: number; budget: number; isOverBudget: boolean; overBudgetBy: number };
+const GENERATION_FAILURES = ["cli_failed", "draft_rejected", "plan_ineligible", "duplicates"] as const;
+export type PlanGeneration =
+  | { status: "completed"; attempts: 1 | 2 }
+  | { status: "fallback"; attempts: 1 | 2; reason: (typeof GENERATION_FAILURES)[number] };
 export type MealPlanResult = {
   mealPlanId: string;
   status: "ready" | "over_budget";
@@ -89,6 +94,7 @@ export type MealPlanResult = {
   allergens: Allergen[];
   nutrition: NutritionTotals;
   dishes: PlanDish[];
+  generation?: PlanGeneration;
   matchedIngredients: MatchedIngredient[];
   shoppingList: { items: ShoppingItem[]; missingIngredientIds: string[]; isComplete: boolean };
   summary: PlanSummaryData;
@@ -193,6 +199,7 @@ function isShoppingItem(value: unknown): value is ShoppingItem {
 
 function isDish(value: unknown): value is PlanDish {
   return isRecord(value)
+    && (value["source"] === undefined || value["source"] === "template" || value["source"] === "codex")
     && isString(value["dishId"]) && isString(value["title"]) && isOneOf(SLOTS)(value["mealSlot"]) && isPositive(value["minutes"])
     && isArrayOf(value["requiredAppliances"], isString) && isArrayOf(value["containsAllergens"], isString)
     && isArrayOf(value["ingredients"], (item): item is PlanIngredient =>
@@ -201,10 +208,10 @@ function isDish(value: unknown): value is PlanDish {
     && isArrayOf(value["steps"], (item): item is { order: number; instruction: string } =>
       isRecord(item) && isNumber(item["order"]) && isString(item["instruction"]))
     && isNutritionTotals(value["nutrition"])
-    && isRecipeSource(value["source"]);
+    && isRecipeAttribution(value["attribution"]);
 }
 
-function isRecipeSource(value: unknown): boolean {
+function isRecipeAttribution(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   return isRecord(value) && isString(value["name"]) && value["url"] !== null && isHttpsUrlOrNull(value["url"]);
 }
@@ -226,6 +233,11 @@ function isMatchedIngredient(value: unknown): value is MatchedIngredient {
     && isAllergenRisk(value["allergenRisk"]);
 }
 
+function isGeneration(value: unknown): value is PlanGeneration {
+  return isRecord(value) && (value["attempts"] === 1 || value["attempts"] === 2)
+    && (value["status"] === "completed" || (value["status"] === "fallback" && isOneOf(GENERATION_FAILURES)(value["reason"])));
+}
+
 export function isMealPlanResult(value: unknown): value is MealPlanResult {
   if (!isRecord(value)) return false;
   const list = value["shoppingList"];
@@ -238,6 +250,7 @@ export function isMealPlanResult(value: unknown): value is MealPlanResult {
     && typeof portion["canMakeSmaller"] === "boolean" && typeof portion["canMakeLarger"] === "boolean"
     && isArrayOf(value["allergens"], isAllergen) && isNutritionTotals(value["nutrition"])
     && isArrayOf(value["dishes"], isDish) && isArrayOf(value["matchedIngredients"], isMatchedIngredient)
+    && (value["generation"] === undefined || isGeneration(value["generation"]))
     && isRecord(list) && isArrayOf(list["items"], isShoppingItem) && isArrayOf(list["missingIngredientIds"], isString)
     && typeof list["isComplete"] === "boolean"
     && isRecord(summary) && isNonNegative(summary["totalPrice"]) && isPositive(summary["budget"])

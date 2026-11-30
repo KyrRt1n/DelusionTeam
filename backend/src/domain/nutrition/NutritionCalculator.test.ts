@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { MatchedLine, PlannedDish, PlannedProduct } from "../planning/types.js";
 import type { NutritionInfo } from "../ports/StoreCatalogPort.js";
-import { ingredientNutrition, NutritionCalculator } from "./NutritionCalculator.js";
+import type { UserProfile } from "../profile/types.js";
+import {
+  ACTIVITY_COEFFICIENTS,
+  computeDailyNutritionTarget,
+  computeTargetKcal,
+  computeTdee,
+  GOAL_MODIFIERS,
+  ingredientNutrition,
+  NutritionCalculator,
+  toPromptNutritionTargets,
+} from "./NutritionCalculator.js";
 
 const product = (id: string, nutritionPer100g: NutritionInfo | null): PlannedProduct => ({
   providerProductId: id,
@@ -82,5 +92,99 @@ describe("NutritionCalculator (US-5.4)", () => {
     expect(totals).toMatchObject({ isComplete: true, source: "product", unknownIngredientIds: [] });
     expect(totals.total?.kcal).toBeCloseTo(440 + 179.8, 1);
     expect(totals.perServing?.kcal).toBeCloseTo((440 + 179.8) / 2, 1);
+  });
+});
+
+const demoProfile: UserProfile = {
+  userId: "3f2a1b0c-9d8e-4a7b-8c6d-5e4f3a2b1c0d",
+  sex: "male",
+  ageYears: 25,
+  heightCm: 180,
+  weightKg: 73,
+  targetWeightKg: null,
+  activityLevel: "moderate",
+  goal: "maintain",
+  manualOverride: null,
+  isDemoProfile: true,
+  appliances: ["stove"],
+  budgetPerDay: 500,
+  budgetLevel: null,
+  servings: 2,
+  maxCookingMinutes: 30,
+  allergens: [],
+  exclusions: [],
+  goalFreeText: null,
+  updatedAt: "2026-11-26T00:00:00.000Z",
+};
+
+describe("DailyNutritionTarget (COOKBOOK_CONSTRAINTS.md §1)", () => {
+  it("applies exact activity coefficients and goal modifiers", () => {
+    expect(ACTIVITY_COEFFICIENTS).toEqual({
+      sedentary: 1.2,
+      light: 1.375,
+      moderate: 1.55,
+      high: 1.725,
+      very_high: 1.9,
+    });
+    expect(GOAL_MODIFIERS).toEqual({
+      lose_weight: 0.825,
+      maintain: 1.0,
+      gain_muscle: 1.125,
+    });
+    expect(computeTdee(1735, "moderate")).toBeCloseTo(2689.25, 5);
+    expect(computeTargetKcal(2689.25, "lose_weight")).toBeCloseTo(2218.63125, 5);
+    expect(computeTargetKcal(2689.25, "gain_muscle")).toBeCloseTo(3025.40625, 5);
+  });
+
+  it("computes DailyNutritionTarget from anthropometrics and strips PII for prompt targets", () => {
+    const fixedNow = new Date("2026-11-30T10:00:00.000Z");
+    const target = computeDailyNutritionTarget(demoProfile, fixedNow);
+    expect(target).toEqual({
+      userId: demoProfile.userId,
+      bmrKcal: 1735,
+      tdeeKcal: 2689.3,
+      targetKcal: 2689.3,
+      targetProteinG: 184.9,
+      targetFatG: 82.2,
+      targetCarbsG: 302.5,
+      toleranceRatio: 0.05,
+      isManualOverride: false,
+      computedAt: "2026-11-30T10:00:00.000Z",
+    });
+
+    const promptTargets = toPromptNutritionTargets(target);
+    expect(promptTargets).toEqual({
+      bmrKcal: 1735,
+      tdeeKcal: 2689.3,
+      targetKcal: 2689.3,
+      targetProteinG: 184.9,
+      targetFatG: 82.2,
+      targetCarbsG: 302.5,
+      toleranceRatio: 0.05,
+      isManualOverride: false,
+    });
+    expect("userId" in promptTargets).toBe(false);
+    expect("computedAt" in promptTargets).toBe(false);
+  });
+
+  it("honors manualOverride directly while still reporting computed BMR and TDEE", () => {
+    const fixedNow = new Date("2026-11-30T10:00:00.000Z");
+    const target = computeDailyNutritionTarget({
+      ...demoProfile,
+      goal: "lose_weight",
+      manualOverride: { kcal: 1950, proteinG: 140, fatG: 65, carbsG: 201 },
+    }, fixedNow);
+    expect(target).toEqual({
+      userId: demoProfile.userId,
+      bmrKcal: 1735,
+      tdeeKcal: 2689.3,
+      targetKcal: 1950,
+      targetProteinG: 140,
+      targetFatG: 65,
+      targetCarbsG: 201,
+      toleranceRatio: 0.05,
+      isManualOverride: true,
+      computedAt: "2026-11-30T10:00:00.000Z",
+    });
   });
 });

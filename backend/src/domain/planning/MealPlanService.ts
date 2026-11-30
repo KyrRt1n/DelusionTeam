@@ -4,13 +4,13 @@
 // Domain code: talks to the outside only through StoreCatalogPort and the repository port.
 
 import { randomUUID } from "node:crypto";
+import type { AuditService } from "../audit/AuditService.js";
 import { BasketService } from "../basket/BasketService.js";
-import { CatalogMatcher } from "../catalog/CatalogMatcher.js";
 import { ReplacementService } from "../catalog/ReplacementService.js";
 import { nextPortionScale, resizeDishes, resizeLines, type ResizeDirection } from "../nutrition/PortionEstimator.js";
 import { isProductNotFound, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { Allergen, UserProfile } from "../profile/types.js";
-import { normalizeExclusions } from "./exclusions.js";
+import { createMealMenu, type MealMenuOptions } from "./createMealMenu.js";
 import type { MealPlanner } from "./MealPlanner.js";
 import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "./types.js";
 
@@ -97,12 +97,16 @@ export const MAX_LISTED_PLANS = 50;
 export const RECENT_PLANS_TO_ROTATE = 20;
 
 export class MealPlanService {
+  private readonly creations = new Map<string, Promise<unknown>>();
+
   constructor(
     private readonly repository: MealPlanRepository,
     private readonly planner: MealPlanner,
     private readonly resolveCatalog: CatalogResolver,
     private readonly newId: () => string = randomUUID,
     private readonly now: () => Date = () => new Date(),
+    private readonly menuOptions?: MealMenuOptions,
+    private readonly audit?: AuditService,
   ) {}
 
   catalogFor(userId: string): Promise<CatalogContext> {
@@ -111,46 +115,54 @@ export class MealPlanService {
 
   /** Builds a plan without storing it, so the caller can validate its response before save(). */
   async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
-    const { catalog, provider } = context ?? (await this.resolveCatalog(profile.userId));
+    const resolved = context ?? (await this.resolveCatalog(profile.userId));
     const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
-    const dishes = this.planner.plan(profile, recent.map((plan) => plan.dishTitles));
-    const constraints = { allergens: profile.allergens, exclusions: normalizeExclusions(profile.exclusions) };
-    const matched = await new CatalogMatcher(catalog).match(branchId, dishes, constraints);
-    const lines = await new BasketService(catalog).cheapenOnce(
-      branchId,
-      dishes,
-      matched,
-      profile.budgetPerDay,
-      profile.exclusions,
-      profile.allergens,
+    const { isOverBudget, ...menu } = await createMealMenu(
+      profile, branchId, resolved, this.planner, this.menuOptions, recent.map((plan) => plan.dishTitles),
     );
     const createdAt = this.now();
-    return this.withTotals(
-      {
-        id: this.newId(),
-        userId: profile.userId,
-        status: "ready",
-        branchId,
-        catalogProvider: provider,
-        portionScale: 1,
-        allergens: [...profile.allergens],
-        exclusions: [...profile.exclusions],
-        budget: profile.budgetPerDay,
-        servings: profile.servings,
-        goal: profile.goal,
-        totalPrice: 0,
-        createdAt,
-        updatedAt: createdAt,
-        dishes,
-        lines,
-      },
-      dishes,
-      lines,
-    );
+    return {
+      ...menu,
+      id: this.newId(),
+      userId: profile.userId,
+      status: isOverBudget ? "over_budget" : "ready",
+      branchId,
+      catalogProvider: resolved.provider,
+      portionScale: 1,
+      allergens: [...profile.allergens],
+      exclusions: [...profile.exclusions],
+      budget: profile.budgetPerDay,
+      servings: profile.servings,
+      goal: profile.goal,
+      createdAt,
+      updatedAt: createdAt,
+    };
   }
 
-  save(plan: StoredMealPlan): Promise<void> {
-    return this.repository.save(plan);
+  async create<T>(
+    profile: UserProfile, branchId: string, context: CatalogContext, response: (plan: StoredMealPlan) => T,
+  ): Promise<T> {
+    // Within this server, a user's next generation checks history after the previous plan is saved.
+    const run = (this.creations.get(profile.userId) ?? Promise.resolve()).catch(() => undefined).then(async () => {
+      const started = performance.now();
+      const plan = await this.draft(profile, branchId, context);
+      const result = response(plan);
+      await this.repository.save(plan);
+      this.audit?.log("meal_plan_created", {
+        planId: plan.id,
+        status: plan.status,
+        provider: plan.catalogProvider,
+        dishCount: plan.dishes.length,
+        latencyMs: Math.round(performance.now() - started),
+      });
+      return result;
+    });
+    this.creations.set(profile.userId, run);
+    try {
+      return await run;
+    } finally {
+      if (this.creations.get(profile.userId) === run) this.creations.delete(profile.userId);
+    }
   }
 
   get(userId: string, id: string): Promise<StoredMealPlan | null> {
@@ -219,8 +231,9 @@ export class MealPlanService {
     current: { allergens: readonly Allergen[]; exclusions: readonly string[] } = { allergens: [], exclusions: [] },
     options: ChangeOptions = {},
   ): Promise<StoredMealPlan | null> {
+    const started = performance.now();
     const context = await this.resolveCatalog(userId);
-    return this.change(userId, planId, options, async (plan) => {
+    const updated = await this.change(userId, planId, options, async (plan) => {
       if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
       const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
       const widened = {
@@ -232,15 +245,37 @@ export class MealPlanService {
       const lines = await new ReplacementService(context.catalog).replace(widened, branchId, ingredientId);
       return { plan: widened, dishes: plan.dishes, lines };
     });
+    if (updated) {
+      this.audit?.log("meal_plan_product_replaced", {
+        planId: updated.id,
+        status: updated.status,
+        provider: updated.catalogProvider,
+        ingredientId,
+        latencyMs: Math.round(performance.now() - started),
+      });
+    }
+    return updated;
   }
 
   /** US-5.8: changes the whole plan by ±10% of its original amounts per press; products stay the same. */
   async resize(userId: string, planId: string, direction: ResizeDirection, options: ChangeOptions = {}): Promise<StoredMealPlan | null> {
-    return this.change(userId, planId, options, async (plan) => {
+    const started = performance.now();
+    const updated = await this.change(userId, planId, options, async (plan) => {
       const portionScale = nextPortionScale(plan.portionScale, direction);
       const dishes = resizeDishes(plan.dishes, portionScale);
       return { plan: { ...plan, portionScale }, dishes, lines: resizeLines(dishes, plan.lines) };
     });
+    if (updated) {
+      this.audit?.log("meal_plan_resized", {
+        planId: updated.id,
+        status: updated.status,
+        provider: updated.catalogProvider,
+        direction,
+        portionScale: updated.portionScale,
+        latencyMs: Math.round(performance.now() - started),
+      });
+    }
+    return updated;
   }
 
   /**

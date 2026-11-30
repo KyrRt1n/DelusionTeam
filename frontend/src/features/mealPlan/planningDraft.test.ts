@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initialMealPlanForm } from "./demoData.js";
-import { createPlanningDraft as freshDraft, getAvailablePlanningStep, getNavigablePlanningStep, hasSelectedStore, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
+import { clearStoreOnCatalogChange, createPlanningDraft as freshDraft, getAvailablePlanningStep, getNavigablePlanningStep, hasSelectedStore, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
 
 // A draft after the store step: the branch id comes from GET /api/branches.
 const createPlanningDraft = () => {
@@ -106,5 +106,29 @@ describe("planning draft progress", () => {
     expect(getNavigablePlanningStep(invalid)).toBe(1);
     expect(invalid.reachedStep).toBe(4);
     expect(invalid.form.budget).toBe(draft.form.budget);
+  });
+});
+
+describe("catalog switch", () => {
+  const picked = (provider: "mock" | "silpo" | null) => {
+    const draft = reachPlanningStep(createPlanningDraft(), 3);
+    return { ...draft, form: { ...draft.form, storeProvider: provider } };
+  };
+
+  it("clears a branch of the other catalog and sends the wizard back to the store step", () => {
+    const cleared = clearStoreOnCatalogChange(picked("silpo"), "mock");
+    expect(cleared.form).toMatchObject({ storeId: "", storeName: "", storeMeta: "", storeProvider: null });
+    expect(hasSelectedStore(cleared.form)).toBe(false);
+    expect(getNavigablePlanningStep(cleared)).toBe(1);
+    expect(cleared.form.budget).toBe(picked("silpo").form.budget);
+  });
+
+  it("keeps the draft untouched for the same catalog, no store or an unknown origin", () => {
+    const same = picked("mock");
+    expect(clearStoreOnCatalogChange(same, "mock")).toBe(same);
+    const unknown = picked(null);
+    expect(clearStoreOnCatalogChange(unknown, "silpo")).toBe(unknown);
+    const empty = freshDraft();
+    expect(clearStoreOnCatalogChange(empty, "silpo")).toBe(empty);
   });
 });

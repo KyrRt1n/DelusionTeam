@@ -23,14 +23,31 @@ export interface RecipeTemplate {
   steps: string[];
   containsAllergens: Allergen[];
   /** original recipe this template is based on (ADR 0010); absent for our own recipes */
-  source?: RecipeSource;
+  attribution?: RecipeAttribution;
 }
 
-export interface RecipeSource {
+export interface RecipeAttribution {
   /** author or site shown in the attribution, e.g. "Євген Клопотенко" */
   name: string;
   /** https page of the original recipe */
   url: string;
+}
+
+export interface CodexRecipeProvenance {
+  cliVersion: string;
+  modelId: string;
+  promptVersion: string;
+}
+
+export type RecipeSource = "template" | "codex";
+export const GENERATION_FAILURES = ["cli_failed", "draft_rejected", "plan_ineligible", "duplicates"] as const;
+export type GenerationFailure = (typeof GENERATION_FAILURES)[number];
+
+export interface GenerationAttempt {
+  outcome: "accepted" | GenerationFailure;
+  modelId: string;
+  promptVersion: string;
+  latencyMs: number;
 }
 
 export interface PlannedIngredient {
@@ -45,6 +62,7 @@ export interface PlannedIngredient {
 
 export interface PlannedDish {
   dishId: string;
+  source?: RecipeSource;
   title: string;
   mealSlot: MealSlot;
   requiredAppliances: Appliance[];
@@ -53,7 +71,7 @@ export interface PlannedDish {
   steps: Array<{ order: number; instruction: string }>;
   containsAllergens: Allergen[];
   /** original recipe the dish is based on; null/absent for our own recipes and older plans */
-  source?: RecipeSource | null;
+  attribution?: RecipeAttribution | null;
 }
 
 export interface PlannedProduct {
@@ -108,4 +126,5 @@ export interface StoredMealPlan {
   updatedAt: Date;
   dishes: PlannedDish[];
   lines: MatchedLine[];
+  generationAttempts?: GenerationAttempt[];
 }

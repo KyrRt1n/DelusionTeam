@@ -7,6 +7,7 @@ import {
   MealPlanStatus as DbStatus,
   NutritionSource,
   Unit as DbUnit,
+  type AiRun,
   type Ingredient,
   type Meal,
   type MealPlan,
@@ -15,13 +16,15 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import type { MealPlanRepository, MealPlanSummary, UpdateResult } from "../../domain/planning/MealPlanService.js";
-import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "../../domain/planning/types.js";
+import { recipeIdentity } from "../../domain/planning/recipeIdentity.js";
+import { GENERATION_FAILURES, type CatalogProvider, type MatchedLine, type MealPlanStatus, type PlannedDish, type StoredMealPlan } from "../../domain/planning/types.js";
 import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/profile/types.js";
 
 const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
 const InstructionsSchema = z.object({
   position: z.number().int().nonnegative(),
+  source: z.enum(["template", "codex"]).optional(),
   mealSlot: z.enum(["breakfast", "lunch", "dinner", "snack"]),
   requiredAppliances: z.array(z.enum(APPLIANCE_VALUES)),
   containsAllergens: z.array(z.enum(ALLERGEN_VALUES)),
@@ -31,8 +34,8 @@ const InstructionsSchema = z.object({
   replacements: z.record(z.string()),
   /** ingredientId -> https photo of its product; absent in plans saved before photos were stored */
   images: z.record(z.string().url().startsWith("https://")).optional().default({}),
-  /** original recipe (ADR 0010); absent in plans saved before sources were stored */
-  source: z
+  /** link to the original recipe (ADR 0010); absent in plans saved before it was stored */
+  attribution: z
     .object({ name: z.string().min(1), url: z.string().url().startsWith("https://") })
     .nullable()
     .optional()
@@ -49,7 +52,11 @@ const NutritionSchema = z.object({
 const isAllergen = (value: string): value is Allergen => (ALLERGEN_VALUES as readonly string[]).includes(value);
 const toProvider = (value: string): CatalogProvider => (value === "silpo" ? "silpo" : "mock");
 
-type Row = MealPlan & { meals: Array<Meal & { ingredients: Array<Ingredient & { productMatch: ProductMatch | null }> }> };
+const GenerationOutcomeSchema = z.enum(["accepted", ...GENERATION_FAILURES]);
+type Row = MealPlan & {
+  aiRuns: AiRun[];
+  meals: Array<Meal & { ingredients: Array<Ingredient & { productMatch: ProductMatch | null }> }>;
+};
 
 const toDbUnit = (unit: (typeof UNITS)[number]): DbUnit => DbUnit[unit.toUpperCase() as keyof typeof DbUnit];
 const fromDbUnit = (unit: DbUnit): (typeof UNITS)[number] => unit.toLowerCase() as (typeof UNITS)[number];
@@ -75,6 +82,7 @@ function toPlan(row: Row): StoredMealPlan {
     });
     dishes.push({
       dishId: meal.id,
+      ...(instructions.source ? { source: instructions.source } : {}),
       title: meal.title,
       mealSlot: instructions.mealSlot,
       requiredAppliances: instructions.requiredAppliances,
@@ -89,7 +97,7 @@ function toPlan(row: Row): StoredMealPlan {
       })),
       steps: instructions.steps,
       containsAllergens: instructions.containsAllergens,
-      source: instructions.source,
+      attribution: instructions.attribution,
     });
     for (const ingredient of ordered) {
       const match = ingredient.productMatch;
@@ -116,6 +124,10 @@ function toPlan(row: Row): StoredMealPlan {
     }
   }
 
+  const generationAttempts = row.aiRuns.flatMap((run) => {
+    const outcome = GenerationOutcomeSchema.safeParse(run.outcome);
+    return outcome.success ? [{ outcome: outcome.data, modelId: run.model, promptVersion: run.promptVersion, latencyMs: run.latencyMs }] : [];
+  });
   return {
     id: row.id,
     userId: row.userId,
@@ -133,10 +145,14 @@ function toPlan(row: Row): StoredMealPlan {
     updatedAt: row.updatedAt,
     dishes,
     lines,
+    ...(generationAttempts.length > 0 ? { generationAttempts } : {}),
   };
 }
 
-const INCLUDE = { meals: { include: { ingredients: { include: { productMatch: true } } } } } as const;
+const INCLUDE = {
+  meals: { include: { ingredients: { include: { productMatch: true } } } },
+  aiRuns: { orderBy: { createdAt: "asc" } },
+} as const;
 
 /** Nested create of the plan's meals, ingredients and product matches. */
 function mealsData(plan: StoredMealPlan) {
@@ -155,6 +171,7 @@ function mealsData(plan: StoredMealPlan) {
       minutes: dish.minutes,
       instructions: {
         position,
+        ...(dish.source ? { source: dish.source } : {}),
         mealSlot: dish.mealSlot,
         requiredAppliances: dish.requiredAppliances,
         containsAllergens: dish.containsAllergens,
@@ -162,7 +179,7 @@ function mealsData(plan: StoredMealPlan) {
         ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
         replacements,
         images,
-        ...(dish.source ? { source: { name: dish.source.name, url: dish.source.url } } : {}),
+        ...(dish.attribution ? { attribution: { name: dish.attribution.name, url: dish.attribution.url } } : {}),
       },
       ingredients: {
         create: dish.ingredients.map((ingredient) => {
@@ -219,7 +236,19 @@ function scalars(plan: StoredMealPlan) {
 export class PrismaMealPlanRepository implements MealPlanRepository {
   constructor(private readonly client: Pick<PrismaClient, "mealPlan" | "$transaction">) {}
 
+  async recipeHistory(userId: string) {
+    const plans = await this.client.mealPlan.findMany({
+      where: { userId },
+      select: { meals: { select: { instructions: true, ingredients: { select: { canonicalName: true } } } } },
+    });
+    return plans.flatMap(({ meals }) => meals.map(({ instructions, ingredients }) => {
+      const { requiredAppliances, steps } = InstructionsSchema.parse(instructions);
+      return recipeIdentity({ ingredients, requiredAppliances }, steps.map(({ instruction }) => instruction));
+    }));
+  }
+
   async save(plan: StoredMealPlan): Promise<void> {
+    const attempts = plan.generationAttempts ?? [];
     // A single nested create is one transaction: a plan is stored completely or not at all.
     await this.client.mealPlan.create({
       data: {
@@ -229,6 +258,16 @@ export class PrismaMealPlanRepository implements MealPlanRepository {
         createdAt: plan.createdAt,
         updatedAt: plan.updatedAt,
         meals: { create: mealsData(plan) },
+        ...(attempts.length ? {
+          aiRuns: {
+            create: attempts.map((run, index) => ({
+              model: run.modelId, promptVersion: run.promptVersion, latencyMs: run.latencyMs, outcome: run.outcome,
+              // Nested writes can share a timestamp. Preserve the attempt order on reload.
+              createdAt: new Date(plan.createdAt.getTime() - attempts.length + index + 1),
+              ...(run.outcome !== "accepted" ? { validationErrors: [run.outcome] } : {}),
+            })),
+          },
+        } : {}),
       },
     });
   }

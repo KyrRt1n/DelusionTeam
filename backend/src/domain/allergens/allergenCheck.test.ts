@@ -91,3 +91,45 @@ describe("keyword coverage (review findings)", () => {
     expect(checkAllergen("eggs", { name: "Перець", composition: "перець жовтий" })).toBe("absent");
   });
 });
+
+describe("English allergen terms and trace markers", () => {
+  it.each([
+    ["peanuts", "Peanut butter", "roasted peanuts, salt"],
+    ["tree_nuts", "Granola", "oats, honey, almonds, hazelnuts"],
+    ["lactose", "Creamy pasta", "milk, cream, butter, parmesan cheese"],
+    ["gluten", "Wholegrain bread", "wheat flour, rye, barley malt"],
+    ["seafood", "Fish fillet", "atlantic salmon, shrimp, cod"],
+    ["eggs", "Classic mayo", "sunflower oil, egg yolk, mustard"],
+    ["soy", "Vegan tofu", "water, soybeans, soy lecithin"],
+  ] as const)("%s is found in English product %s", (allergen, name, composition) => {
+    expect(checkAllergen(allergen, { name, composition })).toBe("contains");
+  });
+
+  it("detects English 'may contain / traces' clauses as may_contain without direct conflict", () => {
+    const chocolate = { name: "Dark chocolate", composition: "cocoa mass, sugar. May contain traces of tree nuts and milk" };
+    expect(checkAllergen("tree_nuts", chocolate)).toBe("may_contain");
+    expect(checkAllergen("lactose", chocolate)).toBe("may_contain");
+    expect(hasDirectConflict(["tree_nuts", "lactose"], chocolate)).toBe(false);
+    expect(assessAllergenRisk(["tree_nuts"], chocolate)).toEqual({
+      status: "warning",
+      relevantAllergens: ["tree_nuts"],
+      warningReasons: ["possible_trace"],
+    });
+
+    const buckwheat = { name: "Buckwheat groats", composition: "buckwheat, traces of gluten" };
+    expect(checkAllergen("gluten", buckwheat)).toBe("may_contain");
+  });
+
+  it("does not trigger false positives on English lookalike words or negated claims", () => {
+    expect(checkAllergen("eggs", { name: "Grilled eggplant", composition: "eggplant, olive oil" })).toBe("absent");
+    expect(checkAllergen("tree_nuts", { name: "Spiced pumpkin", composition: "butternut squash, nutmeg, coconut" })).toBe("absent");
+    expect(checkAllergen("gluten", { name: "Goat stew", composition: "goat meat, rosemary, carrots" })).toBe("absent");
+    expect(checkAllergen("lactose", { name: "Oat drink", composition: "water, rice, lactose-free, without milk" })).toBe("absent");
+  });
+
+  it("negates '-free' only at a word boundary, not when continuing into another word", () => {
+    expect(checkAllergen("lactose", { name: "Oat drink", composition: "water, milk-free base" })).toBe("absent");
+    expect(checkAllergen("lactose", { name: "Dessert", composition: "milk-freezed cream" })).toBe("contains");
+    expect(checkAllergen("gluten", { name: "Snack", composition: "gluten-freeform mix" })).toBe("contains");
+  });
+});

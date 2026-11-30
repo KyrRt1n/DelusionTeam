@@ -5,6 +5,10 @@ import { planRoutes } from "../../app/routes.js";
 import { DemoCatalogBadge } from "../../components/mealPlan/PlanContextNotes.js";
 import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
+import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
+import PlanProductPhoto from "../../components/mealPlan/PlanProductPhoto.js";
+import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
+import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
@@ -12,7 +16,7 @@ import type { MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
 import { describePlanUpdateError, describePurchase, formatAllergen, formatAmount } from "../../features/mealPlan/planFormat.js";
 import { useReplaceProduct, useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
-type ProductSnapshot = { name: string; providerProductId: string; totalPrice: number } | null;
+type ProductSnapshot = { name: string; providerProductId: string; imageUrl: string | null; totalPrice: number } | null;
 
 /** Everything the replacement screen needs about one ingredient of the plan, or null when it is not in the plan. */
 export function replacementContext(plan: MealPlanResult, ingredientId: string) {
@@ -29,6 +33,7 @@ export default function PlanReplacementPage() {
   const query = useMealPlanResult(planId);
   const replace = useReplaceProduct(planId ?? "");
   const [previous, setPrevious] = useState<ProductSnapshot>(null);
+  const card = useProductCardSelection();
   const message = planQueryMessage(query);
   if (message || !query.data || !planId || !ingredientId) return message;
 
@@ -37,9 +42,15 @@ export default function PlanReplacementPage() {
   if (!context) return <PlanMessage title="Інгредієнт не знайдено" text="У цьому плані немає такого інгредієнта." />;
   const { dish, ingredient, matched, item } = context;
   const succeeded = replace.isSuccess && previous !== null;
+  const changed = succeeded && previous.providerProductId !== (matched.match?.providerProductId ?? "");
 
   const start = () => {
-    setPrevious({ name: matched.match?.name ?? "товар не підібрано", providerProductId: matched.match?.providerProductId ?? "", totalPrice: plan.summary.totalPrice });
+    setPrevious({
+      name: matched.match?.name ?? "товар не підібрано",
+      providerProductId: matched.match?.providerProductId ?? "",
+      imageUrl: item?.imageUrl ?? null,
+      totalPrice: plan.summary.totalPrice,
+    });
     replace.mutate(ingredientId);
   };
 
@@ -55,11 +66,25 @@ export default function PlanReplacementPage() {
           </p>
           <DemoCatalogBadge catalog={plan.catalog} />
 
+          {changed && (
+            <article className="current-product current-product--previous">
+              <ProductPhoto className="current-product-photo" key={previous.imageUrl ?? "none"} src={previous.imageUrl} name={previous.name} />
+              <span>
+                <small>Було</small>
+                <strong>{previous.name}</strong>
+              </span>
+            </article>
+          )}
+
           <article className="current-product">
-            <span className="product-icon" aria-hidden="true"><AppIcon name="package" /></span>
+            {item
+              ? <PlanProductPhoto className="current-product-photo" planId={planId} catalog={plan.catalog} item={item} />
+              : <ProductPhoto className="current-product-photo" src={null} name={ingredient.canonicalName} />}
             <span>
               <small>{succeeded ? "Новий товар" : "Поточний товар"}</small>
-              <strong>{matched.match?.name ?? "Товар не підібрано"}</strong>
+              {item
+                ? <button type="button" className="cart-product-open" aria-haspopup="dialog" onClick={() => card.show(item)}><strong>{item.name}</strong></button>
+                : <strong>{matched.match?.name ?? "Товар не підібрано"}</strong>}
               {item && <p>{describePurchase(item)} · {formatMoney(item.lineTotal)} ({formatMoney(item.price)} за уп.)</p>}
               {!matched.match && <p>Для цього інгредієнта в магазині поки немає товару.</p>}
             </span>
@@ -68,7 +93,7 @@ export default function PlanReplacementPage() {
 
           {succeeded && previous && (
             <div className="success-banner" role="status">
-              {previous.providerProductId === (matched.match?.providerProductId ?? "")
+              {!changed
                 ? "Каталог повернув той самий товар — інгредієнт лишився без змін."
                 : <>Замість «{previous.name}» тепер «{matched.match?.name ?? "—"}». Сума товарів: {formatMoney(previous.totalPrice)} → {formatMoney(plan.summary.totalPrice)}.</>}
             </div>
@@ -96,6 +121,7 @@ export default function PlanReplacementPage() {
           </div>
         </div>
       </section>
+      <ProductCardModal planId={planId} item={card.item} open={card.open} onClose={card.close} />
     </main>
   );
 }

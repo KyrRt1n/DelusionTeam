@@ -350,7 +350,7 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 - **Omitted fields:** `dailyNutritionTarget`, `isDemoProfile`, `dishes[].draftKcalEstimate`,
   `dishes[].draftProteinEstimate`. `dishes[].containsAllergens` comes from the recipe template.
-- **Recipe source ([ADR-0010](adr/0010-curated-recipes-from-trusted-sites.md)):** `dishes[].source =
+- **Recipe attribution ([ADR-0010](adr/0010-curated-recipes-from-trusted-sites.md)):** `dishes[].attribution =
   { name, url } | null` — the original recipe (https page of a trusted recipe site) a template is based
   on; `null` for Cooksi's own recipes and for plans saved before sources were stored.
 - **Nutrition (US-5.4):** `matchedIngredients[].nutrition = { source, perServing | null }` from product
@@ -365,6 +365,11 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 - **List (US-5.7):** `GET /api/meal-plans` returns `MealPlanListItem[]` = `{ mealPlanId, status, createdAt,
   updatedAt, budget, totalPrice, servings, portionScale, branchId, catalog, dishTitles }`.
 - **Added `servings`.**
+- **Recipe provenance:** `dishes[].source` is `"template"` for a ready recipe (including confirmed
+  library recipes and legacy snapshots) or `"codex"` for a recipe generated for this run.
+  After a Codex attempt, optional `generation` is either `{ status: "completed", attempts: 1 | 2 }`
+  or `{ status: "fallback", attempts: 1 | 2, reason: "cli_failed" | "draft_rejected" | "plan_ineligible" | "duplicates" }`.
+  The same metadata is returned when reopening the plan or changing its portions/products.
 - **Added `shoppingList`** — the aggregated purchase: ingredients that share a product are merged and
   `quantity = ceil(Σ need / packageSize)`. `items[]` carry `price`, `quantity`, `lineTotal`, `baseUnit`
   (`g | ml | pcs`), `requiredAmount`, `purchasedAmount`, `leftoverAmount` (≥ 0), `ingredientIds`,
@@ -372,14 +377,16 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
   when any is missing (then `summary.totalPrice` is not a full receipt).
 - `summary.totalPrice = Σ shoppingList.items[].lineTotal`; `matchedIngredients[].match.quantity` is the
   per-ingredient package count and is informational. `isOverBudget = totalPrice > budget`; the budget is
-  `UserProfile.budgetPerDay`. One cheapening attempt (swap of the priciest product) runs before the
-  `over_budget` status is returned; no second attempt.
+  `UserProfile.budgetPerDay`. Menu creation tries one cheaper replacement for an over-budget candidate.
+  Created menus have all required products and stay within budget. Older plans and subsequent
+  portion or product changes can still produce `over_budget`.
 - Statuses produced: `ready`, `over_budget`. `inStock` is always `true` (out-of-stock products are never matched).
 - Branch ids of the mock catalog: `vasylkivska`, `antonovycha`.
-- Deliberate simplifications of the business rules in this version: the planner ignores calories and
-  macros (COOKBOOK_CONSTRAINTS §1.7: no `goal` corridor, no `manualOverride`); when every dish exceeds the
-  time limit it returns `422 NO_MATCHING_DISHES` instead of the repair attempt of §2.4; replacement
-  products are checked against the user's exclusions but carry no allergen data.
+- **Creation:** the request remains `{ branchId }`. If two ready dishes fit together, Cooksi returns them.
+  Otherwise, with the mock catalog it requests the missing number of dishes from the host-local Codex CLI.
+  One retry can replace only duplicates. If generation fails and a ready dish fits, Cooksi returns
+  that dish with `generation.status = "fallback"`. If no ready dish fits, Cooksi returns
+  `422 NO_MATCHING_DISHES`. The linked Silpo catalog uses ready recipes and live product validation.
 - Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
   message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
 

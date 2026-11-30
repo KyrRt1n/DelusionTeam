@@ -8,6 +8,8 @@ export type MealPlanForm = {
   /** Display snapshot of the chosen branch for the review step. */
   storeName: string;
   storeMeta: string;
+  /** Catalog the branch came from; a branch id of one catalog means nothing to the other. */
+  storeProvider: "mock" | "silpo" | null;
   appliances: string[];
   budget: number;
   servings: number;

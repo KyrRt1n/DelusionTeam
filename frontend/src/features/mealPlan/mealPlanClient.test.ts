@@ -35,6 +35,14 @@ describe("mealPlanClient", () => {
     expect(request).toHaveBeenCalledWith("/api/meal-plans", expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ branchId: "vasylkivska" }) }));
   });
 
+  it("accepts persisted provenance and validates the optional fallback reason", () => {
+    const saved = { ...samplePlan, dishes: samplePlan.dishes.map((dish) => ({ ...dish, source: "template" })) };
+    expect(isMealPlanResult({ ...saved, generation: { status: "fallback", attempts: 2, reason: "duplicates" } })).toBe(true);
+    expect(isMealPlanResult({ ...saved, generation: { status: "fallback", attempts: 1 } })).toBe(false);
+    expect(isMealPlanResult({ ...saved, generation: { status: "completed", attempts: 3 } })).toBe(false);
+    expect(isMealPlanResult({ ...saved, dishes: [{ ...saved.dishes[0]!, source: "manual-entry" }] })).toBe(false);
+  });
+
   it("surfaces status and error code of a failed creation", async () => {
     const request = vi.fn().mockResolvedValue(json({ error: { code: "NO_MATCHING_DISHES", message: "x" } }, 422));
     await expect(createMealPlan("vasylkivska", request)).rejects.toMatchObject({ status: 422, code: "NO_MATCHING_DISHES" });
@@ -63,7 +71,7 @@ describe("mealPlanClient", () => {
   });
 
   it("accepts a dish recipe source only as a named https link", () => {
-    const withSource = (source: unknown) => ({ ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, source }] });
+    const withSource = (attribution: unknown) => ({ ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, attribution }] });
     expect(isMealPlanResult(withSource({ name: "Євген Клопотенко", url: "https://klopotenko.com/x/" }))).toBe(true);
     expect(isMealPlanResult(withSource(null))).toBe(true);
     expect(isMealPlanResult(withSource({ name: "x", url: "javascript:alert(1)" }))).toBe(false);

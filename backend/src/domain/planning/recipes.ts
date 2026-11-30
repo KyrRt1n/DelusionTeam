@@ -355,7 +355,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Смажте на розігрітій олії по 5–6 хвилин з кожного боку.",
     ],
     containsAllergens: ["lactose", "gluten", "eggs"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/syrnyky-z-bananom-vid-yevgena-klopotenka/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/syrnyky-z-bananom-vid-yevgena-klopotenka/" },
   },
   {
     id: "klopotenko-rice-milk-porridge",
@@ -375,7 +375,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Вмішайте масло й подавайте.",
     ],
     containsAllergens: ["lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/solodkyj-snidanok-rysova-kasha-na-moloczi/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/solodkyj-snidanok-rysova-kasha-na-moloczi/" },
   },
   {
     id: "klopotenko-scrambled-egg-toast",
@@ -397,7 +397,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Викладіть скрамбл на тости.",
     ],
     containsAllergens: ["gluten", "eggs", "lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/tosty-z-yajtsem-skrambl-idealnyj-snidanok-za-5-hvylyn/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/tosty-z-yajtsem-skrambl-idealnyj-snidanok-za-5-hvylyn/" },
   },
   {
     id: "klopotenko-french-omelette-cheese",
@@ -416,7 +416,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Через хвилину згорніть омлет рулетом, перекладаючи сиром, і одразу подавайте.",
     ],
     containsAllergens: ["eggs", "lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/frantsuzkij-omlet-iz-syrom/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/frantsuzkij-omlet-iz-syrom/" },
   },
   {
     id: "klopotenko-chicken-cream-sauce",
@@ -434,7 +434,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Влийте на ту саму пательню вершки, поверніть курку й тушкуйте 5–7 хвилин; посоліть і поперчіть.",
     ],
     containsAllergens: ["lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/kuryache-file-y-vershkovomy-sousi/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/kuryache-file-y-vershkovomy-sousi/" },
   },
   {
     id: "klopotenko-lemon-chicken",
@@ -454,7 +454,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Додайте сік і натерту цедру лимона та масло; потушкуйте ще 5–7 хвилин і полийте курку соусом.",
     ],
     containsAllergens: ["lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/smazhene-kuryache-file-z-lymonom-prostyj-reczept/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/smazhene-kuryache-file-z-lymonom-prostyj-reczept/" },
   },
   {
     id: "klopotenko-chopped-chicken-cutlets",
@@ -478,7 +478,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Допечіть у духовці при 180 °C 10 хвилин.",
     ],
     containsAllergens: ["eggs", "lactose", "gluten"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/strava-na-kozhen-den-rubleni-kotlety-z-kurky-vid-yevgena-klopotenka/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/strava-na-kozhen-den-rubleni-kotlety-z-kurky-vid-yevgena-klopotenka/" },
   },
   {
     id: "klopotenko-lentil-pasta",
@@ -500,7 +500,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Зваріть пасту аль денте й подавайте з сочевицею.",
     ],
     containsAllergens: ["gluten"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/polyubyte-usim-serczem-pisna-oryginalna-pasta-z-sochevyczeyu/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/polyubyte-usim-serczem-pisna-oryginalna-pasta-z-sochevyczeyu/" },
   },
   {
     id: "klopotenko-tuna-corn-salad",
@@ -523,7 +523,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Додайте подрібнену петрушку, заправте йогуртом і посоліть.",
     ],
     containsAllergens: ["seafood", "eggs", "lactose"],
-    source: { name: "Євген Клопотенко", url: "https://klopotenko.com/salat-z-tunczem-i-kukurudzoyu-vid-yevgena-klopotenka/" },
+    attribution: { name: "Євген Клопотенко", url: "https://klopotenko.com/salat-z-tunczem-i-kukurudzoyu-vid-yevgena-klopotenka/" },
   },
   {
     id: "klopotenko-soy-honey-wings",
@@ -545,7 +545,7 @@ export const RECIPES: readonly RecipeTemplate[] = [
       "Переверніть, зніміть кришку й доведіть до карамельної скоринки на сильнішому вогні.",
     ],
     containsAllergens: ["soy", "gluten"],
-    source: {
+    attribution: {
       name: "Євген Клопотенко",
       url: "https://klopotenko.com/sokovyti-kuryachi-krylczya-v-soyevo-medovomu-sousi-na-skovorodi-prostyj-reczept-na-vecheryu/",
     },

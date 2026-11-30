@@ -9,7 +9,7 @@ import { BasketService } from "../../domain/basket/BasketService.js";
 import { ingredientNutrition, NutritionCalculator, type NutritionTotals } from "../../domain/nutrition/NutritionCalculator.js";
 import { canResize } from "../../domain/nutrition/PortionEstimator.js";
 import type { MealPlanSummary, PlanProductCard } from "../../domain/planning/MealPlanService.js";
-import type { StoredMealPlan } from "../../domain/planning/types.js";
+import { GENERATION_FAILURES, type StoredMealPlan } from "../../domain/planning/types.js";
 import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/profile/types.js";
 
 const UnitSchema = z.enum(["g", "kg", "ml", "l", "pcs"]);
@@ -41,6 +41,7 @@ const AllergenRiskSchema = z.object({
 
 const DishSchema = z.object({
   dishId: z.string().min(1),
+  source: z.enum(["template", "codex"]),
   title: z.string().min(1),
   mealSlot: z.enum(["breakfast", "lunch", "dinner", "snack"]),
   requiredAppliances: z.array(z.enum(APPLIANCE_VALUES)),
@@ -58,7 +59,7 @@ const DishSchema = z.object({
   containsAllergens: z.array(z.enum(ALLERGEN_VALUES)),
   nutrition: NutritionTotalsSchema,
   /** original recipe the dish is based on (ADR 0010); null for Cooksi's own recipes */
-  source: z.object({ name: z.string().min(1), url: z.string().url().startsWith("https://") }).nullable(),
+  attribution: z.object({ name: z.string().min(1), url: z.string().url().startsWith("https://") }).nullable(),
 });
 
 const ProductMatchSchema = z.object({
@@ -91,6 +92,10 @@ const ShoppingItemSchema = z.object({
 });
 
 const CatalogSchema = z.object({ provider: z.enum(["mock", "silpo"]), isDemoData: z.boolean() });
+const GenerationSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("completed"), attempts: z.number().int().min(1).max(2) }),
+  z.object({ status: z.literal("fallback"), attempts: z.number().int().min(1).max(2), reason: z.enum(GENERATION_FAILURES) }),
+]);
 
 export const MealPlanResultSchema = z.object({
   mealPlanId: z.string().uuid(),
@@ -104,6 +109,7 @@ export const MealPlanResultSchema = z.object({
   allergens: z.array(z.enum(ALLERGEN_VALUES)),
   nutrition: NutritionTotalsSchema,
   dishes: z.array(DishSchema),
+  generation: GenerationSchema.optional(),
   matchedIngredients: z.array(
     z.object({
       dishId: z.string().min(1),
@@ -210,6 +216,8 @@ const totals = (value: NutritionTotals) => ({ ...value, unknownIngredientIds: [.
 /** Rebuilds the shopping list, totals, nutrition and allergen risk from stored lines, so GET always agrees with POST. */
 export function toMealPlanResult(plan: StoredMealPlan, currentAllergens: readonly Allergen[] = []): MealPlanResult {
   const allergens = [...new Set([...plan.allergens, ...currentAllergens])];
+  const attempts = plan.generationAttempts ?? [];
+  const lastAttempt = attempts.at(-1);
   const list = BasketService.buildShoppingList(plan.dishes, plan.lines, plan.budget);
   const ingredients = new Map(plan.dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient] as const)));
   return MealPlanResultSchema.parse({
@@ -227,8 +235,13 @@ export function toMealPlanResult(plan: StoredMealPlan, currentAllergens: readonl
     },
     allergens,
     nutrition: totals(NutritionCalculator.forPlan(plan.dishes, plan.lines, plan.servings)),
+    ...(lastAttempt ? { generation: lastAttempt.outcome === "accepted"
+      ? { status: "completed", attempts: attempts.length }
+      : { status: "fallback", attempts: attempts.length, reason: lastAttempt.outcome }
+    } : {}),
     dishes: plan.dishes.map((dish) => ({
       dishId: dish.dishId,
+      source: dish.source ?? "template",
       title: dish.title,
       mealSlot: dish.mealSlot,
       requiredAppliances: dish.requiredAppliances,
@@ -236,7 +249,7 @@ export function toMealPlanResult(plan: StoredMealPlan, currentAllergens: readonl
       ingredients: dish.ingredients.map(({ ingredientId, canonicalName, amount, unit, optional }) => ({ ingredientId, canonicalName, amount, unit, optional })),
       steps: dish.steps,
       containsAllergens: dish.containsAllergens,
-      source: dish.source ?? null,
+      attribution: dish.attribution ?? null,
       nutrition: totals(NutritionCalculator.forDish(dish, plan.lines, plan.servings)),
     })),
     matchedIngredients: plan.lines.map((line) => {

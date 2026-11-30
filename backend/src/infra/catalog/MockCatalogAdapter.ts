@@ -12,6 +12,8 @@ import type {
   ProductMatch,
   StoreCatalogPort,
 } from "../../domain/ports/StoreCatalogPort.js";
+import { baseUnitOf, normalizeToBaseUnit } from "../../domain/catalog/packages.js";
+import type { CatalogIngredient } from "../../domain/planning/RecipeGenerator.js";
 import { ProductNotFoundError } from "./errors.js";
 import { MOCK_BRANCHES, MOCK_PRODUCTS, type MockProduct } from "./mockCatalogData.js";
 
@@ -45,6 +47,35 @@ export class MockCatalogAdapter implements StoreCatalogPort {
         .filter((product) => product.matches.includes(item.canonicalName) && this.isSold(product, branchId))
         .map((product) => this.toMatch(product, item.ingredientId)),
     );
+  }
+
+  hasBranch(branchId: string): boolean {
+    return this.branches.some((branch) => branch.branchId === branchId);
+  }
+
+  recipeVocabulary(branchId: string): CatalogIngredient[] {
+    this.assertBranch(branchId);
+    return this.buildVocabulary((product) => this.isSold(product, branchId));
+  }
+
+  /** Branch-independent vocabulary for external catalogs (e.g. Silpo) when generating drafts. */
+  defaultRecipeVocabulary(): CatalogIngredient[] {
+    return this.buildVocabulary(() => true);
+  }
+
+  private buildVocabulary(includeProduct: (product: MockProduct) => boolean): CatalogIngredient[] {
+    const entries = new Map<string, CatalogIngredient>();
+    for (const product of this.products) {
+      if (!product.inStock || !includeProduct(product)) continue;
+      const unit = baseUnitOf(product.packageUnit);
+      for (const canonicalName of product.matches) {
+        const key = JSON.stringify([canonicalName, unit]);
+        const ingredient = entries.get(key) ?? { canonicalName, unit, packages: [] };
+        ingredient.packages.push({ size: normalizeToBaseUnit(product.packageSize, product.packageUnit), price: product.price });
+        entries.set(key, ingredient);
+      }
+    }
+    return [...entries.values()];
   }
 
   async getProductDetails(branchId: string, providerProductId: string): Promise<ProductDetails> {

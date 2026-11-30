@@ -49,12 +49,12 @@ describe("recipe templates vs. the mock catalog", () => {
         for (const ingredient of recipe.ingredients) expect(ingredient.amountPerServing).toBeGreaterThan(0);
       });
 
-      if (recipe.source) {
+      if (recipe.attribution) {
         it("links its source to an https page of a trusted recipe site", () => {
-          const url = new URL(recipe.source!.url);
+          const url = new URL(recipe.attribution!.url);
           expect(url.protocol).toBe("https:");
           expect(TRUSTED_RECIPE_HOSTS).toContain(url.hostname.replace(/^www\./, ""));
-          expect(recipe.source!.name.length).toBeGreaterThan(0);
+          expect(recipe.attribution!.name.length).toBeGreaterThan(0);
         });
       }
     });
