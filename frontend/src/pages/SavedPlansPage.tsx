@@ -8,6 +8,7 @@ import { formatMoney } from "../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type MealPlanListItem } from "../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 import { formatDateTime, formatPortionScale, isPriceStale } from "../features/mealPlan/planFormat.js";
+import { forgetCreatedPlan } from "../features/mealPlan/planSession.js";
 import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
 
 export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "list";
@@ -52,7 +53,7 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
             >
               <AppIcon name="trash" size={18} />
             </Button>
-            <ButtonLink variant="secondary" to={planRoutes.result(plan.mealPlanId)}>Відкрити план <AppIcon name="arrow-right" size={17} /></ButtonLink>
+            <ButtonLink variant="secondary" to={planRoutes.result(plan.mealPlanId)} onClick={() => forgetCreatedPlan(plan.mealPlanId)}>Відкрити план <AppIcon name="arrow-right" size={17} /></ButtonLink>
           </span>
         </div>
       </div>

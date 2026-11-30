@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import App from "../../App.js";
 import { planRoutes, routes } from "../../app/routes.js";
 import { MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
-import { forgetCreatedPlans, rememberCreatedPlan } from "../../features/mealPlan/planSession.js";
+import { forgetCreatedPlan, forgetCreatedPlans, rememberCreatedPlan } from "../../features/mealPlan/planSession.js";
 import { chickenIngredientId, dishId, herbsIngredientId, planId, sampleListItem, samplePlan } from "../../features/mealPlan/testPlan.js";
 import { mealPlanKey, mealPlanListKey, productCardKey } from "../../features/mealPlan/useMealPlanApi.js";
 import { needsPhotoLookup } from "../../components/mealPlan/PlanProductPhoto.js";
@@ -107,6 +107,14 @@ describe("saved plans (US-5.6, US-5.7)", () => {
       expect(plain).toContain("Ціни на момент збереження: 9 листопада 2026");
       expect(plain).not.toContain("План збережено");
     }
+  });
+
+  it("shows the historical price note after forgetting a session-created plan, as when opening from SavedPlansPage", () => {
+    rememberCreatedPlan(planId);
+    forgetCreatedPlan(planId);
+    const plain = text(render(planRoutes.result(planId)));
+    expect(plain).toContain("Ціни на момент збереження: 9 листопада 2026");
+    expect(plain).not.toContain("План збережено");
   });
 
   it("warns that real store prices of an old plan may have changed, but not for demo data", () => {

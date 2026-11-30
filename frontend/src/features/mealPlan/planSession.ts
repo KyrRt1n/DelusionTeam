@@ -11,6 +11,10 @@ export function isCreatedInThisSession(planId: string): boolean {
   return createdInThisSession.has(planId);
 }
 
+export function forgetCreatedPlan(planId: string): void {
+  createdInThisSession.delete(planId);
+}
+
 export function forgetCreatedPlans(): void {
   createdInThisSession.clear();
 }
