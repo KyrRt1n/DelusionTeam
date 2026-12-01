@@ -19,7 +19,8 @@ const INLINE_SECRET_PATTERNS: readonly RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
   /\b(?:sk|ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_-]{8,}\b/g,
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-  /(?<!\w)\+?\d[\d\s()-]{7,}\d\b/g,
+  // Phone numbers. A digit run joined to a word or a hyphen is not one: UUID segments such as "-4468-4518-".
+  /(?<![\w-])\+?\d[\d\s()-]{7,}\d(?![\w-])/g,
 ];
 
 const MAX_DEPTH = 6;
