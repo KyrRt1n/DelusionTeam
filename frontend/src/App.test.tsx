@@ -24,6 +24,24 @@ const renderRoute = (path: string, preferences?: PreferencesResult) => {
   );
 };
 
+describe("manual nutrition targets (US-3.5)", () => {
+  it("AC-US-3.5-01 offers goal-based targets by default and shows saved manual targets", () => {
+    const byGoal = renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
+    expect(byGoal).toContain("Добова ціль калорій і БЖВ");
+    expect(byGoal).toContain("рахуються за вашими параметрами");
+    expect(byGoal).not.toContain("profile-override-kcal");
+
+    const manualOverride = { kcal: 2000, proteinG: 120, fatG: 60, carbsG: 245 };
+    const manual = renderRoute(routes.profile, { status: "ready", profile: { ...loadedProfile, manualOverride } });
+    expect(manual).toMatch(/id="profile-override-kcal"[^>]*value="2000"|value="2000"[^>]*id="profile-override-kcal"/);
+    expect(manual).toContain("Вуглеводи, г");
+    expect(manual).not.toContain("За вказаними БЖВ");
+
+    const settings = renderRoute(routes.settings, { status: "ready", profile: { ...loadedProfile, manualOverride } });
+    expect(settings).toContain("Власна ціль: 2000 ккал");
+  });
+});
+
 describe("App routes", () => {
   it.each([
     [routes.plans, routes.plans],

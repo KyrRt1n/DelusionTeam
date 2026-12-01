@@ -49,3 +49,29 @@ export function validateProfile(values: ProfileValidationValues): ProfileErrors 
   }
   return errors;
 }
+
+export type NutritionOverrideValues = { kcal: number; proteinG: number; fatG: number; carbsG: number };
+export type NutritionOverrideErrors = Partial<Record<keyof NutritionOverrideValues, string>>;
+
+/** Bounds of UserProfile.manualOverride (docs/API_CONTRACTS.md, AC-US-3.5-02); the API validates them again. */
+export const NUTRITION_OVERRIDE_LIMITS: Record<keyof NutritionOverrideValues, { label: string; min: number; max: number; unit: string }> = {
+  kcal: { label: "калорії", min: 800, max: 6000, unit: "ккал" },
+  proteinG: { label: "білки", min: 0, max: 500, unit: "г" },
+  fatG: { label: "жири", min: 0, max: 400, unit: "г" },
+  carbsG: { label: "вуглеводи", min: 0, max: 900, unit: "г" },
+};
+
+export function validateNutritionOverride(values: NutritionOverrideValues): NutritionOverrideErrors {
+  const errors: NutritionOverrideErrors = {};
+  for (const key of Object.keys(NUTRITION_OVERRIDE_LIMITS) as Array<keyof NutritionOverrideValues>) {
+    const { label, min, max, unit } = NUTRITION_OVERRIDE_LIMITS[key];
+    const value = values[key];
+    if (!Number.isFinite(value) || value < min || value > max) errors[key] = `Вкажіть ${label} від ${min} до ${max} ${unit}`;
+  }
+  return errors;
+}
+
+/** Calories implied by the macros (4/9/4 kcal per gram), to hint at an inconsistent manual target. */
+export function kcalFromMacros(values: Pick<NutritionOverrideValues, "proteinG" | "fatG" | "carbsG">): number {
+  return Math.round(values.proteinG * 4 + values.fatG * 9 + values.carbsG * 4);
+}
