@@ -1395,3 +1395,9 @@
 .cart-write-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); }
 .cart-write-warnings { margin: 0; padding-left: 18px; color: #8a4b00; }
 @media print { .cart-write { display: none; } }
+
+@media (max-width: 640px) {
+  .shopping-export { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .shopping-export > .secondary-button { width: auto; min-width: 0; min-height: 44px; padding: 0 8px; font-size: 14px; white-space: nowrap; }
+  .shopping-export-status { grid-column: 1 / -1; }
+}
