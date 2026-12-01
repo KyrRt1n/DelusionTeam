@@ -6,13 +6,15 @@ import { randomUUID } from "node:crypto";
 import type { Allergen, Appliance } from "../profile/types.js";
 import { round3 } from "../catalog/packages.js";
 import { ConstraintValidator } from "./ConstraintValidator.js";
+import { suggestRelaxations, type ConditionSuggestion } from "./conditionAdvice.js";
 import { RECIPES } from "./recipes.js";
 import type { MealSlot, PlannedDish, RecipeTemplate } from "./types.js";
 
 export const MAX_DISHES = 2;
 
 export class NoMatchingDishesError extends Error {
-  constructor() {
+  /** US-4.4: deterministic changes of the conditions that would let Cooksi plan; never relaxes allergens. */
+  constructor(readonly suggestions: ConditionSuggestion[] = []) {
     super("No dishes match the appliances, time, allergens and exclusions");
     this.name = "NoMatchingDishesError";
   }
@@ -66,7 +68,7 @@ export class MealPlanner {
    */
   plan(input: PlannerInput, recentPlans: ReadonlyArray<readonly string[]> = []): PlannedDish[] {
     const eligible = this.eligible(input, this.recipes, recentPlans);
-    if (eligible.length === 0) throw new NoMatchingDishesError();
+    if (eligible.length === 0) throw new NoMatchingDishesError(suggestRelaxations(this.recipes, input));
     return eligible.slice(0, MAX_DISHES).map((recipe) => this.toDish(recipe, input.servings));
   }
 

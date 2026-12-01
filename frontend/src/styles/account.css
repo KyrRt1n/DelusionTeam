@@ -594,3 +594,6 @@
   .confirmation-modal { grid-template-columns: 1fr; }
   .modal-actions { grid-column: auto; display: grid; }
 }
+
+.nutrition-override { display: grid; gap: 14px; }
+.nutrition-override .field-help { margin: 0; }

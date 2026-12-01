@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { planRoutes, routes } from "../../app/routes.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
+import { applySuggestion, describeSuggestion, parseConditionSuggestions, type ConditionSuggestion } from "../../features/mealPlan/conditionAdvice.js";
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
@@ -11,12 +12,21 @@ import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import SignInButtons from "../../components/auth/SignInButtons.js";
 
-export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string };
+export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string; suggestions?: ConditionSuggestion[] };
 
 export function describePlanningFailure(error: unknown): PlanningFailure {
   if (error instanceof MealPlanHttpError) {
     if (error.status === 401) return { kind: "auth", message: "Щоб створити й зберегти план, увійдіть через GitHub. Після входу умови доведеться вказати ще раз." };
-    if (error.code === "NO_MATCHING_DISHES") return { kind: "conditions", message: "Немає страв, що відповідають умовам. Змініть умови й спробуйте ще раз." };
+    if (error.code === "NO_MATCHING_DISHES") {
+      const suggestions = parseConditionSuggestions(error.details);
+      return {
+        kind: "conditions",
+        message: suggestions.length > 0
+          ? "Немає страв, що відповідають умовам. Ось що допоможе (алергени ми не пропонуємо змінювати):"
+          : "Немає страв, що відповідають умовам. Змініть умови й спробуйте ще раз.",
+        suggestions,
+      };
+    }
     const catalog = catalogErrorMessage(error.status);
     if (catalog) return { kind: "retry", message: catalog };
   }
@@ -58,7 +68,7 @@ function usePlanningStep(running: boolean): number {
 
 export default function PlanningPage() {
   const navigate = useNavigate();
-  const { form } = useMealPlan();
+  const { form, updateForm } = useMealPlan();
   const { mutate, isError, isPending, error } = useCreatePlan();
   const step = usePlanningStep(isPending);
   const startedRef = useRef(false);
@@ -81,6 +91,15 @@ export default function PlanningPage() {
 
   const failure = isError ? describePlanningFailure(error) : null;
 
+  const apply = (suggestion: ConditionSuggestion) => {
+    const next = applySuggestion(form, suggestion);
+    if (!next) return navigate(suggestion.kind === "change_store" ? routes.store : routes.settings);
+    updateForm("maxMinutes", next.maxMinutes);
+    updateForm("appliances", next.appliances);
+    updateForm("exclusions", next.exclusions);
+    navigate(routes.review);
+  };
+
   return (
     <main className="flow-page" id="top">
       <section className="flow-panel planning-panel" aria-labelledby="planning-title">
@@ -101,6 +120,18 @@ export default function PlanningPage() {
         {failure && (
           <>
             <div className="field-error" role="alert">{failure.message}</div>
+            {failure.suggestions && failure.suggestions.length > 0 && (
+              <ul className="condition-advice">
+                {failure.suggestions.map((suggestion) => (
+                  <li key={suggestion.kind}>
+                    <span>{describeSuggestion(suggestion)}</span>
+                    <Button variant="secondary" onClick={() => apply(suggestion)}>
+                      {suggestion.kind === "change_store" ? "Обрати магазин" : applySuggestion(form, suggestion) ? "Застосувати" : "До налаштувань"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flow-actions">
               <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
               {failure.kind === "auth" && <SignInButtons withIcon />}

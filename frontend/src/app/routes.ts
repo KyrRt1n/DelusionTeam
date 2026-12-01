@@ -5,15 +5,9 @@ export const routes = {
   restrictions: "/plan/restrictions",
   review: "/plan/review",
   planning: "/plan/creating",
-  results: "/plan/results",
-  dish: "/plan/dishes/chicken-buckwheat",
-  secondDish: "/plan/dishes/tuna-omelette",
-  cart: "/plan/cart",
-  success: "/plan/success",
   plans: "/plans",
   settings: "/settings",
   profile: "/settings/profile",
-  systemStates: "/demo/system-states",
 } as const;
 
 // Routes of the real (backend-backed) plan; the plan id in the URL lets a saved plan reopen after a restart.

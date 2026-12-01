@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, isPriceStale, pricesCheckedAt } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, dishPurchaseCost, isPriceStale, shoppingListText, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
     expect(formatDateTime("2026-11-09T10:00:00.000Z", "Europe/Kyiv")).toMatch(/^9 листопада 2026 р\.(,| о) 12:00$/);
   });
 
-  it("reads plan prices at the oldest product check and falls back to the plan update time", () => {
+  it("reads the oldest product check without substituting the plan update date", () => {
     const match = (checkedAt: string) => ({ match: { checkedAt } });
     const plan = { updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [match("2026-11-09T12:00:00.000Z"), { match: null }, match("2026-11-09T08:00:00.000Z")] };
     expect(pricesCheckedAt(plan)).toBe("2026-11-09T08:00:00.000Z");
-    expect(pricesCheckedAt({ updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [{ match: null }] })).toBe("2026-11-10T00:00:00.000Z");
+    expect(pricesCheckedAt({ matchedIngredients: [{ match: null }] })).toBeNull();
   });
 
   it("flags store prices older than a day as possibly changed", () => {
@@ -74,4 +74,37 @@ describe("formatServings", () => {
     [1, "1 порція"], [2, "2 порції"], [4, "4 порції"], [5, "5 порцій"], [11, "11 порцій"],
     [12, "12 порцій"], [14, "14 порцій"], [21, "21 порція"], [22, "22 порції"], [111, "111 порцій"],
   ])("%i -> %s", (count, text) => expect(formatServings(count)).toBe(text));
+});
+
+describe("dish purchase cost (US-5.2)", () => {
+  const dish = { dishId: "d1", ingredients: [{ ingredientId: "a", optional: false }, { ingredientId: "b", optional: false }, { ingredientId: "herbs", optional: true }] };
+  const matched = (ingredientId: string, match: { quantity: number; price: number } | null, dishId = "d1") => ({ dishId, ingredientId, match });
+
+  it("AC-US-5.2-01 sums whole packages, not the grams used", () => {
+    const plan = { dishes: [dish], matchedIngredients: [matched("a", { quantity: 2, price: 40 }), matched("b", { quantity: 1, price: 25 }), matched("x", { quantity: 3, price: 99 }, "d2")] };
+    expect(dishPurchaseCost(plan, "d1")).toEqual({ total: 105, missingCount: 0 });
+  });
+
+  it("AC-US-5.2-02 reports missing required products and keeps kopecks exact", () => {
+    const plan = { dishes: [dish], matchedIngredients: [matched("a", { quantity: 3, price: 33.3 }), matched("b", null), matched("herbs", null)] };
+    expect(dishPurchaseCost(plan, "d1")).toEqual({ total: 99.9, missingCount: 1 });
+  });
+});
+
+describe("shopping list text (US-6.5, simplified)", () => {
+  const plan = {
+    dishes: [{ title: "Омлет", ingredients: [{ ingredientId: "eggs", canonicalName: "яйця" }, { ingredientId: "herbs", canonicalName: "зелень" }] }],
+    shoppingList: { items: [{ name: "Яйця С1, 10 шт", quantity: 1, packageSize: 10, packageUnit: "pcs" as const, lineTotal: 72 }], missingIngredientIds: ["herbs"], isComplete: false },
+    summary: { totalPrice: 72, budget: 250 },
+    catalog: { isDemoData: true },
+  };
+
+  it("lists whole packages with prices, missing items and an honest total", () => {
+    const text = shoppingListText(plan);
+    expect(text).toContain("Cooksi · список покупок (демо-ціни)");
+    expect(text).toContain("☐ Яйця С1, 10 шт — 1 × 10 шт — 72,00 грн");
+    expect(text).toContain("Не підібрано: зелень");
+    expect(text).toContain("Знайдені товари: 72,00 грн · бюджет 250,00 грн");
+    expect(text).not.toContain("Разом");
+  });
 });

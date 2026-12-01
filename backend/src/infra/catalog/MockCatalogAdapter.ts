@@ -1,7 +1,8 @@
 // MockCatalogAdapter — implementation of StoreCatalogPort over a local in-code catalog.
 // Used for tests and demos when CATALOG_PROVIDER=mock.
-// Writing to a cart is Post-MVP (needs a user-confirmed Safe-Write flow), so it stays unimplemented.
+// Its cart is a demo cart kept in memory: it shows the Safe-Write flow without touching a real store.
 
+import { randomUUID } from "node:crypto";
 import type {
   Branch,
   CartItem,
@@ -17,7 +18,11 @@ import type { CatalogIngredient } from "../../domain/planning/RecipeGenerator.js
 import { ProductNotFoundError } from "./errors.js";
 import { MOCK_BRANCHES, MOCK_PRODUCTS, type MockProduct } from "./mockCatalogData.js";
 
+const MAX_DEMO_CARTS = 500;
+
 export class MockCatalogAdapter implements StoreCatalogPort {
+  private readonly carts = new Map<string, CartResult>();
+
   constructor(
     private readonly products: readonly MockProduct[] = MOCK_PRODUCTS,
     private readonly branches: readonly Branch[] = MOCK_BRANCHES,
@@ -111,12 +116,49 @@ export class MockCatalogAdapter implements StoreCatalogPort {
       .map((product) => this.toMatch(product, ""));
   }
 
-  addItemsToCart(_branchId: string, _cartId: string | null, _items: CartItem[], _requiresConfirmation: true): Promise<CartResult> {
-    return Promise.reject(new Error("MockCatalogAdapter: cart writes are Post-MVP"));
+  /** Demo cart: prices are re-read from the catalog; unsold or out-of-stock products are skipped with a warning. */
+  async addItemsToCart(branchId: string, cartId: string | null, items: CartItem[], requiresConfirmation: true): Promise<CartResult> {
+    // Defense in depth: the type already demands `true`, untyped callers are refused as well.
+    if (requiresConfirmation !== true) throw new Error("MockCatalogAdapter: a cart write needs the user's confirmation");
+    this.assertBranch(branchId);
+    const existing = cartId ? this.carts.get(cartId) : undefined;
+    const lines = new Map((existing?.items ?? []).map((item) => [item.providerProductId, { ...item }]));
+    const warnings: string[] = [];
+    for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) throw new Error("MockCatalogAdapter: cart quantity must be a positive integer");
+      const product = this.products.find((candidate) => candidate.providerProductId === item.providerProductId);
+      if (!product) throw new ProductNotFoundError(item.providerProductId);
+      if (!this.isSold(product, branchId) || !product.inStock) {
+        warnings.push(`Немає в наявності: ${product.name}`);
+        continue;
+      }
+      const current = lines.get(product.providerProductId);
+      lines.set(product.providerProductId, {
+        providerProductId: product.providerProductId,
+        quantity: (current?.quantity ?? 0) + item.quantity,
+        priceAtConfirmation: product.price,
+      });
+    }
+    const cartItems = [...lines.values()];
+    const cents = cartItems.reduce((sum, item) => sum + Math.round(item.priceAtConfirmation * 100) * item.quantity, 0);
+    const result: CartResult = {
+      cartId: existing?.cartId ?? `demo-cart-${randomUUID()}`,
+      items: cartItems,
+      totalPrice: cents / 100,
+      warnings,
+      confirmedAt: this.now().toISOString(),
+    };
+    this.carts.set(result.cartId, result);
+    // A demo cart lives in memory: keep only the latest ones.
+    if (this.carts.size > MAX_DEMO_CARTS) this.carts.delete(this.carts.keys().next().value as string);
+    return result;
   }
 
-  getCart(_branchId: string, _cartId: string): Promise<CartResult> {
-    return Promise.reject(new Error("MockCatalogAdapter: carts are Post-MVP"));
+  async getCart(branchId: string, cartId: string): Promise<CartResult> {
+    this.assertBranch(branchId);
+    const cart = this.carts.get(cartId);
+    if (!cart) throw new ProductNotFoundError(cartId);
+    return cart;
   }
 
   private assertBranch(branchId: string): void {

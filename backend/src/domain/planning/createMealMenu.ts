@@ -7,6 +7,7 @@ import type { UserProfile } from "../profile/types.js";
 import { ConstraintValidator } from "./ConstraintValidator.js";
 import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
 import { MAX_DISHES, NoMatchingDishesError, type MealPlanner } from "./MealPlanner.js";
+import { suggestRelaxations } from "./conditionAdvice.js";
 import type { CatalogContext } from "./MealPlanService.js";
 import { InvalidRecipeDraftError, type CatalogIngredient, type RecipeGenerator, type RepairFeedback } from "./RecipeGenerator.js";
 import { normalizeIngredientName, recipeIdentity, type RecipeIdentity } from "./recipeIdentity.js";
@@ -107,6 +108,8 @@ export async function createMealMenu(
   // Every candidate costs catalog searches, product details and replacement lookups (network calls with Silpo),
   // and pairs grow quadratically. Recipes come least recently used first, so a bounded window still reaches every
   // recipe over a few plans.
+  // US-4.4: recipes that pass the conditions but still fail point at the store's products, not the conditions.
+  const noMatch = () => new NoMatchingDishesError(suggestRelaxations(library, profile, planner.eligible(profile, library).length));
   const eligible = planner.eligible(profile, library, recentPlans)
     .filter((recipe) => validAmounts(recipe, profile.servings))
     .slice(0, MAX_READY_CANDIDATES);
@@ -147,7 +150,7 @@ export async function createMealMenu(
   if (!options) {
     if (readyMenu) return readyMenu;
     if (overBudgetReady) return overBudgetReady;
-    throw new NoMatchingDishesError();
+    throw noMatch();
   }
 
   const avoid = new Map<string, RecipeIdentity>();
@@ -293,5 +296,5 @@ export async function createMealMenu(
   if (readyMenu) return { ...readyMenu, generationAttempts };
   const overBudgetFallback = bestOverBudget(overBudgetReady, overBudgetCodex);
   if (overBudgetFallback) return { ...overBudgetFallback, generationAttempts };
-  throw new NoMatchingDishesError();
+  throw noMatch();
 }

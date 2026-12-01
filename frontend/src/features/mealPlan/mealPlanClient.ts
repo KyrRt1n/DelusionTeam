@@ -115,7 +115,7 @@ export type MealPlanListItem = {
 export type ResizeDirection = "smaller" | "larger";
 
 type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of";
+type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of" | "load alternatives of" | "replace dish of" | "confirm cart of";
 
 /** Current store data of one plan product at the plan's branch (photo, price, stock). */
 export type ProductCard = {
@@ -351,6 +351,81 @@ export async function resizeMealPlan(planId: string, direction: ResizeDirection,
   const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}/resize`, jsonPost({ direction }));
   if (!response.ok) throw await httpError(response, "resize");
   return readPlan(response);
+}
+
+/** US-5.1: a ready recipe that could take a dish's place, with its whole-package cost at the plan's store. */
+export type DishAlternative = {
+  recipeId: string;
+  title: string;
+  mealSlot: MealSlot;
+  minutes: number;
+  requiredAppliances: string[];
+  estimatedCost: number;
+  attribution: { name: string; url: string } | null;
+};
+
+const MEAL_SLOTS: readonly MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
+
+export function isDishAlternative(value: unknown): value is DishAlternative {
+  if (!isRecord(value)) return false;
+  const attribution = value["attribution"];
+  return isString(value["recipeId"]) && isString(value["title"])
+    && MEAL_SLOTS.includes(value["mealSlot"] as MealSlot)
+    && isPositive(value["minutes"]) && Array.isArray(value["requiredAppliances"]) && value["requiredAppliances"].every(isString)
+    && isNonNegative(value["estimatedCost"])
+    && (attribution === null || (isRecord(attribution) && isString(attribution["name"]) && isString(attribution["url"])));
+}
+
+export async function getDishAlternatives(planId: string, dishId: string, request: Request = fetch): Promise<DishAlternative[]> {
+  const response = await request(
+    `/api/meal-plans/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}/alternatives`,
+    { credentials: "include" },
+  );
+  if (!response.ok) throw await httpError(response, "load alternatives of");
+  const value: unknown = await response.json();
+  const alternatives = isRecord(value) ? value["alternatives"] : null;
+  if (!Array.isArray(alternatives) || !alternatives.every(isDishAlternative)) throw new MealPlanHttpError(response.status, "INVALID_RESPONSE", "load alternatives of");
+  return alternatives;
+}
+
+export async function replaceDish(planId: string, dishId: string, recipeId: string, request: Request = fetch): Promise<MealPlanResult> {
+  const response = await request(
+    `/api/meal-plans/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}/replace`,
+    jsonPost({ recipeId }),
+  );
+  if (!response.ok) throw await httpError(response, "replace dish of");
+  return readPlan(response);
+}
+
+/** Result of a Safe-Write cart confirmation (docs/API_CONTRACTS.md, CartResultSchema). */
+export type CartResult = {
+  cartId: string;
+  items: Array<{ providerProductId: string; quantity: number; priceAtConfirmation: number }>;
+  totalPrice: number;
+  warnings: string[];
+  confirmedAt: string;
+};
+
+export function isCartResult(value: unknown): value is CartResult {
+  if (!isRecord(value)) return false;
+  const items = value["items"];
+  const warnings = value["warnings"];
+  return isString(value["cartId"]) && isNonNegative(value["totalPrice"]) && isString(value["confirmedAt"])
+    && Array.isArray(warnings) && warnings.every((warning) => typeof warning === "string")
+    && Array.isArray(items) && items.every((item) => isRecord(item) && isString(item["providerProductId"])
+      && Number.isInteger(item["quantity"]) && isPositive(item["quantity"]) && isNonNegative(item["priceAtConfirmation"]));
+}
+
+/**
+ * Safe-Write: the only call that writes to a store cart. `confirmed` is the literal `true` and has no default;
+ * call it only from the confirmation the user ticked on the review screen.
+ */
+export async function confirmCart(planId: string, confirmed: true, request: Request = fetch): Promise<CartResult> {
+  const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}/cart/confirm`, jsonPost({ confirmed }));
+  if (!response.ok) throw await httpError(response, "confirm cart of");
+  const value: unknown = await response.json();
+  if (!isCartResult(value)) throw new MealPlanHttpError(response.status, "INVALID_RESPONSE", "confirm cart of");
+  return value;
 }
 
 /** Deletes the user's own saved plan; a plan that is already gone counts as deleted. */

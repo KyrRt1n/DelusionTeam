@@ -16,12 +16,13 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-export function useBranches(search: string) {
+export function useBranches(search: string, enabled = true) {
   const query = useDebouncedValue(search.trim(), BRANCH_SEARCH_DEBOUNCE_MS);
   return useQuery({
     queryKey: branchesKey(query),
     queryFn: () => listBranches(query),
     placeholderData: keepPreviousData,
+    enabled,
     retry: false,
     staleTime: 60_000,
   });

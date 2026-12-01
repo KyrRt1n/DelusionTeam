@@ -208,7 +208,7 @@ export default function SettingsPage() {
         </div>
 
         <aside className="settings-aside">
-          <section className="secondary-card"><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p><ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
+          <section className="secondary-card"><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p>{draft.manualOverride && <p>Власна ціль: {draft.manualOverride.kcal} ккал · білки {draft.manualOverride.proteinG} г · жири {draft.manualOverride.fatG} г · вуглеводи {draft.manualOverride.carbsG} г</p>}<ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <SilpoConnectionCard />
           <section className="settings-save-card"><p className={`settings-save-status${dirty ? " is-dirty" : ""}`} role="status">{dirty ? "Є незбережені зміни" : "Усі зміни збережено"}</p><Button fullWidth disabled={saving || (preferences.data?.status === "ready" && !dirty)} onClick={() => void saveSettings()}><AppIcon name="save" /> {saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth disabled={!dirty} onClick={discardChanges}>Скасувати зміни</Button></section>
         </aside>

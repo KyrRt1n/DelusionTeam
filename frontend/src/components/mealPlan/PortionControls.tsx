@@ -1,7 +1,6 @@
 import type { MealPlanResult, ResizeDirection } from "../../features/mealPlan/mealPlanClient.js";
 import { describePlanUpdateError, formatPortionScale } from "../../features/mealPlan/planFormat.js";
 import { useResizePlan } from "../../features/mealPlan/useMealPlanApi.js";
-import { AppIcon } from "../ui/AppIcon.js";
 
 export function portionButtonsState(plan: Pick<MealPlanResult, "portion">, pending: boolean) {
   return { smallerDisabled: pending || !plan.portion.canMakeSmaller, largerDisabled: pending || !plan.portion.canMakeLarger };
@@ -15,7 +14,7 @@ export function portionNotice(plan: Pick<MealPlanResult, "portion">, pending: bo
 }
 
 /**
- * "Менше" / "Більше" for the whole plan (US-5.8). The numbers on screen come from the shared plan cache and are
+ * Resizes portions for the whole plan (US-5.8). The numbers on screen come from the shared plan cache and are
  * replaced only by a complete successful response; on error the previous ones stay visible (AC-US-5.8-03).
  */
 export default function PortionControls({ plan }: { plan: MealPlanResult }) {
@@ -27,12 +26,12 @@ export default function PortionControls({ plan }: { plan: MealPlanResult }) {
     <>
       <div className="portion-row" aria-busy={resize.isPending || undefined}>
         <span>
-          <small>Порція</small>
+          <small>Розмір порції для всього меню</small>
           <strong>{formatPortionScale(plan.portion.scale)} · {plan.servings} порції</strong>
         </span>
         <div>
-          <button type="button" disabled={smallerDisabled} onClick={() => run("smaller")}><AppIcon name="minus" size={16} /> Менше</button>
-          <button type="button" disabled={largerDisabled} onClick={() => run("larger")}><AppIcon name="plus" size={16} /> Більше</button>
+          <button type="button" disabled={smallerDisabled} onClick={() => run("smaller")} aria-label="Зменшити розмір порції на 10%">−10%</button>
+          <button type="button" disabled={largerDisabled} onClick={() => run("larger")} aria-label="Збільшити розмір порції на 10%">+10%</button>
         </div>
       </div>
       {resize.isError

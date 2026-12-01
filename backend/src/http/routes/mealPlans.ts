@@ -6,15 +6,21 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { NoValidReplacementError, UnknownIngredientError } from "../../domain/catalog/ReplacementService.js";
 import { PortionLimitError } from "../../domain/nutrition/PortionEstimator.js";
+import { DishNotInPlanError, RecipeUnavailableError } from "../../domain/planning/dishReplacement.js";
 import { NoMatchingDishesError } from "../../domain/planning/MealPlanner.js";
 import { PlanCatalogUnavailableError, PlanUpdateConflictError, ProductNotInPlanError, type MealPlanService } from "../../domain/planning/MealPlanService.js";
 import type { ProfileService } from "../../domain/profile/ProfileService.js";
-import { AuthExpiredError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
+import { AuthExpiredError, CartWriteUnsupportedError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
 import {
+  CartResultSchema,
+  ConfirmCartRequestSchema,
   CreateMealPlanBodySchema,
+  DishAlternativesSchema,
+  DishIdParamSchema,
   ListMealPlansQuerySchema,
   ProductIdParamSchema,
   RecalculateBodySchema,
+  ReplaceDishBodySchema,
   ResizeBodySchema,
   toMealPlanListItem,
   toMealPlanResult,
@@ -74,7 +80,7 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       return reply.code(201).send(result);
     } catch (error) {
       if (error instanceof NoMatchingDishesError) {
-        return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions");
+        return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions", { suggestions: error.suggestions });
       }
       if (catalogFailure(reply, error)) return reply;
       throw error;
@@ -151,6 +157,76 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       if (error instanceof PlanUpdateConflictError) return fail(reply, 409, "VALIDATION_FAILED", "The plan was changed concurrently, try again");
       if (error instanceof NoValidReplacementError) {
         return fail(reply, 404, "PRODUCT_NOT_FOUND", "No suitable replacement product", { ingredientId: error.ingredientId });
+      }
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
+  });
+
+  app.get("/api/meal-plans/:id/dishes/:dishId/alternatives", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const dishId = DishIdParamSchema.safeParse((request.params as { dishId?: unknown }).dishId);
+    if (!dishId.success) return fail(reply, 400, "VALIDATION_FAILED", "Dish is not part of the plan", { field: "dishId" });
+    const profile = await options.profiles.get(userId);
+    if (!profile) return fail(reply, 404, "PROFILE_NOT_FOUND", "Preferences not found");
+
+    try {
+      const alternatives = await options.service.dishAlternatives(profile, id.data, dishId.data);
+      if (!alternatives) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(DishAlternativesSchema.parse({ alternatives }));
+    } catch (error) {
+      if (error instanceof DishNotInPlanError) return fail(reply, 400, "VALIDATION_FAILED", "Dish is not part of the plan", { field: "dishId" });
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
+  });
+
+  app.post("/api/meal-plans/:id/dishes/:dishId/replace", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const dishId = DishIdParamSchema.safeParse((request.params as { dishId?: unknown }).dishId);
+    if (!dishId.success) return fail(reply, 400, "VALIDATION_FAILED", "Dish is not part of the plan", { field: "dishId" });
+    const body = ReplaceDishBodySchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, "VALIDATION_FAILED", "Invalid dish replacement request", { field: "recipeId" });
+    const profile = await options.profiles.get(userId);
+    if (!profile) return fail(reply, 404, "PROFILE_NOT_FOUND", "Preferences not found");
+
+    try {
+      const plan = await options.service.replaceDish(profile, id.data, dishId.data, body.data.recipeId, validateResponse);
+      if (!plan) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(toMealPlanResult(plan, profile.allergens));
+    } catch (error) {
+      if (error instanceof DishNotInPlanError) return fail(reply, 400, "VALIDATION_FAILED", "Dish is not part of the plan", { field: "dishId" });
+      if (error instanceof RecipeUnavailableError) {
+        return fail(reply, 422, "NO_MATCHING_DISHES", "The recipe no longer fits the conditions or the store", { recipeId: error.recipeId });
+      }
+      if (error instanceof PlanUpdateConflictError) return fail(reply, 409, "VALIDATION_FAILED", "The plan was changed concurrently, try again");
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
+  });
+
+  // Safe-Write: writes to the store cart only with the literal confirmation from the review screen.
+  app.post("/api/meal-plans/:id/cart/confirm", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const body = ConfirmCartRequestSchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, "VALIDATION_FAILED", "The cart write needs an explicit confirmation", { field: "confirmed" });
+
+    try {
+      const cart = await options.service.confirmCart(userId, id.data, body.data.confirmed);
+      if (!cart) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(CartResultSchema.parse(cart));
+    } catch (error) {
+      if (error instanceof CartWriteUnsupportedError) {
+        return fail(reply, 424, "PROVIDER_UNAVAILABLE", "Writing to this store's cart is not available yet", { reason: "cart_write_unsupported" });
       }
       if (catalogFailure(reply, error)) return reply;
       throw error;

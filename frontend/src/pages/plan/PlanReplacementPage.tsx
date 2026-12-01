@@ -12,9 +12,11 @@ import { useProductCardSelection } from "../../components/mealPlan/useProductCar
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { Button, ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
-import type { MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
+import { MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
 import { describePlanUpdateError, describePurchase, formatAllergen, formatAmount } from "../../features/mealPlan/planFormat.js";
 import { useReplaceProduct, useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
+import { silpoSettingsPath } from "../../features/silpo/catalogStatus.js";
+import { useNeedsSilpoReconnect } from "../../features/silpo/useSilpoConnection.js";
 
 type ProductSnapshot = { name: string; providerProductId: string; imageUrl: string | null; totalPrice: number } | null;
 
@@ -32,6 +34,7 @@ export default function PlanReplacementPage() {
   const { planId, ingredientId } = useParams();
   const query = useMealPlanResult(planId);
   const replace = useReplaceProduct(planId ?? "");
+  const needsReconnect = useNeedsSilpoReconnect(replace.error, query.data?.catalog);
   const [previous, setPrevious] = useState<ProductSnapshot>(null);
   const card = useProductCardSelection();
   const message = planQueryMessage(query);
@@ -43,6 +46,8 @@ export default function PlanReplacementPage() {
   const { dish, ingredient, matched, item } = context;
   const succeeded = replace.isSuccess && previous !== null;
   const changed = succeeded && previous.providerProductId !== (matched.match?.providerProductId ?? "");
+  const noAlternative = (succeeded && !changed)
+    || (replace.error instanceof MealPlanHttpError && replace.error.code === "PRODUCT_NOT_FOUND");
 
   const start = () => {
     setPrevious({
@@ -60,7 +65,7 @@ export default function PlanReplacementPage() {
         <div className="replacement-panel">
           <ButtonLink variant="text" className="completion-back" to={planRoutes.shoppingList(planId)}><AppIcon name="arrow-left" /> До списку покупок</ButtonLink>
           <p className="eyebrow">Заміна товару · {dish.title}</p>
-          <h1 id="replacement-title">{succeeded ? "Заміну підібрано" : "Підібрати заміну"}</h1>
+          <h1 id="replacement-title">{changed ? "Товар замінено" : "Підібрати заміну"}</h1>
           <p className="completion-lead">
             Інгредієнт: <strong>{ingredient.canonicalName}</strong> · потрібно {formatAmount(ingredient.amount, ingredient.unit)}
           </p>
@@ -81,47 +86,49 @@ export default function PlanReplacementPage() {
               ? <PlanProductPhoto className="current-product-photo" planId={planId} catalog={plan.catalog} item={item} />
               : <ProductPhoto className="current-product-photo" src={null} name={ingredient.canonicalName} />}
             <span>
-              <small>{succeeded ? "Новий товар" : "Поточний товар"}</small>
+              <small>{changed ? "Новий товар" : "Поточний товар"}</small>
               {item
                 ? <button type="button" className="cart-product-open" aria-haspopup="dialog" onClick={() => card.show(item)}><strong>{item.name}</strong></button>
                 : <strong>{matched.match?.name ?? "Товар не підібрано"}</strong>}
               {item && <p>{describePurchase(item)} · {formatMoney(item.lineTotal)} ({formatMoney(item.price)} за уп.)</p>}
-              {!matched.match && <p>Для цього інгредієнта в магазині поки немає товару.</p>}
+              {!matched.match && <p>Для цього інгредієнта ще не підібрано товар.</p>}
             </span>
             {matched.replacementOf && <em className="replacement-badge">заміна</em>}
           </article>
 
-          {succeeded && previous && (
+          {changed && previous && (
             <div className="success-banner" role="status">
-              {!changed
-                ? "Каталог повернув той самий товар — інгредієнт лишився без змін."
-                : <>Замість «{previous.name}» тепер «{matched.match?.name ?? "—"}». Сума товарів: {formatMoney(previous.totalPrice)} → {formatMoney(plan.summary.totalPrice)}.</>}
+              Замість «{previous.name}» тепер «{matched.match?.name ?? "—"}». Сума товарів: {formatMoney(previous.totalPrice)} → {formatMoney(plan.summary.totalPrice)}.
             </div>
           )}
 
           <p className="field-help">
             Заміна перевіряється на {plan.allergens.length > 0 ? `ваші алергени (${plan.allergens.map(formatAllergen).join(", ")})` : "алергени"} і небажані продукти.
           </p>
+          <p className="field-help">Якщо знайдемо інший товар, одразу оновимо збережений план.</p>
 
-          {replace.isError && <div className="field-error" role="alert">{describePlanUpdateError(replace.error, "replace")}</div>}
+          {noAlternative && <p className="info-callout" role="status">Іншої заміни не знайдено.</p>}
+          {needsReconnect && <p className="info-callout" role="status">Відновіть підключення до «Сільпо», щоб підібрати заміну для цього плану.</p>}
+          {replace.isError && !noAlternative && !needsReconnect && <div className="field-error" role="alert">{describePlanUpdateError(replace.error, "replace")}</div>}
 
-          {succeeded && (
+          {changed && (
             <section className="content-card">
               <h2>Оновлений підсумок</h2>
-              <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} />
+              <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} missingCount={plan.shoppingList.missingIngredientIds.length} />
             </section>
           )}
 
           <div className="replacement-actions">
-            <ButtonLink variant="text" to={planRoutes.shoppingList(planId)}>{succeeded ? "До списку покупок" : "Повернутися без змін"}</ButtonLink>
             <ButtonLink variant="text" to={planRoutes.dish(planId, dish.dishId)}>До страви</ButtonLink>
-            <Button disabled={replace.isPending} onClick={start}>
-              <AppIcon name="refresh" /> {replace.isPending ? "Підбираємо…" : succeeded ? "Підібрати іншу заміну" : "Підібрати заміну"}
-            </Button>
+            {needsReconnect
+              ? <ButtonLink to={silpoSettingsPath}>Перепідключити Сільпо</ButtonLink>
+              : <Button disabled={replace.isPending} onClick={start}>
+                  <AppIcon name="refresh" /> {replace.isPending ? "Підбираємо…" : item ? "Підібрати й замінити" : "Підібрати й додати до плану"}
+                </Button>}
           </div>
         </div>
       </section>
-      <ProductCardModal planId={planId} item={card.item} open={card.open} onClose={card.close} />
+      <ProductCardModal planId={planId} catalog={plan.catalog} item={card.item} open={card.open} onClose={card.close} />
     </main>
   );
 }

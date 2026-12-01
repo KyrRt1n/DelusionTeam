@@ -36,3 +36,14 @@ export class CartConflictError extends Error {
     this.name = "CartConflictError";
   }
 }
+
+/**
+ * The provider cannot write to its cart yet (Silpo: the add-to-cart tool schema has not been captured, and the
+ * MCP client only allows read tools). Nothing was written.
+ */
+export class CartWriteUnsupportedError extends Error {
+  constructor(provider: string) {
+    super(`Cart writes are not available for ${provider}`);
+    this.name = "CartWriteUnsupportedError";
+  }
+}

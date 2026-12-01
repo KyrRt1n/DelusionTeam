@@ -17,6 +17,34 @@ const UnitSchema = z.enum(["g", "kg", "ml", "l", "pcs"]);
 export const CreateMealPlanBodySchema = z.object({ branchId: z.string().min(1).max(64) }).strict();
 export const RecalculateBodySchema = z.object({ ingredientId: z.string().uuid(), action: z.literal("replace") }).strict();
 export const ResizeBodySchema = z.object({ direction: z.enum(["smaller", "larger"]) }).strict();
+// Safe-Write: the only way to start a cart write; `confirmed` has no default anywhere (docs/API_CONTRACTS.md).
+export const ConfirmCartRequestSchema = z.object({ confirmed: z.literal(true) }).strict();
+export const CartResultSchema = z.object({
+  cartId: z.string().min(1),
+  items: z.array(z.object({
+    providerProductId: z.string().min(1),
+    quantity: z.number().int().positive(),
+    priceAtConfirmation: z.number().nonnegative(),
+  }).strict()),
+  totalPrice: z.number().nonnegative(),
+  warnings: z.array(z.string()),
+  confirmedAt: z.string().datetime(),
+}).strict();
+export const ReplaceDishBodySchema = z.object({ recipeId: z.string().min(1).max(200) }).strict();
+export const DishIdParamSchema = z.string().uuid();
+
+/** US-5.1: alternatives for one dish of a saved plan, validated before they leave the server. */
+export const DishAlternativesSchema = z.object({
+  alternatives: z.array(z.object({
+    recipeId: z.string().min(1),
+    title: z.string().min(1),
+    mealSlot: z.enum(["breakfast", "lunch", "dinner", "snack"]),
+    minutes: z.number().int().positive(),
+    requiredAppliances: z.array(z.string()),
+    estimatedCost: z.number().nonnegative(),
+    attribution: z.object({ name: z.string(), url: z.string().url() }).nullable(),
+  }).strict()).max(3),
+}).strict();
 export const ListMealPlansQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).optional() }).strict();
 
 const NutritionSourceSchema = z.enum(["product", "reference_estimate", "unknown"]);

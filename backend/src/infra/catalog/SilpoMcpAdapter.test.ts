@@ -184,9 +184,9 @@ describe("SilpoMcpAdapter on recorded responses", () => {
     await expect(malformed.listBranches({})).rejects.toBeInstanceOf(UpstreamTimeoutError);
   });
 
-  it("never writes to the Silpo cart (Safe-Write is Post-MVP)", async () => {
+  it("refuses Silpo cart writes without calling MCP until the add-to-cart schema is captured", async () => {
     const { adapter, caller } = create();
-    await expect(adapter.addItemsToCart(SILPO_FIXTURE_BRANCH, null, [{ providerProductId: "x", quantity: 1 }], true)).rejects.toThrow(/Post-MVP/);
+    await expect(adapter.addItemsToCart(SILPO_FIXTURE_BRANCH, null, [{ providerProductId: "x", quantity: 1 }], true)).rejects.toThrow(/not available for silpo/);
     expect(caller.calls).toEqual([]);
   });
 });

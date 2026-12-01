@@ -4,9 +4,11 @@ import { preferencesKey } from "../preferences/usePreferences.js";
 import { createPlanFromForm } from "./createPlan.js";
 import {
   deleteMealPlan,
+  getDishAlternatives,
   getMealPlan,
   getProductCard,
   listMealPlans,
+  replaceDish,
   replaceProduct,
   resizeMealPlan,
   type MealPlanListItem,
@@ -76,6 +78,30 @@ export function useResizePlan(planId: string) {
 export function useReplaceProduct(planId: string) {
   const client = useQueryClient();
   return useMutation(replaceMutationOptions(client, planId));
+}
+
+/** US-5.1: alternatives are read when the user asks for another dish, never in the background. */
+export function useDishAlternatives(planId: string, dishId: string | null) {
+  return useQuery({
+    queryKey: ["meal-plan", planId, "alternatives", dishId ?? ""] as const,
+    queryFn: () => getDishAlternatives(planId, dishId ?? ""),
+    enabled: Boolean(dishId),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export const replaceDishMutationOptions = (client: QueryClient, planId: string, request?: Request) => ({
+  mutationFn: ({ dishId, recipeId }: { dishId: string; recipeId: string }) => replaceDish(planId, dishId, recipeId, request),
+  onSuccess: (plan: MealPlanResult) => {
+    storePlan(client, plan);
+    void client.invalidateQueries({ queryKey: ["meal-plan", planId, "alternatives"] });
+  },
+});
+
+export function useReplaceDish(planId: string) {
+  const client = useQueryClient();
+  return useMutation(replaceDishMutationOptions(client, planId));
 }
 
 /** Product card data is live store data: fetched when the card opens, kept fresh for a minute. */

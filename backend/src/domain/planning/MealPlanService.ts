@@ -8,9 +8,13 @@ import type { AuditService } from "../audit/AuditService.js";
 import { BasketService } from "../basket/BasketService.js";
 import { ReplacementService } from "../catalog/ReplacementService.js";
 import { nextPortionScale, resizeDishes, resizeLines, type ResizeDirection } from "../nutrition/PortionEstimator.js";
-import { isProductNotFound, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
+import { isProductNotFound, type CartResult, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { Allergen, UserProfile } from "../profile/types.js";
 import { createMealMenu, type MealMenuOptions } from "./createMealMenu.js";
+import {
+  alternativeRecipes, findDish, matchRecipe, MAX_ALTERNATIVE_CANDIDATES, MAX_DISH_ALTERNATIVES, RecipeUnavailableError,
+  replacementConstraints, swapDish, toAlternative, type DishAlternative,
+} from "./dishReplacement.js";
 import type { MealPlanner } from "./MealPlanner.js";
 import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "./types.js";
 
@@ -255,6 +259,98 @@ export class MealPlanService {
       });
     }
     return updated;
+  }
+
+  /**
+   * US-5.1: up to three ready recipes that could take this dish's place, each with its whole-package cost at
+   * the plan's store. Returns null when the plan is not the user's.
+   */
+  async dishAlternatives(profile: UserProfile, planId: string, dishId: string): Promise<DishAlternative[] | null> {
+    const plan = await this.repository.findById(profile.userId, planId);
+    if (!plan) return null;
+    const dish = findDish(plan, dishId);
+    const context = await this.resolveCatalog(profile.userId);
+    if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
+    const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
+    const constraints = replacementConstraints(plan, profile);
+    const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
+    const library = this.planner.library(await this.menuOptions?.loadRecipes() ?? []);
+    const candidates = alternativeRecipes(plan, dish, constraints, this.planner, library, recent.map((item) => item.dishTitles))
+      .slice(0, MAX_ALTERNATIVE_CANDIDATES);
+    const alternatives: DishAlternative[] = [];
+    for (const recipe of candidates) {
+      const matched = await matchRecipe(recipe, plan, branchId, context.catalog, constraints, this.planner);
+      if (matched) alternatives.push(toAlternative(recipe, matched));
+      if (alternatives.length === MAX_DISH_ALTERNATIVES) break;
+    }
+    return alternatives;
+  }
+
+  /**
+   * US-5.1: replaces one dish with a chosen ready recipe, re-matches its products at the plan's store and
+   * recomputes the shopping list and status. The recipe is checked again against the CURRENT conditions.
+   * Returns null when the plan is not the user's. Errors leave the stored plan unchanged.
+   */
+  async replaceDish(
+    profile: UserProfile, planId: string, dishId: string, recipeId: string, options: ChangeOptions = {},
+  ): Promise<StoredMealPlan | null> {
+    const started = performance.now();
+    const context = await this.resolveCatalog(profile.userId);
+    const library = this.planner.library(await this.menuOptions?.loadRecipes() ?? []);
+    const updated = await this.change(profile.userId, planId, options, async (plan) => {
+      if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
+      const dish = findDish(plan, dishId);
+      const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
+      const constraints = replacementConstraints(plan, profile);
+      const recipe = alternativeRecipes(plan, dish, constraints, this.planner, library, []).find((candidate) => candidate.id === recipeId);
+      if (!recipe) throw new RecipeUnavailableError(recipeId);
+      const matched = await matchRecipe(recipe, plan, branchId, context.catalog, constraints, this.planner);
+      if (!matched) throw new RecipeUnavailableError(recipeId);
+      const swapped = swapDish(plan, dishId, matched);
+      return { plan: { ...plan, branchId, allergens: [...constraints.allergens], exclusions: [...constraints.exclusions] }, ...swapped };
+    });
+    if (updated) {
+      this.audit?.log("meal_plan_dish_replaced", {
+        planId: updated.id,
+        status: updated.status,
+        provider: updated.catalogProvider,
+        recipeId,
+        latencyMs: Math.round(performance.now() - started),
+      });
+    }
+    return updated;
+  }
+
+  /**
+   * Safe-Write (Post-MVP cart): puts the plan's whole packages into the store cart. `confirmed` is the user's
+   * explicit confirmation from the review screen; it has no default and must be the literal `true`.
+   * Prices are re-read by the store; a change against the plan is reported in `warnings`, never hidden.
+   * Returns null when the plan is not the user's. The plan itself is not changed.
+   */
+  async confirmCart(userId: string, planId: string, confirmed: true): Promise<CartResult | null> {
+    const plan = await this.repository.findById(userId, planId);
+    if (!plan) return null;
+    const context = await this.resolveCatalog(userId);
+    if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
+    const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
+    const { items } = BasketService.buildShoppingList(plan.dishes, plan.lines, plan.budget);
+    const cart = await context.catalog.addItemsToCart(
+      branchId, null, items.map((item) => ({ providerProductId: item.providerProductId, quantity: item.quantity })), confirmed,
+    );
+    const planned = new Map(items.map((item) => [item.providerProductId, item]));
+    const priceWarnings = cart.items.flatMap((item) => {
+      const before = planned.get(item.providerProductId);
+      return before && Math.round(before.price * 100) !== Math.round(item.priceAtConfirmation * 100)
+        ? [`Ціна змінилась: ${before.name}: ${before.price.toFixed(2)} → ${item.priceAtConfirmation.toFixed(2)} грн`]
+        : [];
+    });
+    this.audit?.log("cart_confirmed", {
+      planId: plan.id,
+      provider: plan.catalogProvider,
+      itemCount: cart.items.length,
+      warningCount: cart.warnings.length + priceWarnings.length,
+    });
+    return { ...cart, warnings: [...cart.warnings, ...priceWarnings] };
   }
 
   /** US-5.8: changes the whole plan by ±10% of its original amounts per press; products stay the same. */

@@ -65,10 +65,10 @@ export function formatDateTime(iso: string, timeZone?: string): string {
 /** Store prices older than this are flagged: Silpo prices and promotions change daily. */
 export const PRICE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
-/** When the plan's store prices were read: the oldest product check, or the plan's update time without products. */
-export function pricesCheckedAt(plan: { updatedAt: string; matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string {
+/** Use the oldest product check. Plan edits do not refresh store prices. */
+export function pricesCheckedAt(plan: { matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string | null {
   const checks = plan.matchedIngredients.flatMap((item) => (item.match ? [Date.parse(item.match.checkedAt)] : [])).filter((time) => !Number.isNaN(time));
-  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : plan.updatedAt;
+  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : null;
 }
 
 export function isPriceStale(checkedAt: string, now: number = Date.now()): boolean {
@@ -120,4 +120,44 @@ export function describePlanUpdateError(error: unknown, operation: "resize" | "r
   return operation === "resize"
     ? "Не вдалося перерахувати порцію. Попередні кількості й підсумок збережено."
     : "Не вдалося підібрати заміну. План лишився без змін.";
+}
+
+/**
+ * What buying this dish alone would cost (US-5.2): whole packages per matched ingredient (`match.quantity`),
+ * not the grams used. Products shared between dishes are counted once on the shopping list, so the dish
+ * costs can add up to more than the plan total. Unmatched required ingredients are reported, never priced.
+ */
+export function dishPurchaseCost(
+  plan: { dishes: ReadonlyArray<{ dishId: string; ingredients: ReadonlyArray<{ ingredientId: string; optional: boolean }> }>; matchedIngredients: ReadonlyArray<{ dishId: string; ingredientId: string; match: { quantity: number; price: number } | null }> },
+  dishId: string,
+): { total: number; missingCount: number } {
+  const optional = new Set(plan.dishes.find((dish) => dish.dishId === dishId)?.ingredients.filter((item) => item.optional).map((item) => item.ingredientId));
+  let cents = 0;
+  let missingCount = 0;
+  for (const item of plan.matchedIngredients) {
+    if (item.dishId !== dishId) continue;
+    if (item.match) cents += Math.round(item.match.price * 100) * item.match.quantity;
+    else if (!optional.has(item.ingredientId)) missingCount += 1;
+  }
+  return { total: cents / 100, missingCount };
+}
+
+/** Plain-text shopping list for copying, sharing (e.g. to Telegram) or a note app (simplified US-6.5). */
+export function shoppingListText(plan: {
+  dishes: ReadonlyArray<{ title: string; ingredients: ReadonlyArray<{ ingredientId: string; canonicalName: string }> }>;
+  shoppingList: { items: ReadonlyArray<{ name: string; quantity: number; packageSize: number; packageUnit: PlanUnit; lineTotal: number }>; missingIngredientIds: readonly string[]; isComplete: boolean };
+  summary: { totalPrice: number; budget: number };
+  catalog: { isDemoData: boolean };
+}): string {
+  const money = (value: number) => `${value.toFixed(2).replace(".", ",")} грн`;
+  const names = new Map(plan.dishes.flatMap((dish) => dish.ingredients.map((item) => [item.ingredientId, item.canonicalName] as const)));
+  const lines = [`Cooksi · список покупок${plan.catalog.isDemoData ? " (демо-ціни)" : ""}`, `Страви: ${plan.dishes.map((dish) => dish.title).join(", ")}`, ""];
+  for (const item of plan.shoppingList.items) {
+    lines.push(`☐ ${item.name} — ${item.quantity} × ${formatAmount(item.packageSize, item.packageUnit)} — ${money(item.lineTotal)}`);
+  }
+  if (plan.shoppingList.missingIngredientIds.length > 0) {
+    lines.push("", `Не підібрано: ${plan.shoppingList.missingIngredientIds.map((id) => names.get(id) ?? "інгредієнт").join(", ")}`);
+  }
+  lines.push("", `${plan.shoppingList.isComplete ? "Разом" : "Знайдені товари"}: ${money(plan.summary.totalPrice)} · бюджет ${money(plan.summary.budget)}`);
+  return lines.join("\n");
 }
