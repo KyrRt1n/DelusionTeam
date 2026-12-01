@@ -141,3 +141,23 @@ export function dishPurchaseCost(
   }
   return { total: cents / 100, missingCount };
 }
+
+/** Plain-text shopping list for copying, sharing (e.g. to Telegram) or a note app (simplified US-6.5). */
+export function shoppingListText(plan: {
+  dishes: ReadonlyArray<{ title: string; ingredients: ReadonlyArray<{ ingredientId: string; canonicalName: string }> }>;
+  shoppingList: { items: ReadonlyArray<{ name: string; quantity: number; packageSize: number; packageUnit: PlanUnit; lineTotal: number }>; missingIngredientIds: readonly string[]; isComplete: boolean };
+  summary: { totalPrice: number; budget: number };
+  catalog: { isDemoData: boolean };
+}): string {
+  const money = (value: number) => `${value.toFixed(2).replace(".", ",")} грн`;
+  const names = new Map(plan.dishes.flatMap((dish) => dish.ingredients.map((item) => [item.ingredientId, item.canonicalName] as const)));
+  const lines = [`Cooksi · список покупок${plan.catalog.isDemoData ? " (демо-ціни)" : ""}`, `Страви: ${plan.dishes.map((dish) => dish.title).join(", ")}`, ""];
+  for (const item of plan.shoppingList.items) {
+    lines.push(`☐ ${item.name} — ${item.quantity} × ${formatAmount(item.packageSize, item.packageUnit)} — ${money(item.lineTotal)}`);
+  }
+  if (plan.shoppingList.missingIngredientIds.length > 0) {
+    lines.push("", `Не підібрано: ${plan.shoppingList.missingIngredientIds.map((id) => names.get(id) ?? "інгредієнт").join(", ")}`);
+  }
+  lines.push("", `${plan.shoppingList.isComplete ? "Разом" : "Знайдені товари"}: ${money(plan.summary.totalPrice)} · бюджет ${money(plan.summary.budget)}`);
+  return lines.join("\n");
+}

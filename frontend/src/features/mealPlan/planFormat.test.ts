@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, dishPurchaseCost, isPriceStale, pricesCheckedAt } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, dishPurchaseCost, isPriceStale, shoppingListText, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
@@ -88,5 +88,23 @@ describe("dish purchase cost (US-5.2)", () => {
   it("AC-US-5.2-02 reports missing required products and keeps kopecks exact", () => {
     const plan = { dishes: [dish], matchedIngredients: [matched("a", { quantity: 3, price: 33.3 }), matched("b", null), matched("herbs", null)] };
     expect(dishPurchaseCost(plan, "d1")).toEqual({ total: 99.9, missingCount: 1 });
+  });
+});
+
+describe("shopping list text (US-6.5, simplified)", () => {
+  const plan = {
+    dishes: [{ title: "Омлет", ingredients: [{ ingredientId: "eggs", canonicalName: "яйця" }, { ingredientId: "herbs", canonicalName: "зелень" }] }],
+    shoppingList: { items: [{ name: "Яйця С1, 10 шт", quantity: 1, packageSize: 10, packageUnit: "pcs" as const, lineTotal: 72 }], missingIngredientIds: ["herbs"], isComplete: false },
+    summary: { totalPrice: 72, budget: 250 },
+    catalog: { isDemoData: true },
+  };
+
+  it("lists whole packages with prices, missing items and an honest total", () => {
+    const text = shoppingListText(plan);
+    expect(text).toContain("Cooksi · список покупок (демо-ціни)");
+    expect(text).toContain("☐ Яйця С1, 10 шт — 1 × 10 шт — 72,00 грн");
+    expect(text).toContain("Не підібрано: зелень");
+    expect(text).toContain("Знайдені товари: 72,00 грн · бюджет 250,00 грн");
+    expect(text).not.toContain("Разом");
   });
 });

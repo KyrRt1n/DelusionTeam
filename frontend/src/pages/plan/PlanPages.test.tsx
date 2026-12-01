@@ -106,6 +106,17 @@ describe("real plan pages", () => {
   });
 });
 
+describe("shopping list export", () => {
+  it("offers copy, Telegram share and print, and a bought tick per product", () => {
+    const html = render(planRoutes.shoppingList(planId));
+    const plain = text(html);
+    expect(plain).toContain("Скопіювати");
+    expect(html).toContain("https://t.me/share/url?");
+    expect(plain).toContain("Друкувати");
+    expect(html.match(/type="checkbox"/g)?.length).toBe(samplePlan.shoppingList.items.length);
+  });
+});
+
 describe("dish cost (US-5.2)", () => {
   it("AC-US-5.2-01 shows the whole-package cost on each dish card and on the dish page", () => {
     expect(text(render(planRoutes.result(planId)))).toMatch(/Покупка для страви: [\d,]+ грн цілими упаковками|Знайдені товари для страви/);

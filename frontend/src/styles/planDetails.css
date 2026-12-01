@@ -1363,3 +1363,17 @@
 
 .dish-cost { margin: 0; color: var(--color-muted); }
 .dish-cost strong { color: var(--color-ink); }
+
+.shopping-export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 20px; }
+.shopping-export-status { color: var(--color-muted); font-size: 14px; }
+.shopping-bought { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--color-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.shopping-bought input { width: 18px; height: 18px; accent-color: var(--color-primary, #2f7d4f); }
+.shopping-item.is-bought { opacity: 0.6; }
+.shopping-item.is-bought .shopping-product-open strong { text-decoration: line-through; }
+
+@media print {
+  .app-header, .app-footer, header, footer, nav, .completion-back, .shopping-export, .shopping-item-actions, .shopping-product-open small, .cart-product-photo { display: none !important; }
+  .shopping-item { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc; }
+  .shopping-item.is-bought { opacity: 1; }
+  body { background: #fff !important; }
+}

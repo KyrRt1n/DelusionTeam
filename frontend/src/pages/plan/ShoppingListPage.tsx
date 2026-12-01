@@ -6,6 +6,7 @@ import { PlanSavedNote, PlanStoreNote } from "../../components/mealPlan/PlanCont
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
 import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
+import ShoppingListExport, { useBoughtItems } from "../../components/mealPlan/ShoppingListExport.js";
 import PlanProductPhoto from "../../components/mealPlan/PlanProductPhoto.js";
 import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
@@ -19,6 +20,7 @@ export default function ShoppingListPage() {
   const { planId } = useParams();
   const query = useMealPlanResult(planId);
   const card = useProductCardSelection();
+  const { bought, toggle } = useBoughtItems(planId ?? "");
   const message = planQueryMessage(query);
   if (message || !query.data || !planId) return message;
 
@@ -48,10 +50,11 @@ export default function ShoppingListPage() {
           <PlanStoreNote plan={plan} />
         </div>
         <PlanSavedNote plan={plan} />
+        <ShoppingListExport plan={plan} />
 
         <div className="cart-layout">
           <div className="cart-main">
-            <h2 className="section-title">Товари: {items.length}</h2>
+            <h2 className="section-title">Товари: {items.length}{bought.size > 0 ? ` · куплено ${items.filter((item) => bought.has(item.providerProductId)).length}` : ""}</h2>
             {missingIngredientIds.length > 0 && (
               <section className="allergen-warning shopping-missing" aria-labelledby="shopping-missing-title">
                 <strong id="shopping-missing-title">Не підібрано в цьому магазині</strong>
@@ -66,7 +69,8 @@ export default function ShoppingListPage() {
 
             <div className="cart-products">
               {items.map((item) => (
-                <article className="shopping-item" key={item.providerProductId}>
+                <article className={`shopping-item${bought.has(item.providerProductId) ? " is-bought" : ""}`} key={item.providerProductId}>
+                  <label className="shopping-bought"><input type="checkbox" checked={bought.has(item.providerProductId)} onChange={() => toggle(item.providerProductId)} /> Куплено</label>
                   <div className="shopping-item-heading">
                     <button type="button" className="shopping-product-open" aria-haspopup="dialog" onClick={() => card.show(item)}>
                       <PlanProductPhoto className="cart-product-photo" planId={planId} catalog={plan.catalog} item={item} />
