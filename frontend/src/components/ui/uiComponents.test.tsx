@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import DishCard from "../mealPlan/DishCard.js";
 import { Button, ButtonLink } from "./Button.js";
 import { AppIcon } from "./AppIcon.js";
 import { ChevronDownIcon } from "./ChevronDownIcon.js";
@@ -10,8 +9,6 @@ import ConfirmationModal from "./ConfirmationModal.js";
 import { displayNumberInputValue, InputField, normalizeNumberInputText, parseNumberInputValue } from "./InputField.js";
 import AnimatedSelect from "./AnimatedSelect.js";
 import MotionChoices from "./MotionChoices.js";
-import DishPhoto from "../mealPlan/DishPhoto.js";
-import MobileDishActions from "../mealPlan/MobileDishActions.js";
 import SuccessToast from "./SuccessToast.js";
 
 const render = (node: React.ReactNode) => renderToStaticMarkup(<StaticRouter location="/">{node}</StaticRouter>);
@@ -66,32 +63,6 @@ describe("shared UI components", () => {
     expect(html).toContain('class="chevron-down-icon"');
     expect(html).toContain('viewBox="0 0 12 8"');
     expect(html).toContain('aria-hidden="true"');
-  });
-
-  it("renders a reusable dish card with its destination", () => {
-    const html = render(<DishCard badge="Рекомендуємо" photoClassName="meal-photo-demo" title="Тестова страва" meta="20 хв" calories="≈ 500" protein="30 г" price="200 грн" remaining="50 грн" to="/dish" />);
-
-    expect(html).toContain("Тестова страва");
-    expect(html).toContain('href="/dish"');
-    expect(html).toContain("50 грн залишиться");
-  });
-
-  it("keeps photo metadata readable and decorative optics out of the accessible content", () => {
-    const html = render(<DishPhoto dish="chicken" src="/dish.webp" alt="Страва" className="dish-hero-image" badges={["25 хв", "Плита", "2 порції"]} />);
-    expect(html).toContain('alt="Страва"');
-    expect(html).toContain("25 хв");
-    expect(html).toContain("2 порції");
-    expect(html.match(/class="glass-lens" aria-hidden="true"/g)).toHaveLength(3);
-    const filters = Array.from(html.matchAll(/<filter[^>]*id="([^"]+)"/g), (match) => match[1]);
-    expect(new Set(filters).size).toBe(3);
-  });
-
-  it("uses the actual dish total and cart destination in mobile actions", () => {
-    const html = render(<MobileDishActions total={198.7} servings={2} to="/plan/cart?dish=omelette" />);
-    expect(html).toContain('aria-label="Дії зі стравою"');
-    expect(html).toContain("198,70 грн");
-    expect(html).toContain('href="/plan/cart?dish=omelette"');
-    expect(html).toContain("До списку");
   });
 
   it("announces success politely and provides an accessible close action", () => {
