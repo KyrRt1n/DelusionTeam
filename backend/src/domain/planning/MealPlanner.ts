@@ -42,6 +42,16 @@ function prioritize(eligible: RecipeTemplate[]): RecipeTemplate[] {
   return [...chosen, ...remaining];
 }
 
+/** Stable sort: never-used recipes keep catalog order in front, then older uses before newer ones. */
+function leastRecentlyUsedFirst(recipes: RecipeTemplate[], recentPlans: ReadonlyArray<readonly string[]>): RecipeTemplate[] {
+  const lastUsed = new Map<string, number>();
+  recentPlans.forEach((titles, age) => {
+    for (const title of titles) if (!lastUsed.has(title)) lastUsed.set(title, age);
+  });
+  const age = (recipe: RecipeTemplate) => lastUsed.get(recipe.title) ?? Number.POSITIVE_INFINITY;
+  return [...recipes].sort((left, right) => age(right) - age(left));
+}
+
 export class MealPlanner {
   constructor(
     private readonly recipes: readonly RecipeTemplate[] = RECIPES,
@@ -49,12 +59,13 @@ export class MealPlanner {
   ) {}
 
   /**
-   * `recentTitles` — dishes of the user's latest plans: eligible recipes not among them go first, so
-   * repeated runs with the same conditions rotate dishes. They are only deprioritised, never dropped,
-   * and the result stays deterministic for the same input and history.
+   * `recentPlans` — dish titles of the user's latest plans, newest first. Eligible recipes are ordered least
+   * recently used first (never offered, then the ones offered longest ago, ties in catalog order), so repeated
+   * runs with the same conditions cycle through every eligible recipe, not only the first few. Recipes are only
+   * deprioritised, never dropped, and the order stays deterministic for the same input and history.
    */
-  plan(input: PlannerInput, recentTitles: ReadonlySet<string> = new Set()): PlannedDish[] {
-    const eligible = this.eligible(input, this.recipes, recentTitles);
+  plan(input: PlannerInput, recentPlans: ReadonlyArray<readonly string[]> = []): PlannedDish[] {
+    const eligible = this.eligible(input, this.recipes, recentPlans);
     if (eligible.length === 0) throw new NoMatchingDishesError();
     return eligible.slice(0, MAX_DISHES).map((recipe) => this.toDish(recipe, input.servings));
   }
@@ -65,13 +76,9 @@ export class MealPlanner {
     return [...recipes.values()];
   }
 
-  eligible(input: PlannerInput, recipes: readonly RecipeTemplate[] = this.recipes, recentTitles: ReadonlySet<string> = new Set()): RecipeTemplate[] {
+  eligible(input: PlannerInput, recipes: readonly RecipeTemplate[] = this.recipes, recentPlans: ReadonlyArray<readonly string[]> = []): RecipeTemplate[] {
     const validator = new ConstraintValidator();
-    const valid = recipes.filter((recipe) => validator.validate(recipe, input).length === 0);
-    return prioritize([
-      ...valid.filter((recipe) => !recentTitles.has(recipe.title)),
-      ...valid.filter((recipe) => recentTitles.has(recipe.title)),
-    ]);
+    return prioritize(leastRecentlyUsedFirst(recipes.filter((recipe) => validator.validate(recipe, input).length === 0), recentPlans));
   }
 
   toDish(recipe: RecipeTemplate, servings: number): PlannedDish {
@@ -90,6 +97,7 @@ export class MealPlanner {
       })),
       steps: recipe.steps.map((instruction, index) => ({ order: index + 1, instruction })),
       containsAllergens: [...recipe.containsAllergens],
+      attribution: recipe.attribution ? { ...recipe.attribution } : null,
     };
   }
 }

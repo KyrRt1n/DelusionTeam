@@ -4,6 +4,7 @@ import { ALLERGEN_VALUES } from "../../domain/profile/types.js";
 import { checkAllergen } from "../../domain/allergens/allergenCheck.js";
 import { baseUnitOf } from "../../domain/catalog/packages.js";
 import { RECIPES } from "../../domain/planning/recipes.js";
+import { TRUSTED_RECIPE_HOSTS } from "../recipes/jsonLdRecipe.js";
 import { MOCK_PRODUCTS } from "./mockCatalogData.js";
 
 // Every recipe must be plannable on the demo catalog: a missing or unit-incompatible product would
@@ -47,6 +48,15 @@ describe("recipe templates vs. the mock catalog", () => {
         expect(recipe.minutes).toBeGreaterThan(0);
         for (const ingredient of recipe.ingredients) expect(ingredient.amountPerServing).toBeGreaterThan(0);
       });
+
+      if (recipe.attribution) {
+        it("links its source to an https page of a trusted recipe site", () => {
+          const url = new URL(recipe.attribution!.url);
+          expect(url.protocol).toBe("https:");
+          expect(TRUSTED_RECIPE_HOSTS).toContain(url.hostname.replace(/^www\./, ""));
+          expect(recipe.attribution!.name.length).toBeGreaterThan(0);
+        });
+      }
     });
   }
 });

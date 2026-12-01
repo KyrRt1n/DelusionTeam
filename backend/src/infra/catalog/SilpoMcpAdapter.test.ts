@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ProductNotFoundError, UpstreamTimeoutError } from "./errors.js";
 import { FixtureSilpoCaller, SILPO_CHICKEN, SILPO_FIXTURE_BRANCH, SILPO_MILK } from "./__fixtures__/silpo/fixtureCaller.js";
 import { parseProviderProductId, resetSilpoBranchCache, SilpoMcpAdapter, toProviderProductId } from "./SilpoMcpAdapter.js";
-import { isRelevant, parseComposition, safeSilpoUrl, toBranch, parseDisplayRatio, parseNutrition, toPackage } from "./silpo/silpoData.js";
+import { parseComposition, safeSilpoUrl, toBranch, parseDisplayRatio, parseNutrition, toPackage } from "./silpo/silpoData.js";
 import { mapTransportError, readToolResult, SilpoToolError } from "./silpo/SilpoMcpClient.js";
 import { AuthExpiredError, RateLimitedError } from "./errors.js";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -50,14 +50,6 @@ describe("Silpo data parsing (spike §2–3)", () => {
     expect(parseNutrition(null)).toBeNull();
     expect(parseComposition({ Склад: " куряче філе 100% " })).toBe("куряче філе 100%");
     expect(parseComposition({ Країна: "Україна" })).toBeNull();
-  });
-
-  it("drops processed variants the query did not ask for (spike §3.5)", () => {
-    expect(isRelevant("куряче філе", "Філе куряче копчене «Димні Традиції»")).toBe(false);
-    expect(isRelevant("куряче філе", "Філе куряче Jerky в'ялене")).toBe(false);
-    expect(isRelevant("помідори", "Помідори «Чудова марка» солоні")).toBe(false);
-    expect(isRelevant("куряче філе", "Куряче філе домашнє")).toBe(true);
-    expect(isRelevant("філе куряче копчене", "Філе куряче копчене")).toBe(true);
   });
 
   it("keeps the slug inside providerProductId so a stored plan works after a restart", () => {
@@ -165,6 +157,14 @@ describe("SilpoMcpAdapter on recorded responses", () => {
       "Молоко пастеризоване Organic Milk органічне 2,5% пляшка",
     ]);
     expect(replacements.every((product) => product.packageSize === 900 && product.packageUnit === "g")).toBe(true);
+  });
+
+  it("drops replacement candidates that are not the ingredient when it is known", async () => {
+    const { adapter } = create();
+    const forMilk = await adapter.findReplacements(SILPO_FIXTURE_BRANCH, toProviderProductId(SILPO_MILK), "молоко");
+    expect(forMilk).toHaveLength(2);
+    const forButter = await adapter.findReplacements(SILPO_FIXTURE_BRANCH, toProviderProductId(SILPO_MILK), "масло вершкове");
+    expect(forButter).toEqual([]);
   });
 
   it("lists pickup branches and filters them by address", async () => {

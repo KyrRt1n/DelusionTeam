@@ -1124,6 +1124,18 @@
   .product-card-facts div { grid-template-columns: 1fr; gap: 2px; }
 }
 
+.recipe-source {
+  margin: 16px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.recipe-source a {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 /* Store photos next to dish ingredients and on the replacement screen. */
 .ingredient-photo {
   flex: 0 0 40px;

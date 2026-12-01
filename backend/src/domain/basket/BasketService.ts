@@ -147,7 +147,8 @@ export class BasketService {
 
     const excluded = normalizeExclusions(exclusions);
     const details = new ProductDetailsCache(this.catalog, branchId);
-    for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId)) {
+    const targetIngredient = target.ingredientIds.map((id) => ingredients.get(id)?.canonicalName).find(Boolean);
+    for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId, targetIngredient)) {
       if (!candidate.inStock || matchesExclusion(candidate.name, excluded)) continue;
       const product = toPlannedProduct(candidate, await details.get(candidate.providerProductId));
       if (hasDirectConflict(allergens, product)) continue;

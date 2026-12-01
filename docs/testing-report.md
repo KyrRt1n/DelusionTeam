@@ -1,7 +1,7 @@
 # Звіт про якість — Практична 6
 
-- Дата: 2026-12-01. Гілка: `fix/practical6-smoke-checklist` (злито з `main`).
-- Команда запуску: `npm run verify` → **829 тестів зелені** (frontend 448, backend 366, контрактні 15), lint і typecheck без помилок.
+- Дата: 2026-12-01. Гілка: `feat/klopotenko-recipes` (злито з `main`).
+- Команда запуску: `npm run verify` → **934 тести зелені** (frontend 477, backend 442, контрактні 15), lint і typecheck без помилок.
 - Стратегія: [testing-strategy.md](testing-strategy.md).
 
 ## 1. Історії та сценарії, покриті автотестами

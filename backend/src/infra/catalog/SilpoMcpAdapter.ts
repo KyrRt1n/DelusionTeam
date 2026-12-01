@@ -19,7 +19,6 @@ import type {
 import { ProductNotFoundError, UpstreamTimeoutError } from "./errors.js";
 import {
   FindProductsBatchSchema,
-  isRelevant,
   ListBranchesSchema,
   ProductDetailsResponseSchema,
   ReplacementsSchema,
@@ -30,11 +29,13 @@ import {
   toProductMatch,
   type SilpoProduct,
 } from "./silpo/silpoData.js";
+import { pickRelevant, scoreRelevance } from "./silpo/relevance.js";
 import type { SilpoReadTool, SilpoToolCaller } from "./silpo/SilpoMcpClient.js";
 import { SilpoToolError } from "./silpo/SilpoMcpClient.js";
 
 const DELIVERY_TYPE = "SelfPickup";
-const SEARCH_LIMIT = 10;
+/** fuzzy search buries plain products under processed ones, so look a bit deeper before scoring */
+const SEARCH_LIMIT = 20;
 const MAX_QUERIES_PER_CALL = 30;
 const BRANCHES_TTL_MS = 60 * 60 * 1000;
 const SLOT_TTL_MS = 5 * 60 * 1000;
@@ -111,8 +112,7 @@ export class SilpoMcpAdapter implements StoreCatalogPort {
 
     const checkedAt = this.now().toISOString();
     return items.flatMap((item) =>
-      (byQuery.get(item.canonicalName.trim()) ?? [])
-        .filter((product) => isRelevant(item.canonicalName, product.name))
+      pickRelevant(item.canonicalName, byQuery.get(item.canonicalName.trim()) ?? [], (product) => product.name)
         .flatMap((product) => {
           this.remember(product);
           const match = toProductMatch(product, item.ingredientId, checkedAt);
@@ -134,7 +134,7 @@ export class SilpoMcpAdapter implements StoreCatalogPort {
   }
 
   /** Similar products (alternatives for "out of stock" or "too expensive") plus picking-risk replacements. */
-  async findReplacements(branchId: string, providerProductId: string): Promise<ProductMatch[]> {
+  async findReplacements(branchId: string, providerProductId: string, forIngredient?: string): Promise<ProductMatch[]> {
     const ref = parseProviderProductId(providerProductId);
     if (!ref) throw new ProductNotFoundError(providerProductId);
     const context = await this.delivery(branchId);
@@ -160,6 +160,8 @@ export class SilpoMcpAdapter implements StoreCatalogPort {
     const seen = new Set<string>([ref.id]);
     return [...similar, ...risky].flatMap((product) => {
       if (seen.has(product.id)) return [];
+      // "Similar" in Silpo means same shelf, not same food (tomatoes in own juice -> squash caviar).
+      if (forIngredient && !scoreRelevance(forIngredient, product.name).candidate) return [];
       seen.add(product.id);
       this.remember(product);
       const match = toProductMatch(product, "", checkedAt);

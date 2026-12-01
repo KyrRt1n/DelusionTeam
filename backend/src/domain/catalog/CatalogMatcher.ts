@@ -54,7 +54,7 @@ export class CatalogMatcher {
         for (const original of originals) {
           let replacements: ProductMatch[];
           try {
-            replacements = await this.catalog.findReplacements(branchId, original.providerProductId);
+            replacements = await this.catalog.findReplacements(branchId, original.providerProductId, ingredient.canonicalName);
           } catch (error) {
             // A product without an offer at this branch has no alternatives: try the next one (AC-US-6.3-03).
             if (isProductNotFound(error)) continue;

@@ -22,7 +22,7 @@ import { ALLERGEN_VALUES, APPLIANCE_VALUES, type Allergen } from "../../domain/p
 
 const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
-const InstructionsSchema = z.object({
+const InstructionsObjectSchema = z.object({
   position: z.number().int().nonnegative(),
   source: z.enum(["template", "codex"]).optional(),
   mealSlot: z.enum(["breakfast", "lunch", "dinner", "snack"]),
@@ -34,7 +34,26 @@ const InstructionsSchema = z.object({
   replacements: z.record(z.string()),
   /** ingredientId -> https photo of its product; absent in plans saved before photos were stored */
   images: z.record(z.string().url().startsWith("https://")).optional().default({}),
+  /** link to the original recipe (ADR 0010); absent in plans saved before it was stored */
+  attribution: z
+    .object({ name: z.string().min(1), url: z.string().url().startsWith("https://") })
+    .nullable()
+    .optional()
+    .default(null),
 });
+
+/**
+ * Plans saved before the original-recipe link was renamed (ADR-0010) keep it as `source: { name, url }`;
+ * `source` now means "template" | "codex". Read the old shape as `attribution` so those plans stay readable.
+ */
+function upgradeLegacyInstructions(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object") return raw;
+  const { source, ...rest } = raw as Record<string, unknown>;
+  if (source === null || typeof source !== "object") return raw;
+  return { ...rest, attribution: rest["attribution"] ?? source };
+}
+
+const InstructionsSchema = z.preprocess(upgradeLegacyInstructions, InstructionsObjectSchema);
 
 const NutritionSchema = z.object({
   kcal: z.number().nonnegative(),
@@ -91,6 +110,7 @@ function toPlan(row: Row): StoredMealPlan {
       })),
       steps: instructions.steps,
       containsAllergens: instructions.containsAllergens,
+      attribution: instructions.attribution,
     });
     for (const ingredient of ordered) {
       const match = ingredient.productMatch;
@@ -172,6 +192,7 @@ function mealsData(plan: StoredMealPlan) {
         ingredientOrder: dish.ingredients.map((ingredient) => ingredient.ingredientId),
         replacements,
         images,
+        ...(dish.attribution ? { attribution: { name: dish.attribution.name, url: dish.attribution.url } } : {}),
       },
       ingredients: {
         create: dish.ingredients.map((ingredient) => {
@@ -323,7 +344,7 @@ export class PrismaMealPlanRepository implements MealPlanRepository {
       branchId: row.branchId,
       catalogProvider: toProvider(row.catalogProvider),
       dishTitles: row.meals
-        .map((meal) => ({ title: meal.title, position: InstructionsSchema.shape.position.safeParse((meal.instructions as { position?: unknown } | null)?.position).data ?? 0 }))
+        .map((meal) => ({ title: meal.title, position: InstructionsObjectSchema.shape.position.safeParse((meal.instructions as { position?: unknown } | null)?.position).data ?? 0 }))
         .sort((left, right) => left.position - right.position)
         .map((meal) => meal.title),
     }));

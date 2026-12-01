@@ -11,6 +11,7 @@ const ids = {
   herbs: "33333333-3333-4333-8333-333333333333",
 };
 const checkedAt = "2026-11-09T10:00:00.000Z";
+const attribution = { name: "Євген Клопотенко", url: "https://klopotenko.com/udon-z-kurkoyu-ta-ovochamy-vid-yevgena-klopotenka/" };
 
 const plan: StoredMealPlan = {
   id: ids.plan,
@@ -40,6 +41,7 @@ const plan: StoredMealPlan = {
       ],
       steps: [{ order: 1, instruction: "Смажте" }],
       containsAllergens: [],
+      attribution,
     },
   ],
   lines: [
@@ -92,6 +94,7 @@ describe("PrismaMealPlanRepository", () => {
       ingredientOrder: [ids.chicken, ids.herbs],
       replacements: { [ids.chicken]: "mock-chicken-fillet-500" },
       images: { [ids.chicken]: "https://images.silpo.ua/v2/products/500x500/webp/thigh.png" },
+      attribution,
     });
     const [chicken, herbs] = meal.ingredients.create;
     expect(chicken.unit).toBe(Unit.G);
@@ -134,6 +137,7 @@ describe("PrismaMealPlanRepository", () => {
             ingredientOrder: [ids.chicken, ids.herbs],
             replacements: { [ids.chicken]: "mock-chicken-fillet-500" },
             images: { [ids.chicken]: "https://images.silpo.ua/v2/products/500x500/webp/thigh.png" },
+            attribution,
           },
           // rows arrive in arbitrary order; ingredientOrder must win
           ingredients: [
@@ -170,6 +174,18 @@ describe("PrismaMealPlanRepository", () => {
 
     expect(findFirst.mock.calls[0]?.[0].where).toEqual({ id: ids.plan, userId: ids.user });
     expect(restored).toEqual(plan);
+
+    // plans saved before recipe attributions were stored have no `attribution` key
+    const meal = row.meals[0]!;
+    const legacy = { ...row, meals: [{ ...meal, instructions: { ...meal.instructions, attribution: undefined } }] };
+    const restoredLegacy = await new PrismaMealPlanRepository(client({ findFirst: vi.fn().mockResolvedValue(legacy) })).findById(ids.user, ids.plan);
+    expect(restoredLegacy?.dishes[0]?.attribution).toBeNull();
+
+    // plans saved by the first version of ADR-0010 kept the link as `source: { name, url }`
+    const renamed = { ...row, meals: [{ ...meal, instructions: { ...meal.instructions, attribution: undefined, source: attribution } }] };
+    const restoredRenamed = await new PrismaMealPlanRepository(client({ findFirst: vi.fn().mockResolvedValue(renamed) })).findById(ids.user, ids.plan);
+    expect(restoredRenamed?.dishes[0]?.attribution).toEqual(attribution);
+    expect(restoredRenamed?.dishes[0]?.source).toBeUndefined();
   });
 
   it("returns null when the plan is missing or owned by someone else", async () => {

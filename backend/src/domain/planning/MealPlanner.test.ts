@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MealPlanner, NoMatchingDishesError, type PlannerInput } from "./MealPlanner.js";
+import { RECIPES } from "./recipes.js";
 import type { RecipeTemplate } from "./types.js";
 
 const cheeseRecipe: RecipeTemplate = {
@@ -92,25 +93,50 @@ describe("MealPlanner", () => {
 
   it("puts dishes of recent plans last, so the same conditions give other dishes", () => {
     const first = planner().plan(base).map((dish) => dish.title);
-    const second = planner().plan(base, new Set(first)).map((dish) => dish.title);
+    const second = planner().plan(base, [first]).map((dish) => dish.title);
     expect(second).toHaveLength(2);
     expect(second.some((title) => first.includes(title))).toBe(false);
   });
 
   it("is deterministic for the same input and history", () => {
-    const recent = new Set(["Куряче філе з гречкою та овочами"]);
+    const recent = [["Куряче філе з гречкою та овочами"]];
     expect(planner().plan(base, recent).map((d) => d.title)).toEqual(planner().plan(base, recent).map((d) => d.title));
   });
 
   it("falls back to recent dishes instead of failing when nothing else is eligible", () => {
     const only = planner().plan({ ...base, appliances: ["slow_cooker"], maxCookingMinutes: 60 });
-    const again = planner().plan({ ...base, appliances: ["slow_cooker"], maxCookingMinutes: 60 }, new Set(only.map((d) => d.title)));
+    const again = planner().plan({ ...base, appliances: ["slow_cooker"], maxCookingMinutes: 60 }, [only.map((d) => d.title)]);
     expect(again.map((d) => d.title)).toEqual(only.map((d) => d.title));
   });
 
   it("never brings back a recipe that the filters exclude, even when it is not recent", () => {
-    const dishes = planner().plan({ ...base, allergens: ["eggs"] }, new Set(["Вівсянка з бананом на молоці"]));
+    const dishes = planner().plan({ ...base, allergens: ["eggs"] }, [["Вівсянка з бананом на молоці"]]);
     expect(dishes.every((dish) => !dish.title.includes("Омлет") && !dish.title.includes("Сирники"))).toBe(true);
+  });
+
+  it("cycles through every eligible recipe, including the ones at the end of the catalog", () => {
+    const input = { ...base, appliances: ["stove", "microwave"] as PlannerInput["appliances"], maxCookingMinutes: 60 };
+    const history: string[][] = [];
+    const seen = new Set<string>();
+    for (let run = 0; run < 20; run += 1) {
+      const titles = planner().plan(input, history).map((dish) => dish.title);
+      titles.forEach((title) => seen.add(title));
+      history.unshift(titles);
+    }
+    // base has no allergens or exclusions, so appliances and time are the only filters
+    const eligible = RECIPES.filter(
+      (recipe) => recipe.requiredAppliances.every((appliance) => input.appliances.includes(appliance)) && recipe.minutes <= 60,
+    ).map((recipe) => recipe.title);
+    expect(eligible.filter((title) => !seen.has(title))).toEqual([]);
+    expect(seen).toContain("Курячі крильця в соєво-медовому соусі");
+  });
+
+  it("offers the recipe used longest ago before more recent ones", () => {
+    const [a, b] = planner().plan(base).map((dish) => dish.title);
+    // every eligible title was used; the oldest plan holds the chicken dish, so it comes back first
+    const all = RECIPES.map((recipe) => recipe.title);
+    const dishes = planner().plan(base, [all.filter((title) => title !== a && title !== b), [a!, b!]]).map((d) => d.title);
+    expect(dishes).toEqual([a, b]);
   });
 
   it("throws a domain error when nothing matches", () => {
@@ -121,5 +147,26 @@ describe("MealPlanner", () => {
     // oven dishes: hake (35 min) and chicken thighs (45 min); a 40-minute limit leaves only the hake
     const dishes = planner().plan({ ...base, appliances: ["oven"], maxCookingMinutes: 40 });
     expect(dishes.map((dish) => dish.title)).toEqual(["Хек з овочами в духовці"]);
+  });
+});
+
+describe("MealPlanner recipe attribution", () => {
+  const recipe = (id: string, attribution?: { name: string; url: string }) => ({
+    id,
+    title: `Страва ${id}`,
+    mealSlot: id === "a" ? ("lunch" as const) : ("dinner" as const),
+    requiredAppliances: ["stove" as const],
+    minutes: 10,
+    ingredients: [{ canonicalName: "картопля", amountPerServing: 100, unit: "g" as const }],
+    steps: ["Зваріть."],
+    containsAllergens: [],
+    ...(attribution ? { attribution } : {}),
+  });
+
+  it("copies the original recipe link and leaves our own recipes without one", () => {
+    const attribution = { name: "Євген Клопотенко", url: "https://klopotenko.com/x/" };
+    const dishes = new MealPlanner([recipe("a", attribution), recipe("b")], () => "id").plan(base);
+    expect(dishes.map((dish) => dish.attribution)).toEqual([attribution, null]);
+    expect(dishes[0]!.attribution).not.toBe(attribution);
   });
 });

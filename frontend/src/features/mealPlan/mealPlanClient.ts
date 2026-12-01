@@ -38,6 +38,8 @@ export type PlanDish = {
   steps: Array<{ order: number; instruction: string }>;
   containsAllergens: string[];
   nutrition: NutritionTotals;
+  /** original recipe the dish is based on; null/absent for Cooksi's own recipes */
+  attribution?: { name: string; url: string } | null;
 };
 export type PlanMatch = {
   ingredientId: string;
@@ -205,7 +207,13 @@ function isDish(value: unknown): value is PlanDish {
       && isOneOf(UNITS)(item["unit"]) && typeof item["optional"] === "boolean")
     && isArrayOf(value["steps"], (item): item is { order: number; instruction: string } =>
       isRecord(item) && isNumber(item["order"]) && isString(item["instruction"]))
-    && isNutritionTotals(value["nutrition"]);
+    && isNutritionTotals(value["nutrition"])
+    && isRecipeAttribution(value["attribution"]);
+}
+
+function isRecipeAttribution(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isRecord(value) && isString(value["name"]) && value["url"] !== null && isHttpsUrlOrNull(value["url"]);
 }
 
 function isMatch(value: unknown): value is PlanMatch {
