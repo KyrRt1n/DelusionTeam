@@ -230,6 +230,13 @@ describe("nutrition and allergens (US-5.4, US-5.5)", () => {
     expect(plain).not.toMatch(/безпечн(ий|о)\b/);
   });
 
+  it("names the user's allergens as checked against, not as present in the plan", () => {
+    const plan: MealPlanResult = { ...samplePlan, allergens: ["peanuts"] };
+    const plain = text(render(planRoutes.shoppingList(planId), plan));
+    expect(plain).toContain("Перевірено на ваші алергени: арахіс.");
+    expect(plain).not.toContain("алергени в цьому плані");
+  });
+
   it("AC-US-5.5-02 shows possible traces and unrecognised composition without a safety guarantee", () => {
     const risk = { status: "warning" as const, relevantAllergens: ["eggs" as const], warningReasons: ["possible_trace" as const, "composition_unrecognized" as const, "composition_missing" as const] };
     const plan: MealPlanResult = { ...samplePlan, matchedIngredients: samplePlan.matchedIngredients.map((item, index) => index === 0 ? { ...item, allergenRisk: risk } : item) };
