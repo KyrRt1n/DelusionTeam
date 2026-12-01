@@ -103,6 +103,8 @@ erDiagram
 | `GET /api/health` | перевірка системи | — | `200 {status:"ok", provider:"mock"\|"silpo", db:boolean}` | — (завжди 200; недоступна БД → `db:false`) | ✅ |
 | `GET /api/auth/github` | US-1.2 | — | `302` на GitHub | `503 PROVIDER_UNAVAILABLE` | ✅ |
 | `GET /api/auth/github/callback` | US-1.2 | query `code`, `state` | `302` на frontend + cookie сесії | `400 VALIDATION_FAILED`, `502`/`503 PROVIDER_UNAVAILABLE` | ✅ |
+| `GET /api/auth/options` | US-1.2 | — | `200 {github: boolean, demo: boolean}` — які способи входу показувати | — | ✅ |
+| `POST /api/auth/demo` | локальний запуск (Code Freeze) | `{account: "student"\|"athlete"}` (суворо); лише `DEMO_LOGIN=true` і не `NODE_ENV=production` | `200 {id, displayName, avatarId}` + cookie сесії | `400 VALIDATION_FAILED`, `503 PROVIDER_UNAVAILABLE` (вимкнено або немає seed-акаунтів) | ✅ |
 | `GET /api/auth/me` | US-1.2, US-1.3 | cookie | `200 {id, displayName, avatarId}` | `401 AUTH_EXPIRED` | ✅ |
 | `POST /api/auth/logout` | US-1.2 | cookie | `204` без тіла | — | ✅ |
 | `PUT /api/account/avatar` | поза історіями | `{avatarId}` (суворо) | `200 {avatarId}` | `400 VALIDATION_FAILED`, `401 AUTH_EXPIRED` | ✅ |

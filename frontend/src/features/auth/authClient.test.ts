@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { getCurrentUser, logout } from "./authClient.js";
+import { demoLogin, getAuthMethods, getCurrentUser, logout } from "./authClient.js";
 
 describe("auth client", () => {
   it("returns the authenticated user with cookie credentials", async () => {
@@ -42,5 +42,22 @@ describe("auth client", () => {
       method: "POST",
       credentials: "include",
     });
+  });
+
+  it("reads the available sign-in methods and rejects malformed answers", async () => {
+    const ok = vi.fn(async () => new Response(JSON.stringify({ github: false, demo: true }), { status: 200 }));
+    await expect(getAuthMethods(ok)).resolves.toEqual({ github: false, demo: true });
+    expect(ok).toHaveBeenCalledWith("/api/auth/options", { credentials: "include" });
+    const bad = vi.fn(async () => new Response(JSON.stringify({ github: "yes" }), { status: 200 }));
+    await expect(getAuthMethods(bad)).rejects.toThrow("Invalid sign-in options response");
+  });
+
+  it("signs in a demo account with a strict JSON body", async () => {
+    const request = vi.fn(async () => new Response(JSON.stringify({ id: "d1", displayName: "Демо-студент" }), { status: 200 }));
+    await expect(demoLogin("student", request)).resolves.toEqual({ id: "d1", displayName: "Демо-студент" });
+    expect(request).toHaveBeenCalledWith("/api/auth/demo", {
+      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ account: "student" }),
+    });
+    await expect(demoLogin("athlete", vi.fn(async () => new Response(null, { status: 503 })))).rejects.toThrow("Demo sign-in failed");
   });
 });

@@ -11,6 +11,8 @@ import { PrismaProfileRepository } from "./infra/db/PrismaProfileRepository.js";
 import { prisma } from "./infra/db/prisma.js";
 import { z } from "zod";
 import { authRoutes, resolveExistingUserId, resolveSessionUserId, type AuthOptions } from "./http/routes/auth.js";
+import { randomBytes } from "node:crypto";
+import { demoLoginEnabled } from "./infra/auth/demoAccounts.js";
 import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
 import { MealPlanner } from "./domain/planning/MealPlanner.js";
@@ -37,16 +39,34 @@ const AuthConfigSchema = z.object({
 });
 
 function authOptions(): AuthOptions | null {
+  const demoLogin = demoLoginEnabled();
   const parsed = AuthConfigSchema.safeParse(process.env);
-  if (!parsed.success) return null;
+  if (parsed.success) {
+    return {
+      client: new GitHubOAuthClient(),
+      users: new PrismaOAuthUserStore(prisma),
+      clientId: parsed.data.GITHUB_CLIENT_ID,
+      clientSecret: parsed.data.GITHUB_CLIENT_SECRET,
+      callbackUrl: parsed.data.GITHUB_CALLBACK_URL,
+      frontendUrl: parsed.data.APP_FRONTEND_URL,
+      sessionSecret: parsed.data.AUTH_SESSION_SECRET,
+      demoLogin,
+    };
+  }
+  if (!demoLogin) return null;
+  // Demo-only local run without a GitHub OAuth App. Without AUTH_SESSION_SECRET sessions are signed with a
+  // per-process key, so a backend restart signs everyone out — acceptable for a local demo.
+  const secret = process.env["AUTH_SESSION_SECRET"];
   return {
     client: new GitHubOAuthClient(),
     users: new PrismaOAuthUserStore(prisma),
-    clientId: parsed.data.GITHUB_CLIENT_ID,
-    clientSecret: parsed.data.GITHUB_CLIENT_SECRET,
-    callbackUrl: parsed.data.GITHUB_CALLBACK_URL,
-    frontendUrl: parsed.data.APP_FRONTEND_URL,
-    sessionSecret: parsed.data.AUTH_SESSION_SECRET,
+    clientId: "",
+    clientSecret: "",
+    callbackUrl: "",
+    frontendUrl: process.env["APP_FRONTEND_URL"] || "http://localhost:5173/",
+    sessionSecret: secret && secret.length >= 32 ? secret : randomBytes(32).toString("hex"),
+    githubEnabled: false,
+    demoLogin: true,
   };
 }
 
