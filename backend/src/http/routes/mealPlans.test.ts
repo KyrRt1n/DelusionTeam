@@ -153,6 +153,14 @@ describe("POST /api/meal-plans", () => {
     const response = await post(secondUser, { branchId: "vasylkivska" });
     expect(response.statusCode).toBe(422);
     expect(response.json().error.code).toBe("NO_MATCHING_DISHES");
+    // US-4.4: advice is a list of typed suggestions (possibly empty), never an allergen relaxation.
+    const suggestions: unknown = response.json().error.details?.suggestions;
+    expect(Array.isArray(suggestions)).toBe(true);
+    for (const suggestion of suggestions as Array<{ kind: string }>) {
+      expect(["increase_time", "add_appliances", "remove_exclusion", "change_store"]).toContain(suggestion.kind);
+    }
+    // Only a kettle: the advice names an appliance to add.
+    expect((suggestions as Array<{ kind: string }>).some((suggestion) => suggestion.kind === "add_appliances")).toBe(true);
   });
 
   it("creates, stores and returns a plan with a consistent shopping list", async () => {

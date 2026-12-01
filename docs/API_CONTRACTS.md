@@ -387,6 +387,12 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
   One retry can replace only duplicates. If generation fails and a ready dish fits, Cooksi returns
   that dish with `generation.status = "fallback"`. If no ready dish fits, Cooksi returns
   `422 NO_MATCHING_DISHES`. The linked Silpo catalog uses ready recipes and live product validation.
+- **`422 NO_MATCHING_DISHES` advice (US-4.4):** `error.details.suggestions` is an array (possibly empty, at
+  most 3, most recipes first) of single condition changes that the deterministic `ConstraintValidator`
+  confirms would admit recipes: `{kind:"increase_time", maxCookingMinutes, recipeCount}`,
+  `{kind:"add_appliances", appliances: Appliance[], recipeCount}`, `{kind:"remove_exclusion", exclusion,
+  recipeCount}`, or `{kind:"change_store", recipeCount}` when recipes already fit the conditions but the
+  store lacks products. Allergens are never suggested for relaxing. The frontend drops unknown kinds.
 - Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
   message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
 

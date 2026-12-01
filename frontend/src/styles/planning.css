@@ -893,3 +893,7 @@ fieldset.form-section {
     height: 190px;
   }
 }
+
+.condition-advice { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.condition-advice li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--color-mint-soft); }
+.condition-advice li span { flex: 1 1 240px; }

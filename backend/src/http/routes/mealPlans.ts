@@ -74,7 +74,7 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       return reply.code(201).send(result);
     } catch (error) {
       if (error instanceof NoMatchingDishesError) {
-        return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions");
+        return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions", { suggestions: error.suggestions });
       }
       if (catalogFailure(reply, error)) return reply;
       throw error;
