@@ -82,4 +82,13 @@ describe("AuditService", () => {
     expect(entry.metadata.jwt).toBe(REDACTED);
     expect(entry.metadata.githubPat).toBe(REDACTED);
   });
+
+  it("keeps UUIDs whose segments happen to be all digits", () => {
+    const entries: AuditLogEntry[] = [];
+    const audit = new AuditService((entry) => entries.push(entry));
+    const planId = "6c99bafd-4468-4518-bc64-b5ed1ac444b0";
+    const entry = audit.log("meal_plan_created", { planId, note: `plan ${planId} saved, call +380 67 123 45 67` });
+    expect(entry.metadata.planId).toBe(planId);
+    expect(entry.metadata.note).toBe(`plan ${planId} saved, call ${REDACTED}`);
+  });
 });
