@@ -8,7 +8,7 @@
     "backend"
   ],
   "scripts": {
-    "setup": "npm install && npm run db:generate --workspace=backend && npm run db:migrate --workspace=backend",
+    "setup": "npm install && npm run db:generate --workspace=backend && npm run db:migrate --workspace=backend && npm run db:seed --workspace=backend",
     "dev": "node scripts/dev.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "lint:fix": "npm run lint:fix --workspaces --if-present",
