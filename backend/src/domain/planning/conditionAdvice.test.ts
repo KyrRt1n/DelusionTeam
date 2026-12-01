@@ -45,6 +45,17 @@ describe("suggestRelaxations (US-4.4)", () => {
     expect(suggestRelaxations(recipes, { ...input, allergens: ["eggs"] })).toEqual([]);
   });
 
+  it("does not count recipes blocked by an allergen as unlocked by another change", () => {
+    // Found by mutation testing: advice that ignored allergens still passed the test above.
+    const recipes = [
+      recipe({ id: "eggs", title: "Омлет на плиті", requiredAppliances: ["stove"], minutes: 10, containsAllergens: ["eggs"] }),
+      recipe({ id: "rice", title: "Рис на плиті", requiredAppliances: ["stove"], minutes: 10 }),
+    ];
+    expect(suggestRelaxations(recipes, { ...input, allergens: ["eggs"] })).toEqual([
+      { kind: "add_appliances", appliances: ["stove"], recipeCount: 1 },
+    ]);
+  });
+
   it("points at another store when recipes already fit the conditions", () => {
     expect(suggestRelaxations([], input, 4)).toEqual([{ kind: "change_store", recipeCount: 4 }]);
   });
