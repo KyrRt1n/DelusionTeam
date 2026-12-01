@@ -48,8 +48,13 @@ export class MealPlanner {
     private readonly newId: () => string = randomUUID,
   ) {}
 
-  plan(input: PlannerInput): PlannedDish[] {
-    const eligible = this.eligible(input);
+  /**
+   * `recentTitles` — dishes of the user's latest plans: eligible recipes not among them go first, so
+   * repeated runs with the same conditions rotate dishes. They are only deprioritised, never dropped,
+   * and the result stays deterministic for the same input and history.
+   */
+  plan(input: PlannerInput, recentTitles: ReadonlySet<string> = new Set()): PlannedDish[] {
+    const eligible = this.eligible(input, this.recipes, recentTitles);
     if (eligible.length === 0) throw new NoMatchingDishesError();
     return eligible.slice(0, MAX_DISHES).map((recipe) => this.toDish(recipe, input.servings));
   }
@@ -60,9 +65,13 @@ export class MealPlanner {
     return [...recipes.values()];
   }
 
-  eligible(input: PlannerInput, recipes: readonly RecipeTemplate[] = this.recipes): RecipeTemplate[] {
+  eligible(input: PlannerInput, recipes: readonly RecipeTemplate[] = this.recipes, recentTitles: ReadonlySet<string> = new Set()): RecipeTemplate[] {
     const validator = new ConstraintValidator();
-    return prioritize(recipes.filter((recipe) => validator.validate(recipe, input).length === 0));
+    const valid = recipes.filter((recipe) => validator.validate(recipe, input).length === 0);
+    return prioritize([
+      ...valid.filter((recipe) => !recentTitles.has(recipe.title)),
+      ...valid.filter((recipe) => recentTitles.has(recipe.title)),
+    ]);
   }
 
   toDish(recipe: RecipeTemplate, servings: number): PlannedDish {

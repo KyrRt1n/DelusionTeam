@@ -11,6 +11,7 @@ import { useProductCardSelection } from "../../components/mealPlan/useProductCar
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
+import type { ShoppingItem } from "../../features/mealPlan/mealPlanClient.js";
 import { describePurchase } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
@@ -27,6 +28,15 @@ export default function ShoppingListPage() {
       dish.ingredients.map((ingredient) => [ingredient.ingredientId, `${ingredient.canonicalName}${ingredient.optional ? " (за бажанням)" : ""}`] as const),
     ),
   );
+  const dishTitles = new Map(plan.dishes.flatMap((dish) => dish.ingredients.map((ingredient) => [ingredient.ingredientId, dish.title] as const)));
+  // One product can cover the same ingredient in several dishes (e.g. oil); add the dish so the links differ.
+  const replaceLabel = (item: ShoppingItem, ingredientId: string) => {
+    if (item.ingredientIds.length < 2) return "Замінити";
+    const name = names.get(ingredientId) ?? "інгредієнт";
+    const sameName = item.ingredientIds.filter((id) => (names.get(id) ?? "інгредієнт") === name).length > 1;
+    const dish = dishTitles.get(ingredientId);
+    return `Замінити для: ${name}${sameName && dish ? ` (${dish})` : ""}`;
+  };
   const { items, missingIngredientIds, isComplete } = plan.shoppingList;
 
   return (
@@ -56,7 +66,7 @@ export default function ShoppingListPage() {
                     <span className="replace-links">
                       {item.ingredientIds.map((ingredientId) => (
                         <Link key={ingredientId} to={planRoutes.replacement(planId, ingredientId)}>
-                          {item.ingredientIds.length > 1 ? `Замінити для: ${names.get(ingredientId) ?? "інгредієнт"}` : "Замінити"}
+                          {replaceLabel(item, ingredientId)}
                         </Link>
                       ))}
                     </span>

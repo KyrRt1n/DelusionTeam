@@ -61,8 +61,10 @@ function eligibleProducts(dish: PlannedDish, lines: MatchedLine[], profile: User
   });
 }
 
+/** recentTitles — dishes of the user's latest plans: ready recipes among them are tried last. */
 export async function createMealMenu(
   profile: UserProfile, branchId: string, context: CatalogContext, planner: MealPlanner, options?: MealMenuOptions,
+  recentTitles: ReadonlySet<string> = new Set(),
 ): Promise<Menu & { generationAttempts?: GenerationAttempt[] }> {
   const library = planner.library(await options?.loadRecipes() ?? []);
   const exclusions = normalizeExclusions(profile.exclusions);
@@ -99,7 +101,7 @@ export async function createMealMenu(
     return { dishes, lines, totalPrice: summary.totalPrice, isOverBudget: summary.isOverBudget };
   }
 
-  const eligible = planner.eligible(profile, library).filter((recipe) => validAmounts(recipe, profile.servings));
+  const eligible = planner.eligible(profile, library, recentTitles).filter((recipe) => validAmounts(recipe, profile.servings));
   let ready: MatchedDish | null = null;
   let readyMenu: Menu | null = null;
   let sameSlotMenu: Menu | null = null;

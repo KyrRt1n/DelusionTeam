@@ -93,6 +93,8 @@ export class PlanCatalogUnavailableError extends Error {
 }
 
 export const MAX_LISTED_PLANS = 50;
+/** dishes of this many latest plans go to the end of the queue, so new plans rotate dishes */
+export const RECENT_PLANS_TO_ROTATE = 3;
 
 export class MealPlanService {
   private readonly creations = new Map<string, Promise<unknown>>();
@@ -114,7 +116,10 @@ export class MealPlanService {
   /** Builds a plan without storing it, so the caller can validate its response before save(). */
   async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
     const resolved = context ?? (await this.resolveCatalog(profile.userId));
-    const { isOverBudget, ...menu } = await createMealMenu(profile, branchId, resolved, this.planner, this.menuOptions);
+    const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
+    const { isOverBudget, ...menu } = await createMealMenu(
+      profile, branchId, resolved, this.planner, this.menuOptions, new Set(recent.flatMap((plan) => plan.dishTitles)),
+    );
     const createdAt = this.now();
     return {
       ...menu,
