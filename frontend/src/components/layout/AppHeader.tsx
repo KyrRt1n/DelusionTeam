@@ -90,7 +90,11 @@ export default function AppHeader() {
   const isPlansRoute = pathname.startsWith("/plans");
   const isSettingsRoute = pathname.startsWith("/settings");
   const silpo = useSilpoConnection(authState.status === "authenticated");
-  const badge = catalogBadge(authState.status === "authenticated" ? silpo.data : undefined, silpo.wasConnected);
+  const badge = catalogBadge(
+    authState.status === "authenticated" ? silpo.data : undefined,
+    silpo.wasConnected,
+    authState.status === "loading" || (authState.status === "authenticated" && silpo.isPending),
+  );
   const avatarId = authState.status === "authenticated"
     ? (currentUser.data?.id === authState.user.id ? currentUser.data.avatarId : authState.user.avatarId) ?? "avocado"
     : "avocado";

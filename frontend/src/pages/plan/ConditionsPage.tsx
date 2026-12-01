@@ -7,7 +7,7 @@ import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { InputField, parseNumberInputValue } from "../../components/ui/InputField.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
-import { applianceOptions, timeOptions } from "../../features/mealPlan/demoData.js";
+import { applianceOptions, timeOptions, MAX_SERVINGS } from "../../features/mealPlan/demoData.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 
@@ -16,7 +16,7 @@ const applianceIcons = { "Плита": "stove", "Духовка": "oven", "Мі�
 export default function ConditionsPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { form, toggleAppliance, updateForm } = useMealPlan();
+  const { form, toggleAppliance, updateForm, changeServings } = useMealPlan();
   const validateOnArrival = (location.state as { validateConditions?: boolean } | null)?.validateConditions === true;
   const [validationAttempted, setValidationAttempted] = useState(validateOnArrival);
   const appliancesRef = useRef<HTMLFieldSetElement>(null);
@@ -70,9 +70,9 @@ export default function ConditionsPage() {
           <div className="form-section">
             <span className="field-label">Кількість порцій</span>
             <div className="stepper">
-              <button type="button" aria-label="Зменшити кількість порцій" onClick={() => updateForm("servings", Math.max(1, form.servings - 1))}><AppIcon name="minus" /></button>
+              <button type="button" aria-label="Зменшити кількість порцій" onClick={() => changeServings(-1, MAX_SERVINGS)}><AppIcon name="minus" /></button>
               <strong aria-live="polite" aria-atomic="true"><span data-motion-counter style={{ display: "inline-block" }}>{form.servings}</span></strong>
-              <button type="button" aria-label="Збільшити кількість порцій" onClick={() => updateForm("servings", Math.min(8, form.servings + 1))}><AppIcon name="plus" /></button>
+              <button type="button" aria-label="Збільшити кількість порцій" onClick={() => changeServings(1, MAX_SERVINGS)}><AppIcon name="plus" /></button>
             </div>
           </div>
 

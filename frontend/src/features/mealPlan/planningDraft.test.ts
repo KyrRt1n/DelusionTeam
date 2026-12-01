@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initialMealPlanForm } from "./demoData.js";
-import { clearStoreOnCatalogChange, createPlanningDraft as freshDraft, getAvailablePlanningStep, getNavigablePlanningStep, hasSelectedStore, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
+import { clearStoreOnCatalogChange, createPlanningDraft as freshDraft, getAvailablePlanningStep, getNavigablePlanningStep, hasSelectedStore, isProfileField, prefillFromProfile, reachPlanningStep, updatePlanningDraft } from "./planningDraft.js";
 
 // A draft after the store step: the branch id comes from GET /api/branches.
 const createPlanningDraft = () => {
@@ -130,5 +130,38 @@ describe("catalog switch", () => {
     expect(clearStoreOnCatalogChange(unknown, "silpo")).toBe(unknown);
     const empty = freshDraft();
     expect(clearStoreOnCatalogChange(empty, "silpo")).toBe(empty);
+  });
+});
+
+describe("prefillFromProfile", () => {
+  const fields = { appliances: ["Плита", "Духовка"], budget: 320, servings: 4, maxMinutes: 60, goal: "Схуднення" as const, allergens: ["soy" as const], exclusions: "Гриби" };
+
+  it("fills a fresh draft from the saved profile instead of the demo defaults", () => {
+    const result = prefillFromProfile(freshDraft(), { version: null, touched: false }, fields, "v1");
+    expect(result?.draft.form).toMatchObject(fields);
+    expect(result?.prefill).toEqual({ version: "v1", touched: false });
+  });
+
+  it("never overwrites answers the user already changed in the wizard", () => {
+    expect(prefillFromProfile(freshDraft(), { version: "v1", touched: true }, fields, "v2")).toBeNull();
+  });
+
+  it("applies a newer profile version to an untouched draft, but not the same version twice", () => {
+    const prefill = { version: "v1", touched: false };
+    expect(prefillFromProfile(freshDraft(), prefill, fields, "v1")).toBeNull();
+    expect(prefillFromProfile(freshDraft(), prefill, fields, "v2")?.draft.form.budget).toBe(320);
+  });
+
+  it("copies the arrays so later toggles do not change the cached profile fields", () => {
+    const result = prefillFromProfile(freshDraft(), { version: null, touched: false }, fields, "v1");
+    expect(result?.draft.form.appliances).not.toBe(fields.appliances);
+    expect(result?.draft.form.allergens).not.toBe(fields.allergens);
+  });
+
+  it("treats only the profile-backed fields as edits", () => {
+    expect(isProfileField("budget")).toBe(true);
+    expect(isProfileField("allergens")).toBe(true);
+    expect(isProfileField("priority")).toBe(false);
+    expect(isProfileField("storeId")).toBe(false);
   });
 });

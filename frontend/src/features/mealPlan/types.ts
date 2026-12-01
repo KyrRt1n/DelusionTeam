@@ -1,3 +1,5 @@
+import type { ProfileUpdate } from "../preferences/preferencesClient.js";
+
 export type Goal = "Підтримання" | "Схуднення" | "Набір маси";
 
 export type Priority = "Збалансовано" | "Більше білка" | "Економія";
@@ -16,7 +18,8 @@ export type MealPlanForm = {
   maxMinutes: number;
   goal: Goal;
   priority: Priority;
-  peanutExcluded: boolean;
+  /** allergens to exclude, the same values the profile stores */
+  allergens: ProfileUpdate["allergens"];
   exclusions: string;
   wish: string;
 };
