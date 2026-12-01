@@ -65,10 +65,10 @@ export function formatDateTime(iso: string, timeZone?: string): string {
 /** Store prices older than this are flagged: Silpo prices and promotions change daily. */
 export const PRICE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
-/** When the plan's store prices were read: the oldest product check, or the plan's update time without products. */
-export function pricesCheckedAt(plan: { updatedAt: string; matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string {
+/** Use the oldest product check. Plan edits do not refresh store prices. */
+export function pricesCheckedAt(plan: { matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string | null {
   const checks = plan.matchedIngredients.flatMap((item) => (item.match ? [Date.parse(item.match.checkedAt)] : [])).filter((time) => !Number.isNaN(time));
-  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : plan.updatedAt;
+  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : null;
 }
 
 export function isPriceStale(checkedAt: string, now: number = Date.now()): boolean {

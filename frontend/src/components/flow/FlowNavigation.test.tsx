@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { routes } from "../../app/routes.js";
 import { MealPlanProvider } from "../../features/mealPlan/MealPlanProvider.js";
 import { createPlanningDraft, getNavigablePlanningStep, reachPlanningStep, updatePlanningDraft, type PlanningDraft } from "../../features/mealPlan/planningDraft.js";
-import { getStepDestination, Progress } from "./FlowNavigation.js";
+import { FlowActions, getStepDestination, Progress } from "./FlowNavigation.js";
 
 const chosenStore = { storeId: "vasylkivska", storeName: "Сільпо", storeMeta: "Голосіївський район" };
 const withStore = (draft: PlanningDraft): PlanningDraft => ({ ...draft, form: { ...draft.form, ...chosenStore } });
@@ -78,5 +78,11 @@ describe("preparation step navigation", () => {
     const html = renderToStaticMarkup(<StaticRouter location={routes.store}><MealPlanProvider><Progress step={1} /></MealPlanProvider></StaticRouter>);
     expect(html.match(/<a\s/g)).toBeNull();
     expect(getNavigablePlanningStep(reachPlanningStep(createPlanningDraft(), 4))).toBe(1);
+  });
+
+  it("disables advancing during a pending save and keeps the back action available", () => {
+    const html = renderToStaticMarkup(<StaticRouter location={routes.review}><FlowActions backTo={routes.restrictions} nextTo={routes.planning} nextDisabled /></StaticRouter>);
+    expect(html).toMatch(/<button[^>]*class="primary-button"[^>]*disabled=""/);
+    expect(html).not.toMatch(/<button[^>]*class="secondary-button"[^>]*disabled=""/);
   });
 });

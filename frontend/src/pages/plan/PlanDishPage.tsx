@@ -104,7 +104,7 @@ export default function PlanDishPage() {
           <ButtonLink fullWidth to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>
         </div>
       </section>
-      <ProductCardModal planId={planId} item={card.item} open={card.open} onClose={card.close} />
+      <ProductCardModal planId={planId} catalog={plan.catalog} item={card.item} open={card.open} onClose={card.close} />
     </main>
   );
 }

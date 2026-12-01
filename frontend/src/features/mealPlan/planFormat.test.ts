@@ -8,11 +8,11 @@ describe("plan formatting", () => {
     expect(formatDateTime("2026-11-09T10:00:00.000Z", "Europe/Kyiv")).toMatch(/^9 листопада 2026 р\.(,| о) 12:00$/);
   });
 
-  it("reads plan prices at the oldest product check and falls back to the plan update time", () => {
+  it("reads the oldest product check without substituting the plan update date", () => {
     const match = (checkedAt: string) => ({ match: { checkedAt } });
     const plan = { updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [match("2026-11-09T12:00:00.000Z"), { match: null }, match("2026-11-09T08:00:00.000Z")] };
     expect(pricesCheckedAt(plan)).toBe("2026-11-09T08:00:00.000Z");
-    expect(pricesCheckedAt({ updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [{ match: null }] })).toBe("2026-11-10T00:00:00.000Z");
+    expect(pricesCheckedAt({ matchedIngredients: [{ match: null }] })).toBeNull();
   });
 
   it("flags store prices older than a day as possibly changed", () => {

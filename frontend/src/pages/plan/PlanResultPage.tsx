@@ -1,18 +1,24 @@
 import { useParams } from "react-router-dom";
 
+import chickenPhoto from "../../assets/images/chicken-buckwheat.webp";
+import omelettePhoto from "../../assets/images/tuna-omelette.webp";
 import { planRoutes, routes } from "../../app/routes.js";
 import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
 import NutritionPanel from "../../components/mealPlan/NutritionPanel.js";
-import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
+import { PlanSavedNote, PlanStoreNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
 import PortionControls from "../../components/mealPlan/PortionControls.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
-import { formatMoney } from "../../features/mealPlan/demoData.js";
 import type { PlanGeneration } from "../../features/mealPlan/mealPlanClient.js";
 import { formatAppliance, formatNutrient, formatNutritionSource, formatSlot } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
+
+const dishPhotos = new Map([
+  ["Куряче філе з гречкою та овочами", chickenPhoto],
+  ["Омлет з тунцем та зеленню", omelettePhoto],
+]);
 
 const fallbackMessages: Record<Extract<PlanGeneration, { status: "fallback" }>["reason"], string> = {
   cli_failed: "Codex не зміг доповнити меню. Показуємо готову страву, що відповідає вашим умовам.",
@@ -35,24 +41,32 @@ export default function PlanResultPage() {
           <h1 id="results-title">Ваше меню на день</h1>
         </div>
 
-        <PlanSavedNote plan={plan} />
+        <section className="plan-purchase-overview" aria-labelledby="plan-purchases-title">
+          <div className="plan-purchase-action">
+            <h2 id="plan-purchases-title">Покупки за планом</h2>
+            <PlanStoreNote plan={plan} />
+            <ButtonLink to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>
+          </div>
+          <div className="plan-purchase-summary">
+            <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} missingCount={plan.shoppingList.missingIngredientIds.length} />
+          </div>
+        </section>
 
+        <PlanSavedNote plan={plan} />
         {plan.generation?.status === "fallback" && (
           <p className="content-card" role="status">{fallbackMessages[plan.generation.reason]}</p>
         )}
-        {plan.catalog.provider === "silpo" && plan.dishes.length === 1 && (
-          <p className="content-card">Для цієї філії підійшла одна готова страва. Доповнення меню через Codex доступне з тестовим каталогом.</p>
-        )}
-
         <div className="summary-strip">
-          <span>{plan.servings} порції</span><span>{plan.dishes.length} {plan.dishes.length === 1 ? "страва" : "страви"}</span><span>{formatMoney(plan.summary.budget)}</span>
+          <span>{plan.servings} порції</span><span>{plan.dishes.length} {plan.dishes.length === 1 ? "страва" : "страви"}</span>
         </div>
 
         <PortionControls plan={plan} />
 
-        <div className="meal-grid">
-          {plan.dishes.map((dish) => (
-            <article className="meal-card" key={dish.dishId}>
+        <div className="meal-grid plan-result-meals">
+          {plan.dishes.map((dish) => {
+            const photo = dishPhotos.get(dish.title);
+            return <article className="meal-card" key={dish.dishId}>
+              {photo && <img className="plan-meal-photo" src={photo} alt="" loading="lazy" />}
               <div className="meal-content">
                 <div className="detail-badges">
                   <span>{formatSlot(dish.mealSlot)}</span>
@@ -68,17 +82,13 @@ export default function PlanResultPage() {
                 <p>Інгредієнтів: {dish.ingredients.length}{dish.containsAllergens.length > 0 ? " · містить алергени, перевірте список" : ""}</p>
                 <ButtonLink variant="secondary" to={planRoutes.dish(planId, dish.dishId)}>Переглянути страву <AppIcon name="arrow-right" size={17} /></ButtonLink>
               </div>
-            </article>
-          ))}
+            </article>;
+          })}
         </div>
 
         <NutritionPanel nutrition={plan.nutrition} label="Поживність плану на порцію" />
         <AllergenWarnings plan={plan} />
 
-        <div className="content-card">
-          <PlanSummary summary={plan.summary} isComplete={plan.shoppingList.isComplete} />
-          <ButtonLink fullWidth to={planRoutes.shoppingList(planId)}><AppIcon name="cart" /> Список покупок</ButtonLink>
-        </div>
         <div className="flow-actions">
           <ButtonLink variant="text" to={routes.home}><AppIcon name="arrow-left" /> На головну</ButtonLink>
           <ButtonLink variant="secondary" to={routes.plans}><AppIcon name="plans" /> Мої плани</ButtonLink>

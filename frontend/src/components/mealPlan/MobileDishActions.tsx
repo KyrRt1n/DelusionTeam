@@ -9,8 +9,8 @@ export default function MobileDishActions({ total, servings, to }: MobileDishAct
   return (
     <aside className="dish-mobile-actions" aria-label="Дії зі стравою">
       <GlassSurface className="dish-actions-glass" blur={8}>
-        <div className="dish-actions-total"><small>Demo · {servings} порції</small><strong data-motion-counter>{formatMoney(total)}</strong></div>
-        <ButtonLink to={to}>До кошика <AppIcon name="cart" size={18} /></ButtonLink>
+        <div className="dish-actions-total"><small>Демо · {servings} порції</small><strong data-motion-counter>{formatMoney(total)}</strong></div>
+        <ButtonLink to={to}>До списку <AppIcon name="cart" size={18} /></ButtonLink>
       </GlassSurface>
     </aside>
   );
