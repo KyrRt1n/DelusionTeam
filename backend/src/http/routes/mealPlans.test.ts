@@ -672,3 +672,72 @@ describe("GET /api/meal-plans/:id/products/:productId", () => {
     expect(response.json()).toMatchObject({ providerProductId: "mock-gone-1", inStock: false, stock: null, imageUrl: null });
   });
 });
+
+describe("dish replacement (US-5.1)", () => {
+  const created = async () => {
+    const response = await post(firstUser, { branchId: "vasylkivska" });
+    expect(response.statusCode).toBe(201);
+    return response.json() as { mealPlanId: string; dishes: Array<{ dishId: string; title: string }>; shoppingList: { items: Array<{ lineTotal: number }> }; summary: { totalPrice: number } };
+  };
+  const alternatives = (planId: string, dishId: string, userId = firstUser) =>
+    app.inject({ method: "GET", url: `/api/meal-plans/${planId}/dishes/${dishId}/alternatives`, headers: cookie(userId) });
+  const replace = (planId: string, dishId: string, payload: unknown, userId = firstUser) =>
+    app.inject({ method: "POST", url: `/api/meal-plans/${planId}/dishes/${dishId}/replace`, headers: cookie(userId), payload: payload as object });
+
+  it("lists up to three other recipes that fit, with their whole-package cost", async () => {
+    const plan = await created();
+    const dish = plan.dishes[0];
+    if (!dish) throw new Error("plan has no dishes");
+    const response = await alternatives(plan.mealPlanId, dish.dishId);
+    expect(response.statusCode).toBe(200);
+    const body = response.json() as { alternatives: Array<{ recipeId: string; title: string; estimatedCost: number }> };
+    expect(body.alternatives.length).toBeGreaterThan(0);
+    expect(body.alternatives.length).toBeLessThanOrEqual(3);
+    const inPlan = new Set(plan.dishes.map((item) => item.title));
+    for (const alternative of body.alternatives) {
+      expect(inPlan.has(alternative.title)).toBe(false);
+      expect(alternative.estimatedCost).toBeGreaterThan(0);
+    }
+  });
+
+  it("replaces the dish, recomputes the shopping list and stores the plan", async () => {
+    const plan = await created();
+    const dish = plan.dishes[0];
+    if (!dish) throw new Error("plan has no dishes");
+    const [choice] = (await alternatives(plan.mealPlanId, dish.dishId)).json().alternatives as Array<{ recipeId: string; title: string }>;
+    if (!choice) throw new Error("no alternatives");
+    const response = await replace(plan.mealPlanId, dish.dishId, { recipeId: choice.recipeId });
+    expect(response.statusCode).toBe(200);
+    const updated = response.json() as typeof plan;
+    expect(updated.dishes.map((item) => item.title)).toContain(choice.title);
+    expect(updated.dishes.map((item) => item.title)).not.toContain(dish.title);
+    expect(updated.dishes).toHaveLength(plan.dishes.length);
+    const lineSum = updated.shoppingList.items.reduce((sum, item) => sum + Math.round(item.lineTotal * 100), 0) / 100;
+    expect(updated.summary.totalPrice).toBeCloseTo(lineSum, 2);
+
+    const reopened = await app.inject({ method: "GET", url: `/api/meal-plans/${plan.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reopened.json().dishes.map((item: { title: string }) => item.title)).toContain(choice.title);
+  });
+
+  it("keeps the plan unchanged for a recipe that does not fit, an unknown dish or another user's plan", async () => {
+    const plan = await created();
+    const dish = plan.dishes[0];
+    if (!dish) throw new Error("plan has no dishes");
+    const unfit = await replace(plan.mealPlanId, dish.dishId, { recipeId: "no-such-recipe" });
+    expect(unfit.statusCode).toBe(422);
+    expect(unfit.json().error.code).toBe("NO_MATCHING_DISHES");
+
+    const unknownDish = await replace(plan.mealPlanId, "00000000-0000-4000-8000-000000000000", { recipeId: "x" });
+    expect(unknownDish.statusCode).toBe(400);
+    expect(unknownDish.json().error.details).toEqual({ field: "dishId" });
+
+    const invalid = await replace(plan.mealPlanId, dish.dishId, { recipeId: "" });
+    expect(invalid.statusCode).toBe(400);
+
+    const foreign = await alternatives(plan.mealPlanId, dish.dishId, secondUser);
+    expect(foreign.statusCode).toBe(404);
+
+    const reopened = await app.inject({ method: "GET", url: `/api/meal-plans/${plan.mealPlanId}`, headers: cookie(firstUser) });
+    expect(reopened.json().dishes.map((item: { title: string }) => item.title)).toEqual(plan.dishes.map((item) => item.title));
+  });
+});

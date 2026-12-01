@@ -118,6 +118,12 @@ describe("shopping list export", () => {
 });
 
 describe("dish cost (US-5.2)", () => {
+  it("offers another dish on each card of the result page (US-5.1)", () => {
+    const html = render(planRoutes.result(planId));
+    expect(text(html)).toContain("Інша страва");
+    expect(html).toContain('aria-expanded="false"');
+  });
+
   it("AC-US-5.2-01 shows the whole-package cost on each dish card and on the dish page", () => {
     expect(text(render(planRoutes.result(planId)))).toMatch(/Покупка для страви: [\d,]+ грн цілими упаковками|Знайдені товари для страви/);
     expect(text(render(planRoutes.dish(planId, dishId)))).toMatch(/(Покупка|Знайдені товари) для страви/);

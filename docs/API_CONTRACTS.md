@@ -396,6 +396,30 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
 - Errors of this endpoint use the single format also for unhandled failures (`500 INTERNAL_ERROR`, fixed
   message, details only in the server log) and for malformed JSON (`400 VALIDATION_FAILED`, `415`).
 
+### 5.1a. Another dish (US-5.1)
+
+- **`GET /api/meal-plans/:id/dishes/:dishId/alternatives`** → `200 { alternatives: DishAlternative[] }`, at
+  most 3: ready recipes that pass the user's CURRENT conditions widened with the plan's allergen and
+  exclusion snapshot, are not already in the plan (same meal slot first, then least recently used), and
+  whose required products exist at the plan's store. Each is matched before it is offered.
+
+  ```ts
+  const DishAlternativeSchema = z.object({
+    recipeId: z.string().min(1),
+    title: z.string().min(1),
+    mealSlot: MealSlotSchema,
+    minutes: z.number().int().positive(),
+    requiredAppliances: z.array(z.string()),
+    estimatedCost: z.number().nonnegative(), // whole packages for this dish alone, computed by code
+    attribution: z.object({ name: z.string(), url: z.string().url() }).nullable(),
+  }).strict();
+  ```
+- **`POST /api/meal-plans/:id/dishes/:dishId/replace`** `{ recipeId }` (strict) → `200 MealPlanResult`. The
+  recipe is checked again; its products are matched at the plan's store with the plan's portion scale; the
+  old dish and its lines are removed; the shopping list, totals and `status` are recomputed and stored
+  with optimistic concurrency. A recipe that no longer fits → `422 NO_MATCHING_DISHES` with
+  `details.recipeId`, plan unchanged. Unknown dish → `400 VALIDATION_FAILED` `details.field: "dishId"`.
+
 ### 5.2. Product card and plan deletion
 
 - **`GET /api/meal-plans/:id/products/:productId`** → `200 ProductCard`: current store data of a product

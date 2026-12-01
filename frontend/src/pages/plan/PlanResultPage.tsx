@@ -4,6 +4,7 @@ import chickenPhoto from "../../assets/images/chicken-buckwheat.webp";
 import omelettePhoto from "../../assets/images/tuna-omelette.webp";
 import { planRoutes, routes } from "../../app/routes.js";
 import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
+import DishAlternatives from "../../components/mealPlan/DishAlternatives.js";
 import DishCost from "../../components/mealPlan/DishCost.js";
 import NutritionPanel from "../../components/mealPlan/NutritionPanel.js";
 import { PlanSavedNote, PlanStoreNote } from "../../components/mealPlan/PlanContextNotes.js";
@@ -82,6 +83,7 @@ export default function PlanResultPage() {
                 </p>
                 <p>Інгредієнтів: {dish.ingredients.length}{dish.containsAllergens.length > 0 ? " · містить алергени, перевірте список" : ""}</p>
                 <DishCost plan={plan} dishId={dish.dishId} />
+                <DishAlternatives planId={planId} dishId={dish.dishId} dishTitle={dish.title} />
                 <ButtonLink variant="secondary" to={planRoutes.dish(planId, dish.dishId)}>Переглянути страву <AppIcon name="arrow-right" size={17} /></ButtonLink>
               </div>
             </article>;

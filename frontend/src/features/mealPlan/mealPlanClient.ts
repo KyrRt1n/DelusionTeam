@@ -115,7 +115,7 @@ export type MealPlanListItem = {
 export type ResizeDirection = "smaller" | "larger";
 
 type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of";
+type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of" | "load alternatives of" | "replace dish of";
 
 /** Current store data of one plan product at the plan's branch (photo, price, stock). */
 export type ProductCard = {
@@ -350,6 +350,50 @@ export async function replaceProduct(planId: string, ingredientId: string, reque
 export async function resizeMealPlan(planId: string, direction: ResizeDirection, request: Request = fetch): Promise<MealPlanResult> {
   const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}/resize`, jsonPost({ direction }));
   if (!response.ok) throw await httpError(response, "resize");
+  return readPlan(response);
+}
+
+/** US-5.1: a ready recipe that could take a dish's place, with its whole-package cost at the plan's store. */
+export type DishAlternative = {
+  recipeId: string;
+  title: string;
+  mealSlot: MealSlot;
+  minutes: number;
+  requiredAppliances: string[];
+  estimatedCost: number;
+  attribution: { name: string; url: string } | null;
+};
+
+const MEAL_SLOTS: readonly MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
+
+export function isDishAlternative(value: unknown): value is DishAlternative {
+  if (!isRecord(value)) return false;
+  const attribution = value["attribution"];
+  return isString(value["recipeId"]) && isString(value["title"])
+    && MEAL_SLOTS.includes(value["mealSlot"] as MealSlot)
+    && isPositive(value["minutes"]) && Array.isArray(value["requiredAppliances"]) && value["requiredAppliances"].every(isString)
+    && isNonNegative(value["estimatedCost"])
+    && (attribution === null || (isRecord(attribution) && isString(attribution["name"]) && isString(attribution["url"])));
+}
+
+export async function getDishAlternatives(planId: string, dishId: string, request: Request = fetch): Promise<DishAlternative[]> {
+  const response = await request(
+    `/api/meal-plans/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}/alternatives`,
+    { credentials: "include" },
+  );
+  if (!response.ok) throw await httpError(response, "load alternatives of");
+  const value: unknown = await response.json();
+  const alternatives = isRecord(value) ? value["alternatives"] : null;
+  if (!Array.isArray(alternatives) || !alternatives.every(isDishAlternative)) throw new MealPlanHttpError(response.status, "INVALID_RESPONSE", "load alternatives of");
+  return alternatives;
+}
+
+export async function replaceDish(planId: string, dishId: string, recipeId: string, request: Request = fetch): Promise<MealPlanResult> {
+  const response = await request(
+    `/api/meal-plans/${encodeURIComponent(planId)}/dishes/${encodeURIComponent(dishId)}/replace`,
+    jsonPost({ recipeId }),
+  );
+  if (!response.ok) throw await httpError(response, "replace dish of");
   return readPlan(response);
 }
 

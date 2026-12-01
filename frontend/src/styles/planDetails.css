@@ -1377,3 +1377,12 @@
   .shopping-item.is-bought { opacity: 1; }
   body { background: #fff !important; }
 }
+
+.dish-alternatives { display: grid; gap: 8px; }
+.dish-alternatives > .text-button { justify-self: start; }
+.dish-alternatives-panel { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--color-mint-soft); }
+.dish-alternatives-panel p { margin: 0; }
+.dish-alternatives-panel ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dish-alternatives-panel li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--color-cream); }
+.dish-alternatives-panel li > div { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.dish-alternatives-panel small { color: var(--color-muted); }
