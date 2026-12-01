@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { planRoutes } from "../../app/routes.js";
 import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
+import DishCost from "../../components/mealPlan/DishCost.js";
 import NutritionPanel from "../../components/mealPlan/NutritionPanel.js";
 import { PlanSavedNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { PlanMessage, planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
@@ -36,6 +37,7 @@ export default function PlanDishPage() {
           <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span><span>{dish.minutes} хв</span><span>{dish.requiredAppliances.map(formatAppliance).join(", ")}</span></div>
           <h1 id="dish-title">{dish.title}</h1>
           <p className="completion-lead">Кількості розраховано на {plan.servings} порції.</p>
+          <DishCost plan={plan} dishId={dish.dishId} />
           <PlanSavedNote plan={plan} />
 
           <PortionControls plan={plan} />

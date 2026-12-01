@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, isPriceStale, pricesCheckedAt } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, dishPurchaseCost, isPriceStale, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
@@ -74,4 +74,19 @@ describe("formatServings", () => {
     [1, "1 порція"], [2, "2 порції"], [4, "4 порції"], [5, "5 порцій"], [11, "11 порцій"],
     [12, "12 порцій"], [14, "14 порцій"], [21, "21 порція"], [22, "22 порції"], [111, "111 порцій"],
   ])("%i -> %s", (count, text) => expect(formatServings(count)).toBe(text));
+});
+
+describe("dish purchase cost (US-5.2)", () => {
+  const dish = { dishId: "d1", ingredients: [{ ingredientId: "a", optional: false }, { ingredientId: "b", optional: false }, { ingredientId: "herbs", optional: true }] };
+  const matched = (ingredientId: string, match: { quantity: number; price: number } | null, dishId = "d1") => ({ dishId, ingredientId, match });
+
+  it("AC-US-5.2-01 sums whole packages, not the grams used", () => {
+    const plan = { dishes: [dish], matchedIngredients: [matched("a", { quantity: 2, price: 40 }), matched("b", { quantity: 1, price: 25 }), matched("x", { quantity: 3, price: 99 }, "d2")] };
+    expect(dishPurchaseCost(plan, "d1")).toEqual({ total: 105, missingCount: 0 });
+  });
+
+  it("AC-US-5.2-02 reports missing required products and keeps kopecks exact", () => {
+    const plan = { dishes: [dish], matchedIngredients: [matched("a", { quantity: 3, price: 33.3 }), matched("b", null), matched("herbs", null)] };
+    expect(dishPurchaseCost(plan, "d1")).toEqual({ total: 99.9, missingCount: 1 });
+  });
 });

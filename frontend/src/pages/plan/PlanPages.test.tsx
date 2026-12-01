@@ -106,6 +106,13 @@ describe("real plan pages", () => {
   });
 });
 
+describe("dish cost (US-5.2)", () => {
+  it("AC-US-5.2-01 shows the whole-package cost on each dish card and on the dish page", () => {
+    expect(text(render(planRoutes.result(planId)))).toMatch(/Покупка для страви: [\d,]+ грн цілими упаковками|Знайдені товари для страви/);
+    expect(text(render(planRoutes.dish(planId, dishId)))).toMatch(/(Покупка|Знайдені товари) для страви/);
+  });
+});
+
 describe("saved plans (US-5.6, US-5.7)", () => {
   it("AC-US-5.6-01 says a plan created in this session was saved automatically", () => {
     rememberCreatedPlan(planId);

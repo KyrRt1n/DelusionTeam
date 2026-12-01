@@ -1360,3 +1360,6 @@
   border-color: #e2cfac;
   background: #fff7ee;
 }
+
+.dish-cost { margin: 0; color: var(--color-muted); }
+.dish-cost strong { color: var(--color-ink); }

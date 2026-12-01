@@ -121,3 +121,23 @@ export function describePlanUpdateError(error: unknown, operation: "resize" | "r
     ? "Не вдалося перерахувати порцію. Попередні кількості й підсумок збережено."
     : "Не вдалося підібрати заміну. План лишився без змін.";
 }
+
+/**
+ * What buying this dish alone would cost (US-5.2): whole packages per matched ingredient (`match.quantity`),
+ * not the grams used. Products shared between dishes are counted once on the shopping list, so the dish
+ * costs can add up to more than the plan total. Unmatched required ingredients are reported, never priced.
+ */
+export function dishPurchaseCost(
+  plan: { dishes: ReadonlyArray<{ dishId: string; ingredients: ReadonlyArray<{ ingredientId: string; optional: boolean }> }>; matchedIngredients: ReadonlyArray<{ dishId: string; ingredientId: string; match: { quantity: number; price: number } | null }> },
+  dishId: string,
+): { total: number; missingCount: number } {
+  const optional = new Set(plan.dishes.find((dish) => dish.dishId === dishId)?.ingredients.filter((item) => item.optional).map((item) => item.ingredientId));
+  let cents = 0;
+  let missingCount = 0;
+  for (const item of plan.matchedIngredients) {
+    if (item.dishId !== dishId) continue;
+    if (item.match) cents += Math.round(item.match.price * 100) * item.match.quantity;
+    else if (!optional.has(item.ingredientId)) missingCount += 1;
+  }
+  return { total: cents / 100, missingCount };
+}
