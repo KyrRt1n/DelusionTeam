@@ -24,7 +24,7 @@ export default function AllergenWarnings({ plan, dishId }: { plan: MealPlanResul
     <section className="allergen-warning allergen-warning-list" aria-label="Попередження про алергени">
       <strong>Перевірте етикетку перед покупкою</strong>
       <span>
-        {plan.allergens.length > 0 ? `Ваші алергени в цьому плані: ${plan.allergens.map(formatAllergen).join(", ")}. ` : ""}
+        {plan.allergens.length > 0 ? `Перевірено на ваші алергени: ${plan.allergens.map(formatAllergen).join(", ")}. ` : ""}
         Автоматична перевірка складу може бути неповною.
       </span>
       {warnings.length > 0 && (
