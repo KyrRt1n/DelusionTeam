@@ -10,8 +10,10 @@ import { DishNotInPlanError, RecipeUnavailableError } from "../../domain/plannin
 import { NoMatchingDishesError } from "../../domain/planning/MealPlanner.js";
 import { PlanCatalogUnavailableError, PlanUpdateConflictError, ProductNotInPlanError, type MealPlanService } from "../../domain/planning/MealPlanService.js";
 import type { ProfileService } from "../../domain/profile/ProfileService.js";
-import { AuthExpiredError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
+import { AuthExpiredError, CartWriteUnsupportedError, ProductNotFoundError, RateLimitedError, UpstreamTimeoutError } from "../../infra/catalog/errors.js";
 import {
+  CartResultSchema,
+  ConfirmCartRequestSchema,
   CreateMealPlanBodySchema,
   DishAlternativesSchema,
   DishIdParamSchema,
@@ -204,6 +206,28 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
         return fail(reply, 422, "NO_MATCHING_DISHES", "The recipe no longer fits the conditions or the store", { recipeId: error.recipeId });
       }
       if (error instanceof PlanUpdateConflictError) return fail(reply, 409, "VALIDATION_FAILED", "The plan was changed concurrently, try again");
+      if (catalogFailure(reply, error)) return reply;
+      throw error;
+    }
+  });
+
+  // Safe-Write: writes to the store cart only with the literal confirmation from the review screen.
+  app.post("/api/meal-plans/:id/cart/confirm", async (request, reply) => {
+    const userId = await options.resolveUserId(request);
+    if (!userId) return fail(reply, 401, "AUTH_EXPIRED", "Sign in required");
+    const id = planId(request);
+    if (!id.success) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+    const body = ConfirmCartRequestSchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, "VALIDATION_FAILED", "The cart write needs an explicit confirmation", { field: "confirmed" });
+
+    try {
+      const cart = await options.service.confirmCart(userId, id.data, body.data.confirmed);
+      if (!cart) return fail(reply, 404, "MEAL_PLAN_NOT_FOUND", "Meal plan not found");
+      return reply.send(CartResultSchema.parse(cart));
+    } catch (error) {
+      if (error instanceof CartWriteUnsupportedError) {
+        return fail(reply, 424, "PROVIDER_UNAVAILABLE", "Writing to this store's cart is not available yet", { reason: "cart_write_unsupported" });
+      }
       if (catalogFailure(reply, error)) return reply;
       throw error;
     }

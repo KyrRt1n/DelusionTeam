@@ -115,7 +115,7 @@ export type MealPlanListItem = {
 export type ResizeDirection = "smaller" | "larger";
 
 type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of" | "load alternatives of" | "replace dish of";
+type Operation = "create" | "load" | "list" | "replace" | "resize" | "delete" | "load product of" | "load alternatives of" | "replace dish of" | "confirm cart of";
 
 /** Current store data of one plan product at the plan's branch (photo, price, stock). */
 export type ProductCard = {
@@ -395,6 +395,37 @@ export async function replaceDish(planId: string, dishId: string, recipeId: stri
   );
   if (!response.ok) throw await httpError(response, "replace dish of");
   return readPlan(response);
+}
+
+/** Result of a Safe-Write cart confirmation (docs/API_CONTRACTS.md, CartResultSchema). */
+export type CartResult = {
+  cartId: string;
+  items: Array<{ providerProductId: string; quantity: number; priceAtConfirmation: number }>;
+  totalPrice: number;
+  warnings: string[];
+  confirmedAt: string;
+};
+
+export function isCartResult(value: unknown): value is CartResult {
+  if (!isRecord(value)) return false;
+  const items = value["items"];
+  const warnings = value["warnings"];
+  return isString(value["cartId"]) && isNonNegative(value["totalPrice"]) && isString(value["confirmedAt"])
+    && Array.isArray(warnings) && warnings.every((warning) => typeof warning === "string")
+    && Array.isArray(items) && items.every((item) => isRecord(item) && isString(item["providerProductId"])
+      && Number.isInteger(item["quantity"]) && isPositive(item["quantity"]) && isNonNegative(item["priceAtConfirmation"]));
+}
+
+/**
+ * Safe-Write: the only call that writes to a store cart. `confirmed` is the literal `true` and has no default;
+ * call it only from the confirmation the user ticked on the review screen.
+ */
+export async function confirmCart(planId: string, confirmed: true, request: Request = fetch): Promise<CartResult> {
+  const response = await request(`/api/meal-plans/${encodeURIComponent(planId)}/cart/confirm`, jsonPost({ confirmed }));
+  if (!response.ok) throw await httpError(response, "confirm cart of");
+  const value: unknown = await response.json();
+  if (!isCartResult(value)) throw new MealPlanHttpError(response.status, "INVALID_RESPONSE", "confirm cart of");
+  return value;
 }
 
 /** Deletes the user's own saved plan; a plan that is already gone counts as deleted. */

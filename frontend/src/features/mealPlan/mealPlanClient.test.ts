@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  confirmCart,
   createMealPlan,
   deleteMealPlan,
   getDishAlternatives,
@@ -201,5 +202,19 @@ describe("dish replacement (US-5.1)", () => {
     const [url, init] = request.mock.calls[0] ?? [];
     expect(url).toBe(`/api/meal-plans/${planId}/dishes/${dishId}/replace`);
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ recipeId: "rice-veg" });
+  });
+});
+
+describe("Safe-Write cart confirmation", () => {
+  const cart = { cartId: "demo-cart-1", items: [{ providerProductId: "p1", quantity: 2, priceAtConfirmation: 89 }], totalPrice: 178, warnings: [], confirmedAt: "2026-12-02T08:00:00.000Z" };
+
+  it("sends exactly the literal confirmation and validates the cart", async () => {
+    const request = vi.fn().mockResolvedValue(json(cart));
+    expect(await confirmCart(planId, true, request)).toEqual(cart);
+    const [url, init] = request.mock.calls[0] ?? [];
+    expect(url).toBe(`/api/meal-plans/${planId}/cart/confirm`);
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ confirmed: true });
+    const broken = vi.fn().mockResolvedValue(json({ ...cart, items: [{ providerProductId: "p1", quantity: 0, priceAtConfirmation: 1 }] }));
+    await expect(confirmCart(planId, true, broken)).rejects.toBeInstanceOf(MealPlanHttpError);
   });
 });

@@ -72,8 +72,17 @@ function runCatalogPortContract(name: string, create: () => StoreCatalogPort, kn
       await expect(create().findReplacements(knownBranch, "nope")).rejects.toBeInstanceOf(ProductNotFoundError);
     });
 
-    it("never writes to a cart in this version (Safe-Write is Post-MVP)", async () => {
-      await expect(create().addItemsToCart(knownBranch, null, [{ providerProductId: knownProduct, quantity: 1 }], true)).rejects.toThrow();
+    it("writes to a cart only with the explicit confirmation, or refuses as unsupported (Safe-Write)", async () => {
+      const port = create();
+      // An untyped caller without `true` is always refused.
+      await expect(port.addItemsToCart(knownBranch, null, [{ providerProductId: knownProduct, quantity: 1 }], false as unknown as true)).rejects.toThrow();
+      try {
+        const cart = await port.addItemsToCart(knownBranch, null, [{ providerProductId: knownProduct, quantity: 1 }], true);
+        expect(cart.items).toEqual([expect.objectContaining({ providerProductId: knownProduct, quantity: 1 })]);
+        expect(await port.getCart(knownBranch, cart.cartId)).toEqual(cart);
+      } catch (error) {
+        expect((error as Error).name).toBe("CartWriteUnsupportedError");
+      }
     });
   });
 }

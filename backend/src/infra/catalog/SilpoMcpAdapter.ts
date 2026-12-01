@@ -3,7 +3,8 @@
 // Delivery context for MVP: self-pickup at the chosen branch with the nearest available time slot.
 // providerProductId is "<silpo id>:<slug>": details and similar products need the slug, and keeping it
 // inside the id makes a stored plan usable after a restart without any extra table.
-// Cart writes are Post-MVP and require the Safe-Write confirmation flow, so they are not implemented.
+// Cart writes stay unavailable: the schema of silpo_add_cart_products has not been captured from a raw
+// tools/list, the MCP client allows read tools only, and creating a Silpo cart needs an exact address.
 
 import type { z } from "zod";
 import type {
@@ -16,7 +17,7 @@ import type {
   ProductMatch,
   StoreCatalogPort,
 } from "../../domain/ports/StoreCatalogPort.js";
-import { ProductNotFoundError, UpstreamTimeoutError } from "./errors.js";
+import { CartWriteUnsupportedError, ProductNotFoundError, UpstreamTimeoutError } from "./errors.js";
 import {
   FindProductsBatchSchema,
   ListBranchesSchema,
@@ -170,11 +171,11 @@ export class SilpoMcpAdapter implements StoreCatalogPort {
   }
 
   addItemsToCart(_branchId: string, _cartId: string | null, _items: CartItem[], _requiresConfirmation: true): Promise<CartResult> {
-    return Promise.reject(new Error("SilpoMcpAdapter: cart writes are Post-MVP (Safe-Write flow not implemented)"));
+    return Promise.reject(new CartWriteUnsupportedError("silpo"));
   }
 
   getCart(_branchId: string, _cartId: string): Promise<CartResult> {
-    return Promise.reject(new Error("SilpoMcpAdapter: carts are Post-MVP"));
+    return Promise.reject(new CartWriteUnsupportedError("silpo"));
   }
 
   private remember(product: SilpoProduct): void {

@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { planRoutes } from "../../app/routes.js";
 import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
+import CartConfirmation from "../../components/mealPlan/CartConfirmation.js";
 import { PlanSavedNote, PlanStoreNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
 import PlanSummary from "../../components/mealPlan/PlanSummary.js";
@@ -101,6 +102,7 @@ export default function ShoppingListPage() {
           <aside className="cart-confirmation">
             <h2>Розрахунок вартості</h2>
             <PlanSummary summary={plan.summary} isComplete={isComplete} missingCount={missingIngredientIds.length} />
+            <CartConfirmation plan={plan} />
           </aside>
         </div>
       </section>

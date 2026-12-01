@@ -17,6 +17,19 @@ const UnitSchema = z.enum(["g", "kg", "ml", "l", "pcs"]);
 export const CreateMealPlanBodySchema = z.object({ branchId: z.string().min(1).max(64) }).strict();
 export const RecalculateBodySchema = z.object({ ingredientId: z.string().uuid(), action: z.literal("replace") }).strict();
 export const ResizeBodySchema = z.object({ direction: z.enum(["smaller", "larger"]) }).strict();
+// Safe-Write: the only way to start a cart write; `confirmed` has no default anywhere (docs/API_CONTRACTS.md).
+export const ConfirmCartRequestSchema = z.object({ confirmed: z.literal(true) }).strict();
+export const CartResultSchema = z.object({
+  cartId: z.string().min(1),
+  items: z.array(z.object({
+    providerProductId: z.string().min(1),
+    quantity: z.number().int().positive(),
+    priceAtConfirmation: z.number().nonnegative(),
+  }).strict()),
+  totalPrice: z.number().nonnegative(),
+  warnings: z.array(z.string()),
+  confirmedAt: z.string().datetime(),
+}).strict();
 export const ReplaceDishBodySchema = z.object({ recipeId: z.string().min(1).max(200) }).strict();
 export const DishIdParamSchema = z.string().uuid();
 

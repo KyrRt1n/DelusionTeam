@@ -106,6 +106,21 @@ describe("real plan pages", () => {
   });
 });
 
+describe("cart confirmation (Safe-Write)", () => {
+  it("keeps the demo-cart button disabled until the user confirms the review", () => {
+    const html = render(planRoutes.shoppingList(planId)).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "");
+    expect(text(html)).toContain("Я перевірив товари, кількість і обмеження");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>\s*Додати в демо-кошик/);
+  });
+
+  it("does not offer to write to the Silpo cart", () => {
+    const silpo = { ...samplePlan, catalog: { provider: "silpo" as const, isDemoData: false } };
+    const plain = text(render(planRoutes.shoppingList(planId), silpo));
+    expect(plain).toContain("Автоматичне додавання в кошик «Сільпо» ще не підключено");
+    expect(plain).not.toContain("Додати в демо-кошик");
+  });
+});
+
 describe("shopping list export", () => {
   it("offers copy, Telegram share and print, and a bought tick per product", () => {
     const html = render(planRoutes.shoppingList(planId));
@@ -113,7 +128,7 @@ describe("shopping list export", () => {
     expect(plain).toContain("Скопіювати");
     expect(html).toContain("https://t.me/share/url?");
     expect(plain).toContain("Друкувати");
-    expect(html.match(/type="checkbox"/g)?.length).toBe(samplePlan.shoppingList.items.length);
+    expect(html.match(/class="shopping-bought"><input type="checkbox"/g)?.length).toBe(samplePlan.shoppingList.items.length);
   });
 });
 

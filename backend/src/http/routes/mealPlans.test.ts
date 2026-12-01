@@ -741,3 +741,38 @@ describe("dish replacement (US-5.1)", () => {
     expect(reopened.json().dishes.map((item: { title: string }) => item.title)).toEqual(plan.dishes.map((item) => item.title));
   });
 });
+
+describe("POST /api/meal-plans/:id/cart/confirm (Safe-Write)", () => {
+  const confirm = (id: string, payload: unknown, userId = firstUser) =>
+    app.inject({ method: "POST", url: `/api/meal-plans/${id}/cart/confirm`, headers: cookie(userId), payload: payload as object });
+
+  it("refuses to write without the literal confirmation", async () => {
+    const plan = (await post(firstUser, { branchId: "vasylkivska" })).json() as { mealPlanId: string };
+    for (const payload of [{}, { confirmed: false }, { confirmed: "true" }, { confirmed: true, extra: 1 }]) {
+      const response = await confirm(plan.mealPlanId, payload);
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error.details).toEqual({ field: "confirmed" });
+    }
+  });
+
+  it("puts the plan's whole packages into the demo cart with re-read prices", async () => {
+    const plan = (await post(firstUser, { branchId: "vasylkivska" })).json() as {
+      mealPlanId: string; shoppingList: { items: Array<{ providerProductId: string; quantity: number }> }; summary: { totalPrice: number };
+    };
+    const response = await confirm(plan.mealPlanId, { confirmed: true });
+    expect(response.statusCode).toBe(200);
+    const cart = response.json() as { cartId: string; items: Array<{ providerProductId: string; quantity: number }>; totalPrice: number; warnings: string[] };
+    expect(cart.cartId).toMatch(/^demo-cart-/);
+    expect(cart.items.map(({ providerProductId, quantity }) => ({ providerProductId, quantity })))
+      .toEqual(plan.shoppingList.items.map(({ providerProductId, quantity }) => ({ providerProductId, quantity })));
+    expect(cart.totalPrice).toBeCloseTo(plan.summary.totalPrice, 2);
+    expect(cart.warnings).toEqual([]);
+  });
+
+  it("does not reveal or write another user's plan", async () => {
+    const plan = (await post(firstUser, { branchId: "vasylkivska" })).json() as { mealPlanId: string };
+    const response = await confirm(plan.mealPlanId, { confirmed: true }, secondUser);
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error.code).toBe("MEAL_PLAN_NOT_FOUND");
+  });
+});

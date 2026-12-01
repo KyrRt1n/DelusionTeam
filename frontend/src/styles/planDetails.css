@@ -1386,3 +1386,12 @@
 .dish-alternatives-panel li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--color-cream); }
 .dish-alternatives-panel li > div { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
 .dish-alternatives-panel small { color: var(--color-muted); }
+
+.cart-write { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.cart-write h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
+.cart-write p { margin: 0; }
+.cart-write small { color: var(--color-muted); }
+.cart-write-check { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; cursor: pointer; }
+.cart-write-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); }
+.cart-write-warnings { margin: 0; padding-left: 18px; color: #8a4b00; }
+@media print { .cart-write { display: none; } }

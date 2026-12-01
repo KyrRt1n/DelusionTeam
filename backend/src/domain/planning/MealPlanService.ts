@@ -8,7 +8,7 @@ import type { AuditService } from "../audit/AuditService.js";
 import { BasketService } from "../basket/BasketService.js";
 import { ReplacementService } from "../catalog/ReplacementService.js";
 import { nextPortionScale, resizeDishes, resizeLines, type ResizeDirection } from "../nutrition/PortionEstimator.js";
-import { isProductNotFound, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
+import { isProductNotFound, type CartResult, type ProductDetails, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { Allergen, UserProfile } from "../profile/types.js";
 import { createMealMenu, type MealMenuOptions } from "./createMealMenu.js";
 import {
@@ -319,6 +319,38 @@ export class MealPlanService {
       });
     }
     return updated;
+  }
+
+  /**
+   * Safe-Write (Post-MVP cart): puts the plan's whole packages into the store cart. `confirmed` is the user's
+   * explicit confirmation from the review screen; it has no default and must be the literal `true`.
+   * Prices are re-read by the store; a change against the plan is reported in `warnings`, never hidden.
+   * Returns null when the plan is not the user's. The plan itself is not changed.
+   */
+  async confirmCart(userId: string, planId: string, confirmed: true): Promise<CartResult | null> {
+    const plan = await this.repository.findById(userId, planId);
+    if (!plan) return null;
+    const context = await this.resolveCatalog(userId);
+    if (context.provider !== plan.catalogProvider) throw new PlanCatalogUnavailableError(plan.catalogProvider);
+    const branchId = plan.branchId ?? (await this.defaultBranch(context.catalog));
+    const { items } = BasketService.buildShoppingList(plan.dishes, plan.lines, plan.budget);
+    const cart = await context.catalog.addItemsToCart(
+      branchId, null, items.map((item) => ({ providerProductId: item.providerProductId, quantity: item.quantity })), confirmed,
+    );
+    const planned = new Map(items.map((item) => [item.providerProductId, item]));
+    const priceWarnings = cart.items.flatMap((item) => {
+      const before = planned.get(item.providerProductId);
+      return before && Math.round(before.price * 100) !== Math.round(item.priceAtConfirmation * 100)
+        ? [`Ціна змінилась: ${before.name}: ${before.price.toFixed(2)} → ${item.priceAtConfirmation.toFixed(2)} грн`]
+        : [];
+    });
+    this.audit?.log("cart_confirmed", {
+      planId: plan.id,
+      provider: plan.catalogProvider,
+      itemCount: cart.items.length,
+      warningCount: cart.warnings.length + priceWarnings.length,
+    });
+    return { ...cart, warnings: [...cart.warnings, ...priceWarnings] };
   }
 
   /** US-5.8: changes the whole plan by ±10% of its original amounts per press; products stay the same. */
