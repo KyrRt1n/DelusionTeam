@@ -1154,8 +1154,24 @@
 }
 
 .ingredient-list li > .ingredient-text {
+  display: grid;
+  gap: 4px;
   flex: 1;
   min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ingredient-list li > strong {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .ingredient-list li { flex-wrap: wrap; }
+  .ingredient-list li > .ingredient-text { flex-basis: calc(100% - 56px); }
+  .ingredient-list li > strong { margin-left: 56px; text-align: left; }
+  .ingredient-list .ingredient-replace-link { text-align: left; }
 }
 
 .ingredient-product-open {
