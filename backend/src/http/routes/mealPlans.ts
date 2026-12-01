@@ -69,10 +69,8 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       const context = await options.service.catalogFor(userId);
       const branches = await context.catalog.listBranches({ branchId: body.data.branchId });
       if (branches.length === 0) return fail(reply, 400, "VALIDATION_FAILED", "Unknown branch", { field: "branchId" });
-      const plan = await options.service.draft(profile, body.data.branchId, context);
       // Build (and validate) the response BEFORE saving, so a response error never leaves an orphan plan.
-      const result = toMealPlanResult(plan);
-      await options.service.save(plan);
+      const result = await options.service.create(profile, body.data.branchId, context, toMealPlanResult);
       return reply.code(201).send(result);
     } catch (error) {
       if (error instanceof NoMatchingDishesError) {

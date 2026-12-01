@@ -7,6 +7,11 @@ algorithm is implemented as a pure, unit-tested TypeScript function in
 zone" — and even there, the result is checked by the code described in this
 document.
 
+The current menu creation flow checks two ready recipes together before using
+local Codex with the mock catalog. For this flow, only duplicates can trigger a
+second Codex call. The budget and required-product checks apply to the combined
+menu. See [Local menu generation](codex-menu-generation.md).
+
 ## 1. Daily macro target calculation (TDEE)
 
 ### 1.1. Input parameters

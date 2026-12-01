@@ -18,7 +18,7 @@ export function describePlanningFailure(error: unknown): PlanningFailure {
   if (error instanceof PlanConditionsChangedError) return { kind: "review", message: "Збережені умови змінилися. Перевірте їх, перш ніж створити план." };
   if (error instanceof MealPlanHttpError) {
     if (error.status === 401) return { kind: "auth", message: "Щоб створити й зберегти план, увійдіть через GitHub. Після входу умови доведеться вказати ще раз." };
-    if (error.code === "NO_MATCHING_DISHES") return { kind: "conditions", message: "Жодна страва не підходить під обрані техніку, час і обмеження. Змініть умови й спробуйте ще раз." };
+    if (error.code === "NO_MATCHING_DISHES") return { kind: "conditions", message: "Немає страв, що відповідають умовам. Змініть умови й спробуйте ще раз." };
     const catalog = catalogErrorMessage(error.status);
     if (catalog) return { kind: "retry", message: catalog };
   }

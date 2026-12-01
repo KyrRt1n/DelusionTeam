@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { MealPlanner, NoMatchingDishesError, type PlannerInput } from "./MealPlanner.js";
+import type { RecipeTemplate } from "./types.js";
+
+const cheeseRecipe: RecipeTemplate = {
+  id: "cheese",
+  title: "Закуска",
+  mealSlot: "snack",
+  requiredAppliances: ["stove"],
+  minutes: 30,
+  ingredients: [{ canonicalName: "сир", amountPerServing: 100, unit: "g" }],
+  steps: ["Приготувати інгредієнти"],
+  containsAllergens: [],
+};
 
 const base: PlannerInput = {
   appliances: ["stove"],
@@ -15,6 +27,40 @@ function planner(): MealPlanner {
 }
 
 describe("MealPlanner", () => {
+  it("filters an undeclared ingredient allergen and selects an alternative", () => {
+    const syrup: RecipeTemplate = {
+      ...cheeseRecipe,
+      id: "syrup",
+      title: "Сироп",
+      ingredients: [{ canonicalName: "сироп", amountPerServing: 10, unit: "g" }],
+    };
+    const dishes = new MealPlanner([cheeseRecipe, syrup]).plan({ ...base, allergens: ["lactose"] });
+    expect(dishes.map((dish) => dish.title)).toEqual(["Сироп"]);
+  });
+
+  it("throws when every recipe has an undeclared ingredient allergen", () => {
+    expect(() => new MealPlanner([cheeseRecipe]).plan({ ...base, allergens: ["lactose"] }))
+      .toThrow(NoMatchingDishesError);
+  });
+
+  it("accepts the time boundary and ingredient allergens when none are selected", () => {
+    expect(new MealPlanner([cheeseRecipe]).plan(base)).toHaveLength(1);
+  });
+
+  it("blocks a declared allergen even without a dictionary match", () => {
+    const recipe = { ...cheeseRecipe, containsAllergens: ["other" as const] };
+    expect(() => new MealPlanner([recipe]).plan({ ...base, allergens: ["other"] }))
+      .toThrow(NoMatchingDishesError);
+    expect(new MealPlanner([cheeseRecipe]).plan({ ...base, allergens: ["other"] })).toHaveLength(1);
+  });
+
+  it("normalizes exclusions and checks the title even when ingredients do not match", () => {
+    const recipe = { ...cheeseRecipe, title: "Грибна закуска" };
+    expect(() => new MealPlanner([recipe]).plan({ ...base, exclusions: ["  ГРИБНА  "] }))
+      .toThrow(NoMatchingDishesError);
+    expect(new MealPlanner([recipe]).plan({ ...base, exclusions: [" "] })).toHaveLength(1);
+  });
+
   it("picks two dishes with different meal slots and scales amounts by servings", () => {
     const dishes = planner().plan(base);
     expect(dishes.map((dish) => dish.mealSlot)).toEqual(["dinner", "breakfast"]);
