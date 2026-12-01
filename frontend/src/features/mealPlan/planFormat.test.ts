@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, describeStock } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, describeStock, isPriceStale, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
     expect(formatDateTime("2026-11-09T10:00:00.000Z", "Europe/Kyiv")).toMatch(/^9 листопада 2026 р\.(,| о) 12:00$/);
+  });
+
+  it("reads plan prices at the oldest product check and falls back to the plan update time", () => {
+    const match = (checkedAt: string) => ({ match: { checkedAt } });
+    const plan = { updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [match("2026-11-09T12:00:00.000Z"), { match: null }, match("2026-11-09T08:00:00.000Z")] };
+    expect(pricesCheckedAt(plan)).toBe("2026-11-09T08:00:00.000Z");
+    expect(pricesCheckedAt({ updatedAt: "2026-11-10T00:00:00.000Z", matchedIngredients: [{ match: null }] })).toBe("2026-11-10T00:00:00.000Z");
+  });
+
+  it("flags store prices older than a day as possibly changed", () => {
+    const now = Date.parse("2026-11-10T12:00:00.000Z");
+    expect(isPriceStale("2026-11-10T00:00:00.000Z", now)).toBe(false);
+    expect(isPriceStale("2026-11-09T11:00:00.000Z", now)).toBe(true);
+    expect(isPriceStale("not a date", now)).toBe(false);
   });
 
   it("AC-US-5.8-01 labels the standard portion and scaled portions", () => {

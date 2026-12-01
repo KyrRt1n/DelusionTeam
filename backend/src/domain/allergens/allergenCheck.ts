@@ -1,5 +1,5 @@
 // Allergen check of a store product against the allergens the user selected (US-5.5, US-6.3).
-// Pure and deterministic: keyword search in the product name and composition (Ukrainian), never an LLM.
+// Pure and deterministic: keyword search in the product name and composition (Ukrainian & English), never an LLM.
 // It is an automated hint, not a safety guarantee: uncertainty becomes a warning, never "safe".
 
 import type { Allergen } from "../profile/types.js";
@@ -27,24 +27,44 @@ export interface ProductText {
 
 /** Word stems (lower case) per allergen. "other" cannot be recognized automatically. */
 export const ALLERGEN_KEYWORDS: Readonly<Record<Exclude<Allergen, "other">, readonly string[]>> = {
-  peanuts: ["арахіс", "земляний горіх", "земляні горіх"],
-  tree_nuts: ["горіх", "горіш", "мигдал", "фундук", "кеш'ю", "кешью", "фісташ", "пекан", "макадамі", "кедров"],
+  peanuts: ["арахіс", "земляний горіх", "земляні горіх", "peanut", "groundnut", "arachis"],
+  tree_nuts: [
+    "горіх", "горіш", "мигдал", "фундук", "кеш'ю", "кешью", "фісташ", "пекан", "макадамі", "кедров",
+    "nut$", "nuts$", "almond", "hazelnut", "walnut", "cashew", "pistachio", "pecan", "macadamia", "pine nut", "brazil nut", "chestnut",
+  ],
   // "сир$" etc. are whole words: "сир" must not match "сироп" or "сирий".
-  lactose: ["молок", "молоч", "лактоз", "вершк", "сироватк", "йогурт", "кефір", "сметан", "сирн", "сирок", "сир$", "сиру$", "сири$", "сиром$", "сирі$", "сирів$", "казеїн", "ряжанк", "масло вершк"],
-  gluten: ["пшени", "борошн", "глютен", "клейковин", "жит", "ячмін", "ячмен", "овес", "вівся", "манн", "спельт", "макарон", "спагеті", "сухар"],
+  lactose: [
+    "молок", "молоч", "лактоз", "вершк", "сироватк", "йогурт", "кефір", "сметан", "сирн", "сирок", "сир$", "сиру$", "сири$", "сиром$", "сирі$", "сирів$", "казеїн", "ряжанк", "масло вершк",
+    "milk", "dairy", "lactose", "cream", "whey", "yogurt", "yoghurt", "kefir", "sour cream", "cheese", "casein", "butter$",
+  ],
+  gluten: [
+    "пшени", "борошн", "глютен", "клейковин", "жит", "ячмін", "ячмен", "овес", "вівся", "манн", "спельт", "макарон", "спагеті", "сухар",
+    "wheat", "flour", "gluten", "rye$", "barley", "oat$", "oats$", "oatmeal", "spelt", "semolina", "pasta", "spaghetti", "breadcrumb", "couscous", "bulgur",
+  ],
   seafood: [
     "риб", "тунець", "тунц", "лосос", "сьомг", "форел", "скумбрі", "оселед", "хек", "тріск", "минта", "сардин", "шпрот", "анчоус",
     "короп", "судак", "пангасіус", "дорад", "кревет", "мідії", "мідій", "кальмар", "краб", "молюск", "ракоподібн", "морепродукт", "ікр",
+    "fish$", "fishes$", "tuna", "salmon", "trout", "mackerel", "herring", "hake", "cod$", "pollock", "sardine", "anchovy", "carp$",
+    "shrimp", "prawn", "mussel", "squid", "calamari", "crab$", "shellfish", "mollusc", "crustacean", "seafood", "caviar", "roe$",
   ],
-  eggs: ["яйц", "яєц", "яєч", "яйк", "жовток", "жовтк", "меланж"],
-  soy: ["соя", "сої", "соєв", "соєю"],
+  eggs: [
+    "яйц", "яєц", "яєч", "яйк", "жовток", "жовтк", "меланж",
+    "egg$", "eggs$", "egg yolk", "egg white", "yolk", "albumin", "mayonnaise",
+  ],
+  soy: [
+    "соя", "сої", "соєв", "соєю",
+    "soy$", "soya$", "soybean", "soymilk", "tofu", "edamame", "soy lecithin",
+  ],
 };
 
-const TRACE_MARKERS = ["може містити", "можуть містити", "може мати сліди", "сліди", "слідові кількості", "можлива наявність"];
+const TRACE_MARKERS = [
+  "може містити", "можуть містити", "може мати сліди", "сліди", "слідові кількості", "можлива наявність",
+  "may contain", "may contain traces", "traces of", "traces", "trace amounts", "manufactured in a facility", "produced in a facility",
+];
 
 const normalize = (value: string): string => ` ${value.toLocaleLowerCase("uk").replace(/[’ʼ`]/g, "'").replace(/\s+/g, " ")} `;
 
-/** True when a stem occurs and is not negated by a preceding "без" ("без лактози"). */
+/** True when a stem occurs and is not negated by a preceding "без"/"without"/"no" or trailing "-free"/" free". */
 function mentions(text: string, pattern: string): boolean {
   const wholeWord = pattern.endsWith("$");
   const stem = wholeWord ? pattern.slice(0, -1) : pattern;
@@ -52,11 +72,13 @@ function mentions(text: string, pattern: string): boolean {
   for (;;) {
     const index = text.indexOf(stem, from);
     if (index < 0) return false;
-    const before = text.slice(Math.max(0, index - 5), index);
+    const before = text.slice(Math.max(0, index - 8), index);
+    const after = text.slice(index + stem.length, index + stem.length + 6);
     // A stem must start a word ("риб" is not inside "грибний"); a "$" pattern must also end one.
     const startsWord = index === 0 || /[\s,.;:()«»"'\-/%\d]/.test(text.charAt(index - 1));
     const endsWord = !wholeWord || !/[\p{L}']/u.test(text.charAt(index + stem.length));
-    if (startsWord && endsWord && !/без\s$/.test(before)) return true;
+    const negated = /(?:без|without|no)\s$/.test(before) || /^[\s-]free(?=$|[\s,.;:()«»"'\-/%\d])/.test(after);
+    if (startsWord && endsWord && !negated) return true;
     from = index + stem.length;
   }
 }

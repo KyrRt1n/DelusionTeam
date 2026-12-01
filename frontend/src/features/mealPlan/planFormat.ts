@@ -8,6 +8,7 @@ import {
   type ProductCard,
   type ShoppingItem,
 } from "./mealPlanClient.js";
+import { catalogErrorMessage } from "../silpo/catalogErrors.js";
 
 const unitLabel: Record<PlanUnit, string> = { g: "г", kg: "кг", ml: "мл", l: "л", pcs: "шт" };
 const slotLabel: Record<MealSlot, string> = { breakfast: "Сніданок", lunch: "Обід", dinner: "Вечеря", snack: "Перекус" };
@@ -51,6 +52,20 @@ export function formatDateTime(iso: string, timeZone?: string): string {
     .format(new Date(iso));
 }
 
+/** Store prices older than this are flagged: Silpo prices and promotions change daily. */
+export const PRICE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** When the plan's store prices were read: the oldest product check, or the plan's update time without products. */
+export function pricesCheckedAt(plan: { updatedAt: string; matchedIngredients: ReadonlyArray<{ match: { checkedAt: string } | null }> }): string {
+  const checks = plan.matchedIngredients.flatMap((item) => (item.match ? [Date.parse(item.match.checkedAt)] : [])).filter((time) => !Number.isNaN(time));
+  return checks.length > 0 ? new Date(Math.min(...checks)).toISOString() : plan.updatedAt;
+}
+
+export function isPriceStale(checkedAt: string, now: number = Date.now()): boolean {
+  const time = Date.parse(checkedAt);
+  return !Number.isNaN(time) && now - time > PRICE_STALE_AFTER_MS;
+}
+
 /** "стандартна порція" for ×1, otherwise "×1,3" / "×0,75". */
 export function formatPortionScale(scale: number): string {
   if (Math.abs(scale - 1) < 1e-9) return "стандартна порція";
@@ -89,8 +104,8 @@ export function describePlanUpdateError(error: unknown, operation: "resize" | "r
     if (operation === "replace" && error.code === "PRODUCT_NOT_FOUND") return "Придатної заміни немає — інгредієнт лишається без змін.";
     if (error.code === "MEAL_PLAN_NOT_FOUND" || (error.status === 404 && operation === "resize")) return "План не знайдено у вашому акаунті.";
     if (operation === "resize" && error.status === 400 && error.details?.["reason"] === "limit") return "Досягнуто межі зміни порції. Попередні кількості збережено.";
-    if (error.status === 424) return "Каталог магазину тимчасово недоступний. Попередні дані збережено, спробуйте пізніше.";
-    if (error.status === 429) return "Забагато запитів до каталогу. Зачекайте хвилину й спробуйте ще раз.";
+    const catalog = catalogErrorMessage(error.status, true);
+    if (catalog) return catalog;
   }
   return operation === "resize"
     ? "Не вдалося перерахувати порцію. Попередні кількості й підсумок збережено."

@@ -268,4 +268,5 @@ Authorization callback URL `http://localhost:3000/api/auth/github/callback`.
 - [Ролі команди](docs/03-team-roles.md)
 - [Ризики, демо та Definition of Done](docs/06-risks-demo-and-dod.md), [живий реєстр ризиків](docs/risk-register.md)
 - [Архітектура](docs/ARCHITECTURE.md)
+- [Локальна генерація меню через Codex CLI](docs/codex-menu-generation.md)
 - [Аналіз вимог](docs/requirements-digest.md), [ADR](docs/adr/README.md), [технічні контракти](docs/technical-contracts.md)

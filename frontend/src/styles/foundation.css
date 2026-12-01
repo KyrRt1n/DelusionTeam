@@ -787,6 +787,12 @@ a.catalog-badge:focus-visible {
   color: #1f4d33;
 }
 
+.catalog-badge.is-lost {
+  border-color: #e2cfac;
+  background: #fff7ee;
+  color: #8b583b;
+}
+
 a.drawer-catalog {
   color: inherit;
   text-decoration: none;

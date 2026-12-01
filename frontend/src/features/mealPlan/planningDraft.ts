@@ -20,6 +20,17 @@ export function hasSelectedStore(form: Pick<MealPlanForm, "storeId">): boolean {
   return form.storeId.trim().length > 0;
 }
 
+/**
+ * Clears the chosen branch when the user's catalog switched (Silpo linked, disconnected or dropped):
+ * POST /api/meal-plans would otherwise send a branch id the new catalog does not know.
+ * Returns the same draft when nothing changes.
+ */
+export function clearStoreOnCatalogChange(draft: PlanningDraft, provider: "mock" | "silpo"): PlanningDraft {
+  const { storeProvider } = draft.form;
+  if (!hasSelectedStore(draft.form) || storeProvider === null || storeProvider === provider) return draft;
+  return { reachedStep: 1, form: { ...draft.form, storeId: "", storeName: "", storeMeta: "", storeProvider: null } };
+}
+
 export function getNavigablePlanningStep(draft: PlanningDraft): PlanningStep {
   if (!hasSelectedStore(draft.form)) return 1;
   const frontier = Math.min(draft.reachedStep + 1, 4) as PlanningStep;

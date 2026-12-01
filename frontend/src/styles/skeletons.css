@@ -64,3 +64,10 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton-block::after { animation: none; transform: none; opacity: 0; }
 }
+
+/* Store step and product card: the catalog answers slower than the rest of the app. */
+.store-card--skeleton { grid-template-columns: auto 1fr; cursor: default; }
+.store-card--skeleton:hover { border-color: var(--color-line); background: white; }
+.store-card--skeleton .skeleton-lines { max-width: 320px; gap: 10px; }
+.skeleton-store-pin { width: 42px; height: 42px; border-radius: 50%; }
+.product-card-skeleton { display: grid; gap: 10px; max-width: 280px; }

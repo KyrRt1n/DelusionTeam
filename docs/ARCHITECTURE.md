@@ -480,3 +480,10 @@ to the current task.
 - In `AuditService` logs, tokens and exact addresses are redacted before
   writing, not after — i.e., the logging subsystem physically never receives
   these values as input.
+- The current HTTP planner selects from built-in templates and confirmed `Recipe`
+  records in the main database. With the mock catalog, a host-local Codex CLI
+  fills missing slots and the backend validates drafts and matches the combined
+  basket. Generated dishes are stored in the menu snapshot with their source in
+  `Meal.instructions` and per-attempt outcomes in `AiRun`. See
+  [Local menu generation](codex-menu-generation.md) and
+  [Planning validation decisions](planning-validation-decisions.md).

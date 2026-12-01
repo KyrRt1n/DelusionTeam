@@ -15,6 +15,7 @@ import { GitHubOAuthClient } from "./infra/auth/GitHubOAuthClient.js";
 import { PrismaOAuthUserStore } from "./infra/db/PrismaOAuthUserStore.js";
 import { MealPlanner } from "./domain/planning/MealPlanner.js";
 import { MealPlanService } from "./domain/planning/MealPlanService.js";
+import { AuditService } from "./domain/audit/AuditService.js";
 import { createCatalogResolver } from "./infra/catalog/CatalogResolver.js";
 import { DEFAULT_SILPO_MCP_URL, SilpoMcpClient } from "./infra/catalog/silpo/SilpoMcpClient.js";
 import { PrismaSilpoConnectionStore } from "./infra/db/PrismaSilpoConnectionStore.js";
@@ -23,6 +24,9 @@ import { SilpoOAuthClient } from "./infra/silpo/SilpoOAuthClient.js";
 import { parseTokenKey } from "./infra/silpo/tokenCrypto.js";
 import { silpoRoutes } from "./http/routes/silpo.js";
 import { PrismaMealPlanRepository } from "./infra/db/PrismaMealPlanRepository.js";
+import { PrismaRecipeRepository } from "./infra/db/PrismaRecipeRepository.js";
+import { MockCatalogAdapter } from "./infra/catalog/MockCatalogAdapter.js";
+import { LlmClient } from "./infra/llm/LlmClient.js";
 
 const AuthConfigSchema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1),
@@ -98,7 +102,8 @@ export function buildApp() {
   if (catalogProviderFromEnv() === "silpo" && !silpo) {
     app.log.warn("CATALOG_PROVIDER=silpo but Silpo linking is not configured: every user plans with demo data");
   }
-  const resolveCatalog = createCatalogResolver({ provider: catalogProviderFromEnv(), silpo });
+  const mock = new MockCatalogAdapter();
+  const resolveCatalog = createCatalogResolver({ provider: catalogProviderFromEnv(), silpo, mock });
   void app.register(silpoRoutes, {
     silpo,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
@@ -109,8 +114,30 @@ export function buildApp() {
     resolveCatalog,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
   });
+  const plans = new PrismaMealPlanRepository(prisma);
+  const recipes = new PrismaRecipeRepository(prisma);
+  const generator = new LlmClient({
+    binaryPath: process.env.COOKSI_CODEX_BIN ?? "",
+    codexHome: process.env.COOKSI_CODEX_HOME ?? "",
+    modelId: process.env.COOKSI_CODEX_MODEL || "codex",
+    reasoningEffort: process.env.COOKSI_CODEX_EFFORT || undefined,
+  });
+  const audit = new AuditService((entry) => app.log.info(entry, entry.event));
   void app.register(mealPlansRoutes, {
-    service: new MealPlanService(new PrismaMealPlanRepository(prisma), new MealPlanner(), resolveCatalog),
+    service: new MealPlanService(
+      plans,
+      new MealPlanner(),
+      resolveCatalog,
+      undefined,
+      undefined,
+      {
+        loadRecipes: () => recipes.listReady(),
+        history: (userId) => plans.recipeHistory(userId),
+        vocabulary: (branchId) => (mock.hasBranch(branchId) ? mock.recipeVocabulary(branchId) : mock.defaultRecipeVocabulary()),
+        generator,
+      },
+      audit,
+    ),
     profiles,
     resolveUserId: (request) => resolveExistingUserId(request, auth),
   });

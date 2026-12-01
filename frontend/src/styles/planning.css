@@ -246,6 +246,41 @@ textarea.text-input {
   font-weight: 700;
 }
 
+.store-list-heading {
+  margin: 22px 0 -12px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.store-card mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: #fbe7a8;
+  color: inherit;
+}
+
+.store-card .delivery-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.store-card .delivery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-mint-soft);
+  color: #45604f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .radio-mark {
   width: 20px;
   height: 20px;

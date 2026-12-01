@@ -10,8 +10,16 @@ import PortionControls from "../../components/mealPlan/PortionControls.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatMoney } from "../../features/mealPlan/demoData.js";
+import type { PlanGeneration } from "../../features/mealPlan/mealPlanClient.js";
 import { formatAppliance, formatNutrient, formatNutritionSource, formatSlot } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
+
+const fallbackMessages: Record<Extract<PlanGeneration, { status: "fallback" }>["reason"], string> = {
+  cli_failed: "Codex не зміг доповнити меню. Показуємо готову страву, що відповідає вашим умовам.",
+  draft_rejected: "Рецепт від Codex не пройшов перевірку. Показуємо готову страву.",
+  plan_ineligible: "Для рецепта від Codex не вдалося зібрати кошик за вашими умовами. Показуємо готову страву.",
+  duplicates: "Codex запропонував повтор. Показуємо готову страву, що відповідає вашим умовам.",
+};
 
 export default function PlanResultPage() {
   const { planId } = useParams();
@@ -29,6 +37,13 @@ export default function PlanResultPage() {
 
         <PlanSavedNote plan={plan} />
 
+        {plan.generation?.status === "fallback" && (
+          <p className="content-card" role="status">{fallbackMessages[plan.generation.reason]}</p>
+        )}
+        {plan.catalog.provider === "silpo" && plan.dishes.length === 1 && (
+          <p className="content-card">Для цієї філії підійшла одна готова страва. Доповнення меню через Codex доступне з тестовим каталогом.</p>
+        )}
+
         <div className="summary-strip">
           <span>{plan.servings} порції</span><span>{plan.dishes.length} {plan.dishes.length === 1 ? "страва" : "страви"}</span><span>{formatMoney(plan.summary.budget)}</span>
         </div>
@@ -39,7 +54,10 @@ export default function PlanResultPage() {
           {plan.dishes.map((dish) => (
             <article className="meal-card" key={dish.dishId}>
               <div className="meal-content">
-                <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span></div>
+                <div className="detail-badges">
+                  <span>{formatSlot(dish.mealSlot)}</span>
+                  <span>{dish.source === "codex" ? "Згенеровано Codex" : "Готовий рецепт"}</span>
+                </div>
                 <h2>{dish.title}</h2>
                 <p>{dish.minutes} хв · {dish.requiredAppliances.map(formatAppliance).join(", ")} · {plan.servings} порції</p>
                 <p>
