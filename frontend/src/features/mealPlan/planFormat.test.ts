@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, describeStock, isPriceStale, pricesCheckedAt } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, isPriceStale, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
@@ -67,4 +67,11 @@ describe("describeStock", () => {
     expect(describeStock({ inStock: true, stock: null })).toBe("Є в наявності");
     expect(describeStock({ inStock: false, stock: { amount: 0, unit: "pcs" } })).toBe("Немає в наявності");
   });
+});
+
+describe("formatServings", () => {
+  it.each([
+    [1, "1 порція"], [2, "2 порції"], [4, "4 порції"], [5, "5 порцій"], [11, "11 порцій"],
+    [12, "12 порцій"], [14, "14 порцій"], [21, "21 порція"], [22, "22 порції"], [111, "111 порцій"],
+  ])("%i -> %s", (count, text) => expect(formatServings(count)).toBe(text));
 });

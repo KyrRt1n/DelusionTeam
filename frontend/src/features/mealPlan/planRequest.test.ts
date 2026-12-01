@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { initialProfile, PreferencesHttpError, type UserProfile } from "../preferences/preferencesClient.js";
 import { createPlanFromForm, type CreatePlanDeps } from "./createPlan.js";
-import { formToProfileUpdate, parseExclusions } from "./planRequest.js";
+import { formToProfileUpdate, parseExclusions, profileToFormFields } from "./planRequest.js";
 import { samplePlan } from "./testPlan.js";
 import { initialMealPlanForm } from "./demoData.js";
 
-const form = { ...initialMealPlanForm, appliances: ["Плита", "Мікрохвильовка"], budget: 400, servings: 3, maxMinutes: 45, goal: "Набір маси" as const, peanutExcluded: true, exclusions: "Гриби, Рис;  " };
+const form = { ...initialMealPlanForm, appliances: ["Плита", "Мікрохвильовка"], budget: 400, servings: 3, maxMinutes: 45, goal: "Набір маси" as const, allergens: ["gluten" as const, "peanuts" as const], exclusions: "Гриби, Рис;  " };
 
 describe("formToProfileUpdate", () => {
   it("maps wizard labels onto API values and keeps the rest of the profile", () => {
@@ -23,10 +23,22 @@ describe("formToProfileUpdate", () => {
     });
   });
 
-  it("removes the peanut allergen when it is no longer excluded and drops unknown appliances", () => {
-    const result = formToProfileUpdate({ ...form, peanutExcluded: false, appliances: ["Плита", "Невідомо"] }, { ...initialProfile, allergens: ["peanuts"] });
+  it("takes the allergens chosen in the wizard as they are and drops unknown appliances", () => {
+    const result = formToProfileUpdate({ ...form, allergens: [], appliances: ["Плита", "Невідомо"] }, { ...initialProfile, allergens: ["peanuts"] });
     expect(result.allergens).toEqual([]);
     expect(result.appliances).toEqual(["stove"]);
+  });
+
+  it("is the inverse of profileToFormFields, so a wizard started from the profile saves it unchanged", () => {
+    const profile = { ...initialProfile, appliances: ["stove" as const, "oven" as const], budgetPerDay: 320, servings: 4, maxCookingMinutes: 60,
+      goal: "lose_weight" as const, allergens: ["soy" as const, "tree_nuts" as const], exclusions: ["Гриби", "Цибуля"] };
+    const fields = profileToFormFields(profile);
+    expect(fields).toEqual({ appliances: ["Плита", "Духовка"], budget: 320, servings: 4, maxMinutes: 60, goal: "Схуднення", allergens: ["soy", "tree_nuts"], exclusions: "Гриби, Цибуля" });
+    expect(formToProfileUpdate({ ...initialMealPlanForm, ...fields }, profile)).toEqual(profile);
+  });
+
+  it("rounds a stored time that is not a wizard option up to the next option", () => {
+    expect(profileToFormFields({ ...initialProfile, maxCookingMinutes: 40 }).maxMinutes).toBe(45);
   });
 
   it("splits and trims exclusions", () => {

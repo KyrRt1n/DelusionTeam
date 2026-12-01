@@ -40,7 +40,9 @@ describe("App routes", () => {
     const html = renderRoute(routes.home);
 
     expect(html).toContain("Що приготувати сьогодні?");
-    expect(html).toContain("Демо-каталог");
+    // Sign-in is still loading in a static render: the badge does not claim the demo catalog yet.
+    expect(html).toContain("Каталог…");
+    expect(html).not.toContain("Демо-каталог");
     expect(html).toContain("Підібрати страви");
     expect(html).toContain(`href="${routes.store}"`);
     expect(html).toContain(`href="${routes.plans}"`);

@@ -94,6 +94,11 @@ function isUserProfile(value: unknown): value is UserProfile {
     && isNutritionOverride(value["manualOverride"]);
 }
 
+/** The editable part of a profile, e.g. a Settings draft kept in this browser tab. */
+export function isProfileUpdate(value: unknown): value is ProfileUpdate {
+  return isRecord(value) && isUserProfile({ ...value, userId: "draft", updatedAt: "draft" });
+}
+
 async function readProfile(response: Response): Promise<UserProfile> {
   const value: unknown = await response.json();
   if (!isUserProfile(value)) throw new Error("Invalid preferences response");

@@ -44,3 +44,18 @@ describe("Silpo connection memory", () => {
     expect(() => rememberSilpoConnected(true, broken)).not.toThrow();
   });
 });
+
+describe("catalogBadge while the status is loading", () => {
+  it("keeps showing Silpo for a browser that had it linked, instead of flashing the demo catalog", () => {
+    expect(catalogBadge(undefined, true, true)).toMatchObject({ label: "Сільпо підключено", connected: true });
+  });
+
+  it("shows a neutral label otherwise", () => {
+    expect(catalogBadge(undefined, false, true)).toMatchObject({ label: "Каталог…", connected: false });
+  });
+
+  it("uses the real status as soon as it is known", () => {
+    expect(catalogBadge({ configured: true, connected: false, expiresAt: null }, true, true).label).toBe("Перепідключити Сільпо");
+    expect(catalogBadge(undefined, false, false).label).toBe("Демо-каталог");
+  });
+});

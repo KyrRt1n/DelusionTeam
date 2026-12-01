@@ -40,7 +40,9 @@ export default function SilpoConnectionCard() {
   return (
     <section className="secondary-card silpo-card" id={SILPO_CARD_ID} aria-labelledby="silpo-title">
       <h2 id="silpo-title">Підключення Сільпо</h2>
-      <p>Без підключення ціни беруться з демо-каталогу. Пароль Сільпо Cooksi не бачить.</p>
+      <p>{view === "connected"
+        ? "Плани використовують реальні ціни й наявність вашого магазину Сільпо. Пароль Сільпо Cooksi не бачить."
+        : "Без підключення ціни беруться з демо-каталогу. Пароль Сільпо Cooksi не бачить."}</p>
 
       {notice === "connected" && view !== "disconnected" && <div className="success-banner" role="status">Сільпо підключено. Нові плани використовуватимуть каталог магазину.</div>}
       {notice === "error" && <div className="field-error" role="alert">Не вдалося підключити Сільпо. Спробуйте ще раз.</div>}

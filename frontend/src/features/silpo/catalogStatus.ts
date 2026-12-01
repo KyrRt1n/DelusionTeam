@@ -9,7 +9,16 @@ export function isSilpoLinkLost(status: SilpoConnection | undefined, wasConnecte
   return wasConnected && status?.configured === true && !status.connected;
 }
 
-export function catalogBadge(status: SilpoConnection | undefined, wasConnected = false): CatalogBadge {
+/**
+ * pending: the sign-in or connection status is still loading. A browser that had Silpo linked keeps showing it
+ * (the link is usually still there) instead of flashing "Демо-каталог" for a moment.
+ */
+export function catalogBadge(status: SilpoConnection | undefined, wasConnected = false, pending = false): CatalogBadge {
+  if (status === undefined && pending) {
+    return wasConnected
+      ? { label: "Сільпо підключено", title: "Перевіряємо підключення Сільпо", connected: true, lost: false }
+      : { label: "Каталог…", title: "Перевіряємо, який каталог використовують плани", connected: false, lost: false };
+  }
   if (status?.connected) {
     return { label: "Сільпо підключено", title: "Плани будуються за реальними цінами й наявністю Сільпо", connected: true, lost: false };
   }
