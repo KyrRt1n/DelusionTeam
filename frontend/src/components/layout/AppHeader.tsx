@@ -13,6 +13,7 @@ import { useAnimatedPresence } from "../ui/useAnimatedPresence.js";
 import { useFocusTrap } from "../ui/useFocusTrap.js";
 import { catalogBadge, SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
 import { useSilpoConnection } from "../../features/silpo/useSilpoConnection.js";
+import SignInButtons from "../auth/SignInButtons.js";
 
 type AuthState =
   | { status: "loading" }
@@ -133,7 +134,7 @@ export default function AppHeader() {
         </Link>
         {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
         {authState.status === "anonymous" && (
-          <a className="auth-login-button" href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>
+          <SignInButtons withIcon />
         )}
         {authState.status === "error" && (
           <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити</button></div>
@@ -170,7 +171,7 @@ export default function AppHeader() {
               {authState.status === "authenticated"
                 ? <button type="button" disabled={logoutPending} onClick={() => void signOut()}><AppIcon name="logout" /> {logoutPending ? "Виходимо…" : "Вийти"}</button>
                 : authState.status === "anonymous"
-                  ? <a href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>
+                  ? <SignInButtons className="" withIcon />
                   : authState.status === "error" && <button type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити перевірку входу</button>}
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>

@@ -13,6 +13,7 @@ import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import { SILPO_CARD_ID } from "../../features/silpo/catalogStatus.js";
+import SignInButtons from "../../components/auth/SignInButtons.js";
 
 export function describeBranchesError(error: unknown): { message: string; signIn: boolean } {
   if (error instanceof BranchesHttpError) {
@@ -128,7 +129,7 @@ export default function StoreSelectionPage() {
           <div className="field-error" role="alert">
             {failure.message}{" "}
             {failure.signIn
-              ? <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+              ? <SignInButtons />
               : <Button variant="text" onClick={() => void branches.refetch()}><AppIcon name="refresh" size={16} /> Спробувати ще раз</Button>}
           </div>
         )}

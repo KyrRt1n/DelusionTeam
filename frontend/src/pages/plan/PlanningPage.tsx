@@ -9,6 +9,7 @@ import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
+import SignInButtons from "../../components/auth/SignInButtons.js";
 
 export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string };
 
@@ -102,7 +103,7 @@ export default function PlanningPage() {
             <div className="field-error" role="alert">{failure.message}</div>
             <div className="flow-actions">
               <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
-              {failure.kind === "auth" && <a className="auth-login-button" href="/api/auth/github"><AppIcon name="user" size={17} /> Увійти через GitHub</a>}
+              {failure.kind === "auth" && <SignInButtons withIcon />}
               {failure.kind === "conditions" && <Button onClick={() => navigate(routes.conditions)}>Змінити умови</Button>}
               {failure.kind === "retry" && <Button onClick={start}><AppIcon name="refresh" /> Спробувати ще раз</Button>}
             </div>

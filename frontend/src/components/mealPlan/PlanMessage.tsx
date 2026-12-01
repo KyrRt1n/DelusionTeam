@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { routes } from "../../app/routes.js";
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { ButtonLink } from "../ui/Button.js";
+import SignInButtons from "../auth/SignInButtons.js";
 
 export function PlanMessage({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
@@ -27,7 +28,7 @@ export function planQueryMessage(query: { isPending: boolean; isError: boolean; 
   if (query.isError) {
     return query.error instanceof MealPlanHttpError && query.error.status === 401
       ? <PlanMessage title="Потрібен вхід" text="Щоб побачити збережений план, увійдіть через GitHub.">
-          <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+          <SignInButtons />
         </PlanMessage>
       : <PlanMessage title="Не вдалося завантажити план" text="Оновіть сторінку." />;
   }

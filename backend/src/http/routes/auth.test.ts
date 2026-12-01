@@ -126,3 +126,49 @@ describe("GitHub sign-in", () => {
     }
   });
 });
+
+describe("demo sign-in", () => {
+  const demoUser = { id: "00000000-0000-4000-8000-00000000d001", displayName: "Демо-студент" };
+  const build = (overrides: Partial<AuthOptions>, found: typeof demoUser | null = demoUser) => {
+    const demoApp = Fastify();
+    const lookup = vi.fn().mockResolvedValue(found);
+    demoApp.register(authRoutes, { auth: { ...auth, users: { upsertGitHubUser, findById: lookup }, ...overrides } });
+    return { demoApp, lookup };
+  };
+
+  it("reports which sign-in methods are available", async () => {
+    const { demoApp } = build({ githubEnabled: false, demoLogin: true });
+    expect((await demoApp.inject("/api/auth/options")).json()).toEqual({ github: false, demo: true });
+    expect((await app.inject("/api/auth/options")).json()).toEqual({ github: true, demo: false });
+    const none = Fastify();
+    none.register(authRoutes, { auth: null });
+    expect((await none.inject("/api/auth/options")).json()).toEqual({ github: false, demo: false });
+    await Promise.all([demoApp.close(), none.close()]);
+  });
+
+  it("signs in a seeded demo account and keeps GitHub closed when it is not configured", async () => {
+    const { demoApp, lookup } = build({ githubEnabled: false, demoLogin: true });
+    const login = await demoApp.inject({ method: "POST", url: "/api/auth/demo", payload: { account: "student" } });
+    expect(login.statusCode).toBe(200);
+    expect(login.json()).toEqual(demoUser);
+    expect(lookup).toHaveBeenCalledWith(demoUser.id);
+    const cookie = String(login.headers["set-cookie"]);
+    expect(cookie).toContain(`${SESSION_COOKIE}=`);
+    const me = await demoApp.inject({ url: "/api/auth/me", headers: { cookie: cookie.split(";")[0]! } });
+    expect(me.statusCode).toBe(200);
+    expect((await demoApp.inject("/api/auth/github")).statusCode).toBe(503);
+    await demoApp.close();
+  });
+
+  it("is off unless enabled, rejects unknown accounts and explains a missing seed", async () => {
+    expect((await app.inject({ method: "POST", url: "/api/auth/demo", payload: { account: "student" } })).statusCode).toBe(503);
+    const { demoApp } = build({ demoLogin: true });
+    expect((await demoApp.inject({ method: "POST", url: "/api/auth/demo", payload: { account: "admin" } })).statusCode).toBe(400);
+    await demoApp.close();
+    const { demoApp: unseeded } = build({ demoLogin: true }, null);
+    const missing = await unseeded.inject({ method: "POST", url: "/api/auth/demo", payload: { account: "athlete" } });
+    expect(missing.statusCode).toBe(503);
+    expect(missing.json().error.message).toContain("db:seed");
+    await unseeded.close();
+  });
+});

@@ -10,6 +10,7 @@ import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
 import { formatDateTime, formatPortionScale, isPriceStale } from "../features/mealPlan/planFormat.js";
 import { forgetCreatedPlan } from "../features/mealPlan/planSession.js";
 import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
+import SignInButtons from "../components/auth/SignInButtons.js";
 
 export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "list";
 
@@ -100,7 +101,7 @@ export default function SavedPlansPage() {
         <section className="plans-empty" aria-labelledby="plans-auth-title">
           <AppIcon name="user" />
           <h2 id="plans-auth-title">Потрібен вхід</h2>
-          <a className="auth-login-button" href="/api/auth/github">Увійти через GitHub</a>
+          <SignInButtons />
         </section>
       )}
 
