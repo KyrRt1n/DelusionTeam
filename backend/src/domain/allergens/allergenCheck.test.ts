@@ -133,3 +133,114 @@ describe("English allergen terms and trace markers", () => {
     expect(checkAllergen("gluten", { name: "Snack", composition: "gluten-freeform mix" })).toBe("contains");
   });
 });
+
+describe("regression: false negatives (allergen-false-negatives-none-detected)", () => {
+  it.each([
+    ["gluten", "Кускус, 500 г", "кускус"],
+    ["gluten", "Булгур, 500 г", "булгур"],
+    ["gluten", "Крупа", "крупа ячна"],
+    ["gluten", "Крупа ячка", null],
+    ["gluten", "Хліб", "хліб"],
+    ["gluten", "Батон нарізний", null],
+    ["gluten", "Лаваш тонкий", null],
+    ["lactose", "Масло селянське 73%", "масло"],
+    ["lactose", "Соус", "олія, масла вершкового 10%"],
+    ["eggs", "Eggs free range, 10 pcs", "eggs free range"],
+    ["eggs", "Eggs", "free-range eggs"],
+  ] as const)("%s is found in %s", (allergen, name, composition) => {
+    expect(checkAllergen(allergen, { name, composition })).toBe("contains");
+  });
+
+  it("plant 'масло' is not dairy butter", () => {
+    expect(checkAllergen("lactose", { name: "Масло какао", composition: "масло какао" })).toBe("absent");
+    expect(checkAllergen("lactose", { name: "Кокосове масло", composition: "кокосове масло" })).toBe("absent");
+  });
+});
+
+describe("regression: false positives (allergen-false-positives-block-valid-products)", () => {
+  it.each([
+    ["seafood", "Ікра кабачкова, 480 г", "кабачки, олія, томатна паста"],
+    ["seafood", "Ікра баклажанна", "баклажани, олія"],
+    ["seafood", "Гриби", "гриби, рибофлавін"],
+    ["lactose", "Овочі сирі нарізані", "морква, капуста"],
+    ["lactose", "Молоко кокосове, 400 мл", "екстракт кокоса, вода"],
+    ["lactose", "Peanut butter", "peanuts, salt"],
+    ["lactose", "Coconut milk", "coconut extract, water"],
+    ["tree_nuts", "Горіх мускатний мелений", "мускатний горіх"],
+    ["tree_nuts", "Кокосова стружка", "кокосовий горіх"],
+    ["tree_nuts", "Арахіс смажений", "арахіс (земляний горіх)"],
+  ] as const)("%s is not found in %s", (allergen, name, composition) => {
+    expect(checkAllergen(allergen, { name, composition })).toBe("absent");
+  });
+
+  it.each([
+    ["Каша рисова молочна", "крупа рисова молочна суміш"],
+    ["Морозиво вершкове горіхове", "цукор, вершкове горіхове морозиво"],
+    ["Шоколад горіховий молочний", "цукор, какао"],
+    ["Шоколад з горіхами", "цукор, горіхами молоко сухе"],
+    ["Вершки рисові", "вершки 10%"],
+  ] as const)("dairy adjectives next to a plant word are still dairy: %s", (name, composition) => {
+    expect(checkAllergen("lactose", { name, composition })).toBe("contains");
+  });
+
+  it("plant oils are not dairy butter; pearl barley is gluten", () => {
+    for (const oil of ["масло лляне", "гірчичне масло", "масло кунжутне", "гарбузове масло", "ріпакове масло"]) {
+      expect(checkAllergen("lactose", { name: "Олія", composition: oil })).toBe("absent");
+    }
+    expect(checkAllergen("gluten", { name: "Крупа", composition: "перлова крупа" })).toBe("contains");
+  });
+
+  it("still finds the real allergen next to an excluded phrase", () => {
+    expect(checkAllergen("seafood", { name: "Ікра лососева", composition: "ікра лососева, сіль" })).toBe("contains");
+    expect(checkAllergen("seafood", { name: "Суміш", composition: "рибофлавін, риба" })).toBe("contains");
+    expect(checkAllergen("lactose", { name: "Десерт", composition: "кокосове молоко, молоко коровʼяче" })).toBe("contains");
+    expect(checkAllergen("tree_nuts", { name: "Суміш", composition: "мускатний горіх, волоський горіх" })).toBe("contains");
+    expect(checkAllergen("peanuts", { name: "Арахіс смажений", composition: "арахіс (земляний горіх)" })).toBe("contains");
+  });
+});
+
+describe("regression: explicit absence (allergen-explicit-absence-and-lactose-free-blocked)", () => {
+  it.each([
+    ["lactose", "Молоко безлактозне 2,5%, 900 мл", "молоко коровʼяче безлактозне"],
+    ["lactose", "Молоко без лактози 1,5%", "молоко, фермент лактаза"],
+    ["lactose", "Lactose-free milk", "milk, lactase"],
+    ["gluten", "Хлібці рисові", "рис, не містить глютену"],
+    ["lactose", "Шоколад чорний", "какао терте, цукор, не містить молока"],
+  ] as const)("%s is not a conflict in %s", (allergen, name, composition) => {
+    expect(checkAllergen(allergen, { name, composition })).toBe("absent");
+  });
+
+  it("lactose-free wording covers only the word it qualifies; other dairy is still found", () => {
+    const pizza = { name: "Піца Маргарита", composition: "тісто, сир моцарела, вершки, молоко безлактозне" };
+    expect(checkAllergen("lactose", pizza)).toBe("contains");
+    expect(hasDirectConflict(["lactose"], pizza)).toBe(true);
+    expect(checkAllergen("lactose", { name: "Печиво безлактозне", composition: "борошно, масло вершкове" })).toBe("contains");
+    expect(checkAllergen("lactose", { name: "Молоко безлактозне", composition: "молоко безлактозне, вершки" })).toBe("contains");
+    expect(checkAllergen("lactose", { name: "Соус", composition: "безлактозне молоко, сир твердий" })).toBe("contains");
+    expect(checkAllergen("lactose", { name: "Lactose-free milk", composition: "milk, cream" })).toBe("contains");
+    expect(checkAllergen("lactose", { name: "Десерт з безлактозним молоком і вершками", composition: null })).toBe("contains");
+  });
+
+  it("a lactose-free product still reports a lactose trace clause", () => {
+    expect(
+      checkAllergen("lactose", { name: "Молоко безлактозне", composition: "молоко безлактозне. Може містити сліди лактози" }),
+    ).toBe("may_contain");
+  });
+});
+
+describe("regression: 'other' (allergen-other-warns-every-line)", () => {
+  it("does not warn on every line because of 'other'", () => {
+    expect(assessAllergenRisk(["other"], { name: "Картопля", composition: "картопля" })).toEqual({
+      status: "none_detected",
+      relevantAllergens: [],
+      warningReasons: [],
+    });
+    expect(assessAllergenRisk(["lactose", "other"], { name: "Картопля", composition: "картопля" }).status).toBe("none_detected");
+    expect(assessAllergenRisk(["other"], null).status).toBe("none_detected");
+    expect(assessAllergenRisk(["lactose", "other"], null)).toEqual({
+      status: "warning",
+      relevantAllergens: ["lactose"],
+      warningReasons: ["product_not_matched"],
+    });
+  });
+});
