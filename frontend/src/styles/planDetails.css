@@ -850,7 +850,17 @@
 
 /* Result cards: same-height photo slot (real photo or placeholder), evenly spaced body,
    and the dish link pinned to the bottom so neighbouring cards line up. */
-.plan-meal-photo { display: block; width: 100%; height: clamp(140px, 20vw, 210px); object-fit: cover; }
+.plan-meal-photo { position: relative; width: 100%; height: clamp(140px, 20vw, 210px); }
+.plan-meal-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.plan-meal-photo small {
+  position: absolute;
+  inset: auto auto var(--space-2) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: #24221eee;
+  color: #fff;
+  font-size: var(--text-xs);
+}
 .plan-meal-photo--empty {
   display: grid;
   place-items: center;
