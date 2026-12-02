@@ -271,6 +271,20 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes motion-icon-swap {
+  from { opacity: 0; transform: translateY(10px) scale(0.6) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-spin {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes motion-step-pulse {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(184, 235, 202, 0.55); }
+  50% { box-shadow: 0 0 0 9px rgba(184, 235, 202, 0.15); }
+}
+
 @keyframes motion-orbit {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
   50% { transform: translateY(-6px) rotate(3deg); }
@@ -328,7 +342,11 @@
   }
 
   .saved-plan-card:nth-child(2) { animation-delay: 45ms; }
-  .planning-orbit > span { animation: motion-orbit 2800ms ease-in-out infinite; }
+  .planning-orbit > .app-icon { animation: motion-icon-swap 460ms var(--motion-ease) backwards, motion-orbit 2800ms ease-in-out 460ms infinite; }
+  .planning-orbit.is-running::before { animation: motion-spin 1400ms linear infinite; }
+  .planning-list > li.is-active .planning-marker { animation: motion-step-pulse 1600ms ease-in-out infinite; }
+  .planning-list > li.is-complete .planning-marker > .app-icon { animation: motion-icon 440ms var(--motion-ease); }
+  .planning-list > li.is-active .planning-status { animation: motion-reveal 360ms var(--motion-ease) backwards; }
 
   .chevron-down-icon {
     transition: transform 320ms var(--motion-ease);

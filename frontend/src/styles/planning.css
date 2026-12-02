@@ -589,6 +589,7 @@ fieldset.form-section {
 }
 
 .planning-orbit {
+  position: relative;
   width: 102px;
   height: 102px;
   display: grid;
@@ -598,7 +599,147 @@ fieldset.form-section {
   border-radius: 50%;
   background: var(--color-mint-soft);
   box-shadow: 0 0 0 14px rgba(184, 235, 202, 0.22);
-  font-size: 42px;
+  color: var(--color-primary);
+}
+
+/* A partial arc that spins around the orbit while the request is in flight. */
+.planning-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -15px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(27, 83, 55, 0.55) 92%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.planning-orbit.is-running::before { opacity: 1; }
+
+.planning-caption {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planning-stepper {
+  --planning-row: 58px;
+  --planning-gap: 6px;
+  position: relative;
+  width: min(100%, 520px);
+  margin: 28px auto 0;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(184, 235, 202, 0.35), transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, rgba(244, 236, 220, 0.7), transparent 60%),
+    rgba(255, 255, 255, 0.55);
+  text-align: left;
+}
+
+/* The liquid-glass capsule rides behind the active row. */
+.planning-stepper-glass.glass-surface {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  height: var(--planning-row);
+  border-radius: 18px;
+  --glass-tint: rgba(255, 255, 255, 0.62);
+  transform: translateY(calc(var(--planning-step, 0) * (var(--planning-row) + var(--planning-gap))));
+  transition: transform 620ms cubic-bezier(0.34, 1.45, 0.5, 1);
+  pointer-events: none;
+}
+
+.planning-list {
+  position: relative;
+  display: grid;
+  gap: var(--planning-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planning-list > li {
+  min-height: var(--planning-row);
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 12px;
+  border-radius: 18px;
+  color: var(--color-muted);
+  font-size: 15px;
+  transition: color 300ms ease;
+}
+
+.planning-marker {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--color-line);
+  border-radius: 50%;
+  background: white;
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  transition: background 300ms ease, border-color 300ms ease, color 300ms ease;
+}
+
+/* Connector between markers; it turns green once the step above is done. */
+.planning-list > li:not(:last-child) .planning-marker::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1.5px);
+  left: 50%;
+  width: 2px;
+  height: calc(var(--planning-row) + var(--planning-gap) - 34px);
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--color-line);
+  transition: background 400ms ease;
+}
+
+.planning-list > li.is-complete { color: var(--color-ink); }
+.planning-list > li.is-complete .planning-marker {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+.planning-list > li.is-complete .planning-marker::after { background: var(--color-primary); }
+
+.planning-list > li.is-active {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.planning-list > li.is-active .planning-marker {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 5px rgba(184, 235, 202, 0.55);
+}
+
+.planning-status {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.planning-list > li.is-complete .planning-status { color: var(--color-primary); }
+.planning-list > li.is-active .planning-status {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--color-mint-soft);
+  color: var(--color-primary);
+}
+
+@media (max-width: 560px) {
+  .planning-stepper { --planning-row: 64px; padding: 6px; }
+  .planning-stepper-glass.glass-surface { top: 6px; left: 6px; right: 6px; }
+  .planning-list > li { gap: 10px; padding: 0 10px 0 8px; font-size: 14px; line-height: 1.3; }
 }
 
 .planning-panel .flow-heading {
