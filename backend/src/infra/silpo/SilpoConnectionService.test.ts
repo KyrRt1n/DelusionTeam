@@ -185,4 +185,22 @@ describe("RefreshingCaller", () => {
     await expect(caller.call("silpo_list_branches", {})).rejects.toBeInstanceOf(AuthExpiredError);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
+
+  it("closes the rejected session when it switches to the refreshed token", async () => {
+    const closed: string[] = [];
+    const callerFor = (token: string): SilpoToolCaller => ({
+      call: async () => {
+        if (token === "old") throw new AuthExpiredError();
+        return { ok: true };
+      },
+      close: async () => {
+        closed.push(token);
+      },
+    });
+    const caller = new RefreshingCaller("old", callerFor, async () => "new");
+    await caller.call("silpo_list_branches", {});
+    expect(closed).toEqual(["old"]);
+    await caller.close();
+    expect(closed).toEqual(["old", "new"]);
+  });
 });

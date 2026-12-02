@@ -20,6 +20,8 @@ export type SilpoReadTool = (typeof READ_TOOLS)[number];
 /** The seam the adapter depends on; tests replace it with recorded fixtures. */
 export interface SilpoToolCaller {
   call(tool: SilpoReadTool, args: Record<string, unknown>): Promise<unknown>;
+  /** Releases the MCP session (and its open stream with the bearer token), if the caller holds one. */
+  close?(): Promise<void>;
 }
 
 export class SilpoToolError extends Error {
@@ -31,6 +33,59 @@ export class SilpoToolError extends Error {
 
 export const DEFAULT_SILPO_MCP_URL = "https://mcp.silpo.ua/mcp";
 const TIMEOUT_MS = 15_000;
+/**
+ * A session idle this long is closed. Callers get a fresh client per request and do not dispose it, so
+ * without this every request would leave an MCP session and its SSE stream (with the user's token) open.
+ */
+const IDLE_CLOSE_MS = 5_000;
+
+/** How long closing waits for the server to acknowledge the session DELETE before dropping the stream anyway. */
+const TERMINATE_TIMEOUT_MS = 2_000;
+
+/** The part of the SDK Client the adapter uses; tests replace the connection with a fake. */
+export type SilpoMcpSession = Pick<Client, "callTool" | "close">;
+type SessionFactory = (url: string, accessToken: string) => Promise<SilpoMcpSession>;
+
+async function connectSession(url: string, accessToken: string): Promise<SilpoMcpSession> {
+  const transport = new StreamableHTTPClientTransport(new URL(url), {
+    requestInit: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+  const client = new Client({ name: "cooksi-backend", version: "0.1.0" });
+  try {
+    await client.connect(transport, { timeout: TIMEOUT_MS });
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    throw error;
+  }
+  return {
+    callTool: client.callTool.bind(client),
+    // Client.close() only drops the local stream; the DELETE ends the server-side session too.
+    close: () => closeSession(() => transport.terminateSession(), () => client.close()),
+  };
+}
+
+/**
+ * Best-effort release: asks the server to end the session (DELETE with Mcp-Session-Id; 405 and errors are
+ * ignored), waiting at most TERMINATE_TIMEOUT_MS, then closes the local transport, which also aborts a
+ * DELETE that is still pending.
+ */
+export async function closeSession(
+  terminate: () => Promise<void>,
+  closeLocal: () => Promise<void>,
+  terminateTimeoutMs: number = TERMINATE_TIMEOUT_MS,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, terminateTimeoutMs);
+    timer.unref?.();
+  });
+  try {
+    await Promise.race([terminate().catch(() => undefined), deadline]);
+  } finally {
+    clearTimeout(timer);
+    await closeLocal().catch(() => undefined);
+  }
+}
 
 /** Maps SDK / HTTP errors to catalog errors; anything unknown becomes "provider unavailable". */
 export function mapTransportError(error: unknown): Error {
@@ -59,44 +114,90 @@ export function readToolResult(tool: string, result: unknown): unknown {
   }
 }
 
-/** One MCP session per adapter instance (i.e. per user request), connected lazily. */
+interface SessionEntry {
+  session: Promise<SilpoMcpSession>;
+  inFlight: number;
+  /** No longer handed to new calls; closed as soon as its own in-flight calls finish. */
+  detached: boolean;
+  closing: Promise<void> | null;
+}
+
+function closeEntry(entry: SessionEntry): Promise<void> {
+  entry.closing ??= entry.session.then(
+    (session) => session.close().catch(() => undefined),
+    () => undefined,
+  );
+  return entry.closing;
+}
+
+/** One MCP session per adapter instance (i.e. per user request), connected lazily and closed when idle. */
 export class SilpoMcpClient implements SilpoToolCaller {
-  private client: Promise<Client> | null = null;
+  private current: SessionEntry | null = null;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly accessToken: string,
     private readonly url: string = DEFAULT_SILPO_MCP_URL,
+    private readonly options: { idleCloseMs?: number; connect?: SessionFactory } = {},
   ) {}
 
   async call(tool: SilpoReadTool, args: Record<string, unknown>): Promise<unknown> {
     if (!READ_TOOLS.includes(tool)) throw new SilpoToolError(tool, "tool is not allowed");
+    this.cancelIdleClose();
+    const entry = this.acquire();
+    entry.inFlight += 1;
     try {
-      const client = await this.connect();
+      const client = await entry.session;
       const result = await client.callTool({ name: tool, arguments: args }, undefined, { timeout: TIMEOUT_MS });
       return readToolResult(tool, result);
     } catch (error) {
-      if (!(error instanceof SilpoToolError)) this.client = null;
+      // A broken session gets no new calls; it is closed (not just forgotten) once its parallel calls finish,
+      // so one failure does not abort the other lookups still running on it.
+      if (!(error instanceof SilpoToolError)) this.detach(entry);
       throw mapTransportError(error);
+    } finally {
+      entry.inFlight -= 1;
+      if (entry.inFlight === 0) {
+        if (entry.detached) void closeEntry(entry);
+        else if (this.current === entry) this.scheduleIdleClose();
+      }
     }
   }
 
+  /** Releases the session now, including calls still running on it. */
   async close(): Promise<void> {
-    const pending = this.client;
-    this.client = null;
-    if (pending) await (await pending.catch(() => null))?.close().catch(() => undefined);
+    this.cancelIdleClose();
+    const entry = this.current;
+    if (!entry) return;
+    this.detach(entry);
+    await closeEntry(entry);
   }
 
-  private connect(): Promise<Client> {
-    if (!this.client) {
-      const transport = new StreamableHTTPClientTransport(new URL(this.url), {
-        requestInit: { headers: { Authorization: `Bearer ${this.accessToken}` } },
-      });
-      const client = new Client({ name: "cooksi-backend", version: "0.1.0" });
-      this.client = client.connect(transport, { timeout: TIMEOUT_MS }).then(() => client);
-      this.client.catch(() => {
-        this.client = null;
-      });
+  private acquire(): SessionEntry {
+    if (!this.current) {
+      const session = (this.options.connect ?? connectSession)(this.url, this.accessToken);
+      session.catch(() => undefined); // awaited by the call that created it; this only avoids an unhandled rejection
+      this.current = { session, inFlight: 0, detached: false, closing: null };
     }
-    return this.client;
+    return this.current;
+  }
+
+  private detach(entry: SessionEntry): void {
+    entry.detached = true;
+    if (this.current === entry) this.current = null;
+  }
+
+  private scheduleIdleClose(): void {
+    this.cancelIdleClose();
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      if (this.current?.inFlight === 0) void this.close();
+    }, this.options.idleCloseMs ?? IDLE_CLOSE_MS);
+    this.idleTimer.unref?.();
+  }
+
+  private cancelIdleClose(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
   }
 }

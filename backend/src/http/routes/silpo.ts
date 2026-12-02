@@ -27,6 +27,17 @@ function fail(reply: FastifyReply, status: number, code: string, message: string
   return reply.code(status).send({ error: { code, message } });
 }
 
+/** Settings page URL; tolerates a frontend URL with or without a trailing slash. */
+function settingsUrl(frontendUrl: string | null, result: "connected" | "error"): string {
+  const path = `settings?silpo=${result}`;
+  if (!frontendUrl) return `/${path}`;
+  try {
+    return new URL(path, frontendUrl.endsWith("/") ? frontendUrl : `${frontendUrl}/`).toString();
+  } catch {
+    return `/${path}`; // an invalid base (demo mode reads APP_FRONTEND_URL unvalidated) must not break the redirect
+  }
+}
+
 const sameText = (left: string, right: string) => {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
@@ -65,7 +76,7 @@ export async function silpoRoutes(app: FastifyInstance, options: SilpoRouteOptio
   });
 
   app.get("/api/silpo/callback", { logLevel: "silent" }, async (request, reply) => {
-    const target = (result: "connected" | "error") => `${options.frontendUrl ?? "/"}settings?silpo=${result}`;
+    const target = (result: "connected" | "error") => settingsUrl(options.frontendUrl, result);
     const clear = cookieHeader(SILPO_OAUTH_COOKIE, "", 0, COOKIE_PATH);
     reply.header("set-cookie", clear);
     if (!options.silpo || !options.sessionSecret) return reply.redirect(target("error"));

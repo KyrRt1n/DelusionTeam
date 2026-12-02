@@ -67,7 +67,8 @@ export function describeSuggestion(suggestion: ConditionSuggestion): string {
 
 /**
  * The wizard form after applying the advice, or null when the wizard cannot express it (another store is picked
- * on its own step; an appliance outside the wizard's options is changed in Settings).
+ * on its own step). The wizard shows every profile appliance, so appliance advice is applied here, not in Settings,
+ * where the next "create plan" would overwrite it with the wizard's appliances.
  */
 export function applySuggestion(form: MealPlanForm, suggestion: ConditionSuggestion): MealPlanForm | null {
   switch (suggestion.kind) {
@@ -75,7 +76,7 @@ export function applySuggestion(form: MealPlanForm, suggestion: ConditionSuggest
       return { ...form, maxMinutes: Math.max(form.maxMinutes, normalizeCookingTimeLimit(suggestion.maxCookingMinutes)) };
     case "add_appliances": {
       const labels = suggestion.appliances.map(applianceLabel);
-      if (!labels.every((label) => (applianceOptions as readonly string[]).includes(label))) return null;
+      if (!labels.every((label) => applianceOptions.includes(label))) return null;
       return { ...form, appliances: [...form.appliances, ...labels.filter((label) => !form.appliances.includes(label))] };
     }
     case "remove_exclusion": {

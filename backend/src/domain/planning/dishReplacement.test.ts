@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { alternativeRecipes, DishNotInPlanError, findDish, replacementConstraints, swapDish } from "./dishReplacement.js";
+import {
+  alternativeRecipes, collectAlternatives, DishNotInPlanError, findDish, MAX_ALTERNATIVE_ATTEMPTS, MAX_DISH_ALTERNATIVES,
+  replacementConstraints, swapDish,
+} from "./dishReplacement.js";
 import { MealPlanner } from "./MealPlanner.js";
 import type { MatchedLine, PlannedDish, RecipeTemplate, StoredMealPlan } from "./types.js";
 import type { UserProfile } from "../profile/types.js";
@@ -29,6 +32,23 @@ describe("dish replacement (US-5.1)", () => {
     const library = [recipe("Плов"), recipe("Омлет", { containsAllergens: ["eggs"] }), recipe("Сатай", { containsAllergens: ["peanuts"] }), recipe("Рагу", { mealSlot: "lunch" }), recipe("Суп")];
     const titles = alternativeRecipes(plan, findDish(plan, "d1"), constraints, new MealPlanner(), library, []).map((item) => item.title);
     expect(titles).toEqual(["Суп", "Рагу"]);
+  });
+
+  it("does not let recipes the store cannot supply take the alternatives' places", async () => {
+    const candidates = [...Array.from({ length: 6 }, (_, index) => recipe(`missing-${index}`)), recipe("a"), recipe("b"), recipe("c"), recipe("d")];
+    const tried: string[] = [];
+    const alternatives = await collectAlternatives(candidates, async (candidate) => {
+      tried.push(candidate.id);
+      return candidate.id.startsWith("missing") ? null : { dish: dish(`dish-${candidate.id}`, candidate.title, candidate.id), lines: [] };
+    });
+    expect(alternatives.map((item) => item.recipeId)).toEqual(["a", "b", "c"]);
+    expect(alternatives).toHaveLength(MAX_DISH_ALTERNATIVES);
+    expect(tried).toHaveLength(9);
+
+    const unmatched = Array.from({ length: MAX_ALTERNATIVE_ATTEMPTS * 2 }, (_, index) => recipe(`none-${index}`));
+    let calls = 0;
+    expect(await collectAlternatives(unmatched, async () => { calls += 1; return null; })).toEqual([]);
+    expect(calls).toBe(MAX_ALTERNATIVE_ATTEMPTS);
   });
 
   it("swaps only the chosen dish and its lines", () => {

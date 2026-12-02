@@ -16,15 +16,43 @@ export type SavedPlansView = "loading" | "unauthorized" | "error" | "empty" | "l
 
 export function savedPlansView(query: { isPending: boolean; isError: boolean; error: unknown; data: MealPlanListItem[] | undefined }): SavedPlansView {
   if (query.isPending) return "loading";
-  if (query.isError) return query.error instanceof MealPlanHttpError && query.error.status === 401 ? "unauthorized" : "error";
-  return (query.data?.length ?? 0) === 0 ? "empty" : "list";
+  if (query.isError && query.error instanceof MealPlanHttpError && query.error.status === 401) return "unauthorized";
+  // A failed background refetch keeps the list that is already loaded on screen.
+  if (query.data === undefined) return query.isError ? "error" : "empty";
+  return query.data.length === 0 ? "empty" : "list";
+}
+
+/**
+ * Store prices are read when the plan is created; a resize bumps updatedAt without re-reading them,
+ * and a replacement re-reads only its own product, so createdAt is the date of the oldest prices.
+ */
+export const savedPlanPricesDate = (plan: Pick<MealPlanListItem, "createdAt">): string => plan.createdAt;
+
+/** Tooltip of the "ціни могли змінитися" badge, or null when the badge is hidden (demo data or fresh prices). */
+export function savedPlanStalePricesTitle(
+  plan: Pick<MealPlanListItem, "createdAt" | "catalog">,
+  now: number = Date.now(),
+): string | null {
+  const pricesDate = savedPlanPricesDate(plan);
+  if (plan.catalog.isDemoData || !isPriceStale(pricesDate, now)) return null;
+  return `Ціни на ${formatDateTime(pricesDate)}`;
+}
+
+/**
+ * The list item has no completeness flag, so the card never claims a remainder: for a plan with
+ * unmatched ingredients the real cost is unknown (the plan pages hide the remainder then too).
+ */
+export function savedPlanTotalNote(plan: Pick<MealPlanListItem, "budget" | "totalPrice">): string | null {
+  const overBy = plan.totalPrice - plan.budget;
+  return overBy > 0 ? `більше за бюджет на ${formatMoney(overBy)}` : null;
 }
 
 /** "Сніданок · Обід" for the confirmation text; a plan without dishes gets a neutral name. */
 export const planTitle = (plan: Pick<MealPlanListItem, "dishTitles">): string => plan.dishTitles.join(" · ") || "План без страв";
 
 function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; deleting: boolean; onDelete: () => void }) {
-  const difference = plan.budget - plan.totalPrice;
+  const totalNote = savedPlanTotalNote(plan);
+  const stalePricesTitle = savedPlanStalePricesTitle(plan);
   return (
     <article className="saved-plan-card saved-plan-card--real">
       <div className="saved-plan-copy">
@@ -33,15 +61,15 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
         <div className="detail-badges">
           {plan.status === "over_budget" && <span className="badge-danger">Перевищує бюджет</span>}
           {plan.catalog.isDemoData && <span>демо-дані</span>}
-          {!plan.catalog.isDemoData && isPriceStale(plan.updatedAt) && <span title={`Ціни на ${formatDateTime(plan.updatedAt)}`}>ціни могли змінитися</span>}
+          {stalePricesTitle !== null && <span title={stalePricesTitle}>ціни могли змінитися</span>}
           {Math.abs(plan.portionScale - 1) > 1e-9 && <span>порція {formatPortionScale(plan.portionScale)}</span>}
         </div>
         <div className="plan-meta"><span><AppIcon name="servings" /> {formatServings(plan.servings)}</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>
         <div className="saved-plan-footer">
           <span>
-            <small>Сума</small>
+            <small>Сума знайдених товарів</small>
             <strong>{formatMoney(plan.totalPrice)}</strong>
-            <small>{difference >= 0 ? `у межах бюджету, залишок ${formatMoney(difference)}` : `більше за бюджет на ${formatMoney(-difference)}`}</small>
+            {totalNote && <small>{totalNote}</small>}
           </span>
           <span className="saved-plan-actions">
             <Button

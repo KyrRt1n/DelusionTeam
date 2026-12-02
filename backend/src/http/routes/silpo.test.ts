@@ -17,13 +17,13 @@ function service() {
   };
 }
 
-function build(silpo: SilpoRouteOptions["silpo"]) {
+function build(silpo: SilpoRouteOptions["silpo"], frontendUrl: string | null = "http://localhost:5173/") {
   const app = Fastify({ logger: false });
   app.register(silpoRoutes, {
     silpo,
     resolveUserId: async (request) => readSession(request, secret),
     sessionSecret: secret,
-    frontendUrl: "http://localhost:5173/",
+    frontendUrl,
   });
   return app;
 }
@@ -87,6 +87,24 @@ describe("Silpo account linking routes (ADR-0009)", () => {
     expect(callback.headers.location).toBe("http://localhost:5173/settings?silpo=connected");
     expect(silpo.completeConnect).toHaveBeenCalledWith(user, "abc", "v".repeat(43));
     expect(String(callback.headers["set-cookie"])).toContain("Max-Age=0");
+    await app.close();
+  });
+
+  it("builds a valid settings URL when the frontend URL has no trailing slash", async () => {
+    const silpo = service();
+    const app = build(silpo, "http://localhost:5173");
+    const { state, oauthCookie } = await connect(app);
+    const ok = await app.inject({ method: "GET", url: `/api/silpo/callback?code=abc&state=${state}`, headers: { cookie: `${session(user)}; ${oauthCookie}` } });
+    expect(ok.headers.location).toBe("http://localhost:5173/settings?silpo=connected");
+    const bad = await app.inject({ method: "GET", url: "/api/silpo/callback?code=abc&state=wrong" });
+    expect(bad.headers.location).toBe("http://localhost:5173/settings?silpo=error");
+    await app.close();
+  });
+
+  it("falls back to a relative settings path when no frontend URL is configured", async () => {
+    const app = build(null, null);
+    const response = await app.inject({ method: "GET", url: "/api/silpo/callback?code=abc&state=x" });
+    expect(response.headers.location).toBe("/settings?silpo=error");
     await app.close();
   });
 

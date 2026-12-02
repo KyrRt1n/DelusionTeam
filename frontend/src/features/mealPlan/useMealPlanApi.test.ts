@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { MealPlanListItem, MealPlanResult } from "./mealPlanClient.js";
 import { chickenIngredientId, planId, sampleListItem, samplePlan } from "./testPlan.js";
-import { deleteMutationOptions, mealPlanKey, mealPlanListKey, productCardKey, replaceMutationOptions, resizeMutationOptions } from "./useMealPlanApi.js";
+import { deleteMutationOptions, dishAlternativesKey, mealPlanKey, mealPlanListKey, productCardKey, replaceDishMutationOptions, replaceMutationOptions, resizeMutationOptions } from "./useMealPlanApi.js";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -46,6 +46,30 @@ describe("plan update mutations share the plan cache", () => {
     const observer = new MutationObserver(client, replaceMutationOptions(client, planId, vi.fn().mockResolvedValue(notFound)));
     await expect(observer.mutate(chickenIngredientId)).rejects.toMatchObject({ code: "PRODUCT_NOT_FOUND" });
     expect(client.getQueryData(mealPlanKey(planId))).toBe(samplePlan);
+  });
+});
+
+describe("concurrent plan updates", () => {
+  it("keeps the newer cached plan when an older mutation response arrives last", async () => {
+    const client = setup();
+    const replaced: MealPlanResult = { ...samplePlan, updatedAt: "2026-11-09T10:00:02.000Z", portion: { scale: 1.1, canMakeSmaller: true, canMakeLarger: true } };
+    const resized: MealPlanResult = { ...samplePlan, updatedAt: "2026-11-09T10:00:01.000Z", portion: { scale: 1.1, canMakeSmaller: true, canMakeLarger: true } };
+    await new MutationObserver(client, replaceDishMutationOptions(client, planId, vi.fn().mockResolvedValue(json(replaced)))).mutate({ dishId: "d", recipeId: "r" });
+    await new MutationObserver(client, resizeMutationOptions(client, planId, vi.fn().mockResolvedValue(json(resized)))).mutate("larger");
+    expect(client.getQueryData(mealPlanKey(planId))).toEqual(replaced);
+  });
+
+  it("drops cached dish alternatives after a resize or a product replacement: their cost depends on the plan", async () => {
+    const client = setup();
+    const alternativesKey = [...dishAlternativesKey(planId), "dish-1"];
+    client.setQueryData(alternativesKey, []);
+    const newer: MealPlanResult = { ...samplePlan, updatedAt: "2026-11-09T10:00:05.000Z" };
+    await new MutationObserver(client, resizeMutationOptions(client, planId, vi.fn().mockResolvedValue(json(newer)))).mutate("larger");
+    expect(client.getQueryState(alternativesKey)?.isInvalidated).toBe(true);
+
+    client.setQueryData(alternativesKey, []);
+    await new MutationObserver(client, replaceMutationOptions(client, planId, vi.fn().mockResolvedValue(json(newer)))).mutate(chickenIngredientId);
+    expect(client.getQueryState(alternativesKey)?.isInvalidated).toBe(true);
   });
 });
 

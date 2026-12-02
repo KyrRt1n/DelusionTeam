@@ -14,7 +14,14 @@ import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
 import { branchesKey } from "../../features/branches/useBranches.js";
 import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
-import { activePlanningStep, describePlanningFailure, PLANNING_STEPS } from "./PlanningPage.js";
+import { activePlanningStep, describePlanningFailure, planningBlocker, PLANNING_STEPS } from "./PlanningPage.js";
+import ConditionsPage from "./ConditionsPage.js";
+import RestrictionsPage from "./RestrictionsPage.js";
+import ReviewPage from "./ReviewPage.js";
+import { MealPlanProvider } from "../../features/mealPlan/MealPlanProvider.js";
+import { initialMealPlanForm } from "../../features/mealPlan/demoData.js";
+import type { MealPlanForm } from "../../features/mealPlan/types.js";
+import type { ReactElement } from "react";
 import { replacementContext } from "./PlanReplacementPage.js";
 import { describeBranchesError, splitByMatch, storeChoices } from "./StoreSelectionPage.js";
 import { BranchesHttpError } from "../../features/branches/branchesClient.js";
@@ -220,7 +227,9 @@ describe("saved plans (US-5.6, US-5.7)", () => {
     expect(plain).not.toContain("порція ×");
     expect(plain).not.toContain("демо-дані");
     expect(plain).not.toContain("Перевищує бюджет");
-    expect(plain).toContain("у межах бюджету, залишок 30,00 грн");
+    // The list item has no completeness flag, so the card never claims a remainder.
+    expect(plain).toContain("Сума знайдених товарів 120,00 грн");
+    expect(plain).not.toContain("залишок");
   });
 
   it("AC-US-5.7-02 shows an honest empty state with a planning CTA and no invented entries", () => {
@@ -528,6 +537,43 @@ describe("describePlanningFailure", () => {
     expect(describePlanningFailure(new MealPlanHttpError(422, "NO_MATCHING_DISHES", "create")).kind).toBe("conditions");
     expect(describePlanningFailure(new MealPlanHttpError(424, "PROVIDER_UNAVAILABLE", "create")).kind).toBe("retry");
     expect(describePlanningFailure(new Error("boom")).kind).toBe("retry");
+  });
+
+  it("sends the user back to the store step when the backend does not know the branch", () => {
+    const failure = describePlanningFailure(new MealPlanHttpError(400, "VALIDATION_FAILED", "create", { field: "branchId" }));
+    expect(failure.kind).toBe("store");
+    expect(failure.message).toContain("оберіть інший");
+    expect(describePlanningFailure(new MealPlanHttpError(400, "VALIDATION_FAILED", "create", { field: "budgetPerDay" })).kind).toBe("retry");
+  });
+});
+
+describe("planning precheck", () => {
+  const valid = { ...initialMealPlanForm, storeId: "b1" };
+  it("never submits without a store or with invalid conditions", () => {
+    expect(planningBlocker({ ...valid, storeId: "" })).toBe("store");
+    expect(planningBlocker({ ...valid, appliances: [] })).toBe("conditions");
+    expect(planningBlocker({ ...valid, budget: Number.NaN })).toBe("conditions");
+    expect(planningBlocker(valid)).toBeNull();
+  });
+});
+
+describe("wizard pages", () => {
+  const renderWizard = (page: ReactElement, path: string, initialForm: Partial<MealPlanForm>) => renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}><StaticRouter location={path}><MealPlanProvider initialForm={initialForm}>{page}</MealPlanProvider></StaticRouter></QueryClientProvider>,
+  );
+
+  it("shows every profile appliance on the conditions step, so none is selected out of sight", () => {
+    const html = renderWizard(<ConditionsPage />, routes.conditions, { appliances: ["Мультиварка"] });
+    expect(html).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>)[\s\S])*Мультиварка/);
+    for (const label of ["Аерогриль", "Чайник", "Холодильник"]) expect(html).toContain(label);
+  });
+
+  it("does not present inputs the planner ignores as plan conditions", () => {
+    const restrictions = text(renderWizard(<RestrictionsPage />, routes.restrictions, {}));
+    expect(restrictions).not.toContain("Пріоритет");
+    expect(restrictions).not.toContain("Додаткове побажання");
+    const review = text(renderWizard(<ReviewPage />, routes.review, { priority: "Економія" }));
+    expect(review).not.toContain("Економія");
   });
 });
 

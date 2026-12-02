@@ -12,8 +12,8 @@ import { isProductNotFound, type CartResult, type ProductDetails, type StoreCata
 import type { Allergen, UserProfile } from "../profile/types.js";
 import { createMealMenu, type MealMenuOptions } from "./createMealMenu.js";
 import {
-  alternativeRecipes, findDish, matchRecipe, MAX_ALTERNATIVE_CANDIDATES, MAX_DISH_ALTERNATIVES, RecipeUnavailableError,
-  replacementConstraints, swapDish, toAlternative, type DishAlternative,
+  alternativeRecipes, collectAlternatives, findDish, matchRecipe, RecipeUnavailableError,
+  replacementConstraints, swapDish, type DishAlternative,
 } from "./dishReplacement.js";
 import type { MealPlanner } from "./MealPlanner.js";
 import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "./types.js";
@@ -275,15 +275,10 @@ export class MealPlanService {
     const constraints = replacementConstraints(plan, profile);
     const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
     const library = this.planner.library(await this.menuOptions?.loadRecipes() ?? []);
-    const candidates = alternativeRecipes(plan, dish, constraints, this.planner, library, recent.map((item) => item.dishTitles))
-      .slice(0, MAX_ALTERNATIVE_CANDIDATES);
-    const alternatives: DishAlternative[] = [];
-    for (const recipe of candidates) {
-      const matched = await matchRecipe(recipe, plan, branchId, context.catalog, constraints, this.planner);
-      if (matched) alternatives.push(toAlternative(recipe, matched));
-      if (alternatives.length === MAX_DISH_ALTERNATIVES) break;
-    }
-    return alternatives;
+    const candidates = alternativeRecipes(plan, dish, constraints, this.planner, library, recent.map((item) => item.dishTitles));
+    return collectAlternatives(
+      candidates, (recipe) => matchRecipe(recipe, plan, branchId, context.catalog, constraints, this.planner),
+    );
   }
 
   /**

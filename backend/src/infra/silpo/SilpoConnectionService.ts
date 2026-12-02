@@ -166,8 +166,15 @@ export class RefreshingCaller implements SilpoToolCaller {
       const token = await this.refreshToken(this.token);
       if (!token) throw error;
       this.token = token;
+      const rejected = this.caller;
       this.caller = this.callerFor(token);
+      // The rejected session is useless now; close it instead of leaving its stream open.
+      await rejected.close?.().catch(() => undefined);
       return this.caller.call(tool, args);
     }
+  }
+
+  async close(): Promise<void> {
+    await this.caller.close?.();
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MockCatalogAdapter } from "../../infra/catalog/MockCatalogAdapter.js";
 import type { UserProfile } from "../profile/types.js";
-import { createMealMenu, MAX_READY_CANDIDATES } from "./createMealMenu.js";
+import { createMealMenu, MAX_READY_ATTEMPTS, MAX_READY_CANDIDATES } from "./createMealMenu.js";
 import { MealPlanner, NoMatchingDishesError } from "./MealPlanner.js";
 import { InvalidRecipeDraftError, type CodexGeneration, type RecipeGenerator } from "./RecipeGenerator.js";
 import { mentionedAppliances, recipeIdentity } from "./recipeIdentity.js";
@@ -103,7 +103,9 @@ describe("Cooksi menu creation", () => {
     history.mockResolvedValue([recipeIdentity(rice, rice.steps)]);
     generate.mockResolvedValueOnce(response(potato, { ...potato, title: "Картопля, інша назва" }))
       .mockResolvedValueOnce(response(rice));
-    await expect(createMealMenu(profile, branch, mock, new MealPlanner([]), options)).rejects.toBeInstanceOf(NoMatchingDishesError);
+    // The second draft only repeats a saved dish, so the in-budget potato found first is kept.
+    const menu = await createMealMenu(profile, branch, mock, new MealPlanner([]), options);
+    expect(menu.dishes.map(({ title }) => title)).toEqual([potato.title]);
     expect(history).toHaveBeenCalledWith(profile.userId);
     expect(generate.mock.calls.map(([input]) => input.count)).toEqual([2, 1]);
   });
@@ -298,6 +300,34 @@ describe("Cooksi menu creation", () => {
     expect(readyCheaper.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["plan_ineligible"]);
   });
 
+  it("keeps an in-budget Codex dish when the other draft is a duplicate and the retry fails", async () => {
+    const { options, generate } = setup([]);
+    const fillet = template("fillet", "куряче філе", { mealSlot: "lunch" });
+    generate.mockResolvedValueOnce(response(potato, fillet)).mockRejectedValueOnce(new Error("timeout"));
+    const menu = await createMealMenu({ ...profile, budgetPerDay: 50 }, branch, mock, new MealPlanner([fillet]), options);
+    expect(menu.dishes.map(({ title }) => title)).toEqual([potato.title]);
+    expect(menu.isOverBudget).toBe(false);
+    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["duplicates", "cli_failed"]);
+
+    generate.mockReset().mockResolvedValueOnce(response(potato, rice)).mockRejectedValueOnce(new Error("timeout"));
+    const empty = await createMealMenu({ ...profile, budgetPerDay: 50 }, branch, mock, new MealPlanner([]), {
+      ...options, history: async () => [recipeIdentity(rice, rice.steps)],
+    });
+    expect(empty.dishes.map(({ title }) => title)).toEqual([potato.title]);
+  });
+
+  it("keeps an in-budget Codex dish when the retry adds an over-budget dish", async () => {
+    const { options, generate } = setup([]);
+    const fillet = template("fillet", "куряче філе", { mealSlot: "lunch" });
+    generate.mockResolvedValueOnce(response(potato, rice)).mockResolvedValueOnce(response(fillet));
+    const menu = await createMealMenu({ ...profile, budgetPerDay: 50 }, branch, mock, new MealPlanner([]), {
+      ...options, history: async () => [recipeIdentity(rice, rice.steps)],
+    });
+    expect(menu.dishes.map(({ title }) => title)).toEqual([potato.title]);
+    expect(menu.isOverBudget).toBe(false);
+    expect(menu.generationAttempts?.map(({ outcome }) => outcome)).toEqual(["duplicates", "plan_ineligible"]);
+  });
+
   it("still throws NoMatchingDishesError when no dishes match non-budget constraints", async () => {
     const { options } = setup();
     await expect(
@@ -325,11 +355,43 @@ describe("ready recipe window", () => {
     return { context: { ...mock, catalog: counted }, searched };
   }
 
-  it("tries at most MAX_READY_CANDIDATES ready recipes, so catalog calls do not grow with the library", async () => {
+  it("tries at most MAX_READY_ATTEMPTS ready recipes, so catalog calls do not grow with the library", async () => {
     const { context, searched } = counting();
     const poor = { ...profile, budgetPerDay: 1 };
-    await createMealMenu(poor, branch, context, new MealPlanner(many)).catch(() => undefined);
-    expect(searched.length).toBeLessThanOrEqual(MAX_READY_CANDIDATES);
+    const library = [...many, ...many.map((recipe) => ({ ...recipe, id: `${recipe.id}-b`, title: `${recipe.title} б` }))];
+    await createMealMenu(poor, branch, context, new MealPlanner([...library, ...library.map((recipe) => ({ ...recipe, id: `${recipe.id}-c`, title: `${recipe.title} в` }))]))
+      .catch(() => undefined);
+    expect(searched.length).toBeLessThanOrEqual(MAX_READY_ATTEMPTS);
+  });
+
+  // Recipes whose products the store lacks must not take the window's places.
+  const missing = Array.from({ length: MAX_READY_CANDIDATES }, (_, index) => template(`m${index}`, `неіснуючий продукт ${index}`, {
+    title: `Немає ${index}`, mealSlot: "lunch",
+  }));
+
+  it("does not let unmatched recipes fill the window before matchable ones", async () => {
+    const menu = await createMealMenu(profile, branch, mock, new MealPlanner([...missing, rice, potato]));
+    expect(menu.dishes.map(({ title }) => title)).toEqual([rice.title, potato.title]);
+    expect(menu.isOverBudget).toBe(false);
+  });
+
+  it("bounds catalog calls even when most recipes cannot be matched", async () => {
+    const { context, searched } = counting();
+    const unmatched = Array.from({ length: MAX_READY_CANDIDATES * 5 }, (_, index) => template(`u${index}`, `неіснуючий продукт ${index}`, {
+      title: `Немає ${index}`,
+    }));
+    await createMealMenu(profile, branch, context, new MealPlanner(unmatched)).catch(() => undefined);
+    expect(searched.length).toBeLessThanOrEqual(MAX_READY_ATTEMPTS);
+  });
+
+  it("looks for an in-budget single past the pair window before returning an over-budget menu", async () => {
+    const pricey = Array.from({ length: MAX_READY_CANDIDATES }, (_, index) => template(`p${index}`, "куряче філе", {
+      title: `Філе ${index}`, mealSlot: index % 2 === 0 ? "lunch" : "dinner",
+    }));
+    const single = await createMealMenu(profile, branch, mock, new MealPlanner([rice]));
+    const menu = await createMealMenu({ ...profile, budgetPerDay: single.totalPrice }, branch, mock, new MealPlanner([...pricey, rice]));
+    expect(menu.dishes.map(({ title }) => title)).toEqual([rice.title]);
+    expect(menu.isOverBudget).toBe(false);
   });
 
   it("moves the window with the history, so recipes past it are offered in later plans", async () => {

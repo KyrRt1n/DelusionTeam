@@ -26,6 +26,33 @@ describe("exclusions", () => {
     expect(excludes("м'ясо", "Філе хека")).toBe(false);
   });
 
+  it("matches other forms of a typed word", () => {
+    expect(excludes("Банани", "Вівсянка з бананом на молоці")).toBe(true);
+    expect(excludes("Банани", "банан")).toBe(true);
+    expect(excludes("Огірок", "Салат з яйцем, огірками та помідорами")).toBe(true);
+    expect(excludes("Яйце", "яйця курячі")).toBe(true);
+    expect(excludes("Банани", "Рис з овочами")).toBe(false);
+  });
+
+  it("does not stem short words into the start of other words", () => {
+    expect(excludes("Сало", "Салат з яйцем, огірками та помідорами")).toBe(false);
+    expect(excludes("Сало", "Салат з тунцем і кукурудзою")).toBe(false);
+    expect(excludes("Кава", "Кавун")).toBe(false);
+    expect(excludes("Сало", "Сало солоне")).toBe(true);
+    expect(excludes("Яйця", "Омлет з яйцем")).toBe(true);
+  });
+
+  it("excludes chicken for 'Курка' but keeps chicken eggs and turmeric", () => {
+    for (const name of ["куряче філе", "Курячий суп з макаронами", "курячі стегна", "курячі крильця", "Рис з куркою та овочами", "Філе куряче охолоджене",
+      "Куряче стегно охолоджене", "Гомілка куряча", "Курячі гомілки", "Печінка куряча", "Серце куряче", "Курячі серця"]) {
+      expect(excludes("Курка", name)).toBe(true);
+    }
+    expect(excludes("курятина", "Куряче філе з гречкою")).toBe(true);
+    expect(excludes("Курка", "яйця курячі")).toBe(false);
+    expect(excludes("Курка", "Яйце куряче варене")).toBe(false);
+    expect(excludes("Курка", "Рис з куркумою")).toBe(false);
+  });
+
   it("lets the planner drop a mushroom dish for a 'Гриби' exclusion", () => {
     const recipe = (id: string, title: string, canonicalName: string) => ({
       id, title, mealSlot: "dinner" as const, requiredAppliances: ["stove" as const], minutes: 20,

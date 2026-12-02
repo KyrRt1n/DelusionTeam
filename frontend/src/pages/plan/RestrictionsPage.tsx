@@ -6,7 +6,7 @@ import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
-import type { Goal, MealPlanForm, Priority } from "../../features/mealPlan/types.js";
+import type { Goal, MealPlanForm } from "../../features/mealPlan/types.js";
 import { activityOptions, allergenOptions } from "../../features/preferences/demoPreferences.js";
 import { usePreferences } from "../../features/preferences/usePreferences.js";
 import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "../../features/mealPlan/validation.js";
@@ -63,34 +63,21 @@ export default function RestrictionsPage() {
         </fieldset>
 
         <fieldset className="form-section">
-          <legend>Пріоритет</legend>
-          <MotionChoices className="segmented-options" value={form.priority}>
-            {(["Більше білка", "Економія", "Збалансовано"] as Priority[]).map((priority) => <ChoiceButton active={form.priority === priority} onClick={() => updateForm("priority", priority)} key={priority}>{priority}</ChoiceButton>)}
-          </MotionChoices>
-        </fieldset>
-
-        <fieldset className="form-section">
           <legend>Виключити алергени й непереносимості</legend>
           <div className="allergen-chips">
             {allergenOptions.map((item) => <button className={form.allergens.includes(item.value) ? "is-selected" : ""} type="button" aria-pressed={form.allergens.includes(item.value)} onClick={() => toggleAllergen(item.value)} key={item.value}>{item.label}</button>)}
           </div>
         </fieldset>
 
-        <div className="form-grid">
-          <fieldset className="form-section exclusion-builder">
-            <legend>Не хочу їсти</legend>
-            <div className="exclusion-add-row">
-              <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
-              <button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button>
-            </div>
-            {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}
-            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<AppIcon name="close" /></button>)}</div>}
-          </fieldset>
-          <label className="form-section">Додаткове побажання
-            <textarea className="text-input" maxLength={280} value={form.wish} onChange={(event) => updateForm("wish", event.target.value)} placeholder="Необов’язково" />
-            <small className="character-count">{form.wish.length}/280</small>
-          </label>
-        </div>
+        <fieldset className="form-section exclusion-builder">
+          <legend>Не хочу їсти</legend>
+          <div className="exclusion-add-row">
+            <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
+            <button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button>
+          </div>
+          {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}
+          {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<AppIcon name="close" /></button>)}</div>}
+        </fieldset>
 
         <FlowActions backTo={routes.conditions} nextTo={routes.review} nextLabel="Перевірити" onNext={continueToReview} />
       </section>

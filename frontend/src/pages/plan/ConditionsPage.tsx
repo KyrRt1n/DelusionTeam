@@ -7,11 +7,10 @@ import { routes } from "../../app/routes.js";
 import { ChoiceButton, FlowActions, Progress } from "../../components/flow/FlowNavigation.js";
 import { InputField, parseNumberInputValue } from "../../components/ui/InputField.js";
 import MotionChoices from "../../components/ui/MotionChoices.js";
-import { applianceOptions, timeOptions, MAX_SERVINGS } from "../../features/mealPlan/demoData.js";
+import { timeOptions, MAX_SERVINGS } from "../../features/mealPlan/demoData.js";
+import { preferenceAppliances } from "../../features/preferences/demoPreferences.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
-
-const applianceIcons = { "Плита": "stove", "Духовка": "oven", "Мікрохвильовка": "microwave", "Блендер": "blender" } as const;
 
 export default function ConditionsPage() {
   const navigate = useNavigate();
@@ -58,8 +57,8 @@ export default function ConditionsPage() {
           <fieldset className="form-section form-section-wide" ref={appliancesRef} tabIndex={-1} aria-describedby={validationAttempted && errors.appliances ? "appliances-error" : undefined}>
             <legend>Що є на кухні?</legend>
             <div className="choice-grid">
-              {applianceOptions.map((appliance) => (
-                <ChoiceButton active={form.appliances.includes(appliance)} onClick={() => toggleAppliance(appliance)} key={appliance}><ApplianceIcon name={applianceIcons[appliance]} />{appliance}</ChoiceButton>
+              {preferenceAppliances.map(({ value, label }) => (
+                <ChoiceButton active={form.appliances.includes(label)} onClick={() => toggleAppliance(label)} key={value}><ApplianceIcon name={value} />{label}</ChoiceButton>
               ))}
             </div>
             {validationAttempted && errors.appliances && <p className="field-error" id="appliances-error" role="alert">{errors.appliances}</p>}

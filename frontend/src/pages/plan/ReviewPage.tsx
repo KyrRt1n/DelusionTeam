@@ -41,7 +41,7 @@ export default function ReviewPage() {
           <article className={`review-card${summary.invalid.store ? " is-invalid" : ""}`}><span>Магазин</span><h2>{form.storeName || "Магазин не обрано"}</h2><p>{form.storeMeta}</p><button type="button" onClick={() => navigate(routes.store)}>Змінити</button></article>
           <article className={`review-card${summary.invalid.kitchen ? " is-invalid" : ""}`}><span>Кухня і час</span><h2>{form.appliances.join(", ") || "Не обрано"}</h2><p>{summary.timeLabel}</p><button type="button" onClick={() => navigate(routes.conditions)}>Змінити</button></article>
           <article className={`review-card${summary.invalid.budget ? " is-invalid" : ""}`}><span>Бюджет і порції</span><h2>{summary.budgetLabel}</h2><p>{formatServings(form.servings)}</p><button type="button" onClick={() => navigate(routes.conditions)}>Змінити</button></article>
-          <article className="review-card review-card-safe"><span>Ціль та обмеження</span><h2>{form.goal} · {form.priority}</h2><p>{form.allergens.length ? `Без: ${form.allergens.map(formatAllergen).join(", ")}` : "Алергени не виключено"}{form.exclusions ? ` · Не хочу: ${form.exclusions}` : ""}</p><button type="button" onClick={() => navigate(routes.restrictions)}>Змінити</button></article>
+          <article className="review-card review-card-safe"><span>Ціль та обмеження</span><h2>{form.goal}</h2><p>{form.allergens.length ? `Без: ${form.allergens.map(formatAllergen).join(", ")}` : "Алергени не виключено"}{form.exclusions ? ` · Не хочу: ${form.exclusions}` : ""}</p><button type="button" onClick={() => navigate(routes.restrictions)}>Змінити</button></article>
         </div>
 
         {summary.errors.length > 0

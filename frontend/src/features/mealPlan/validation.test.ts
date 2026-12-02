@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addMealPlanExclusion, parseMealPlanExclusions, removeMealPlanExclusion, validateMealPlanConditions } from "./validation.js";
+import { parseExclusions } from "./planRequest.js";
 
 describe("validateMealPlanConditions", () => {
   it("accepts a valid kitchen and budget", () => {
@@ -25,5 +26,13 @@ describe("validateMealPlanConditions", () => {
     expect(addMealPlanExclusion("Гриби", " Оливки ")).toEqual({ value: "Гриби, Оливки", error: "" });
     expect(addMealPlanExclusion("Гриби", "гриби").error).toBe("Цей продукт уже додано");
     expect(removeMealPlanExclusion("Гриби, Оливки", "Гриби")).toBe("Оливки");
+  });
+
+  it("splits exclusions on the same separators as the saved profile", () => {
+    expect(parseMealPlanExclusions("гриби; оливки\nтунець")).toEqual(parseExclusions("гриби; оливки\nтунець"));
+    expect(addMealPlanExclusion("", "гриби; оливки")).toEqual({ value: "гриби, оливки", error: "" });
+    expect(addMealPlanExclusion("Гриби", "гриби; оливки")).toEqual({ value: "Гриби, оливки", error: "" });
+    expect(addMealPlanExclusion("Гриби, Оливки", "гриби;оливки").error).toBe("Цей продукт уже додано");
+    expect(addMealPlanExclusion("", " ; ").error).toBe("Введіть назву продукту");
   });
 });

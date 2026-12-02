@@ -160,6 +160,22 @@ describe("BasketService.cheapenOnce", () => {
     expect(await basket.cheapenOnce("vasylkivska", [chickenDish], lines, 500)).toBe(lines);
   });
 
+  it("keeps the over-budget plan when the store cannot list replacements for the product", async () => {
+    const noReplacements: StoreCatalogPort = {
+      ...catalog,
+      findReplacements: () => Promise.reject(Object.assign(new Error("Product not found"), { name: "ProductNotFoundError" })),
+    };
+    const lines = await matcher.match("vasylkivska", [chickenDish]);
+    const after = await new BasketService(noReplacements).cheapenOnce("vasylkivska", [chickenDish], lines, 90);
+    expect(after).toBe(lines);
+  });
+
+  it("still propagates other catalog errors from the replacement lookup", async () => {
+    const failing: StoreCatalogPort = { ...catalog, findReplacements: () => Promise.reject(new Error("boom")) };
+    const lines = await matcher.match("vasylkivska", [chickenDish]);
+    await expect(new BasketService(failing).cheapenOnce("vasylkivska", [chickenDish], lines, 90)).rejects.toThrow("boom");
+  });
+
   it("makes exactly one attempt even when a second swap would fit the budget (AC-US-6.2-03)", async () => {
     const item = (id: string, category: string, matches: string[], price: number): FakeProduct => ({
       providerProductId: id, name: id, category, matches, packageSize: 500, packageUnit: "g", price, inStock: true,
