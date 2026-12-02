@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { afterAll, describe, expect, it } from "vitest";
+import { computeDailyNutritionTarget } from "../../domain/nutrition/NutritionCalculator.js";
 import { ProfileService, type ProfileRepository } from "../../domain/profile/ProfileService.js";
 import type { UserProfile } from "../../domain/profile/types.js";
 import { createSession, readSession } from "../../infra/auth/session.js";
@@ -80,5 +81,32 @@ describe("preferences API", () => {
     expect(first.json().allergens).toEqual(["peanuts"]);
     expect(second.statusCode).toBe(404);
     expect(second.json().error.code).toBe("PROFILE_NOT_FOUND");
+  });
+});
+
+describe("POST /api/preferences/nutrition-target", () => {
+  const target = (payload: unknown, cookie: string | null = secondCookie) =>
+    app.inject({ method: "POST", url: "/api/preferences/nutrition-target", ...(cookie ? { headers: { cookie } } : {}), payload: payload as object });
+
+  it("computes the goal-based target of an unsaved draft with the planning code and stores nothing", async () => {
+    const response = await target({ ...input, goal: "gain_muscle" });
+    expect(response.statusCode).toBe(200);
+    const expected = computeDailyNutritionTarget({ ...(input as unknown as UserProfile), goal: "gain_muscle", userId: secondUser, updatedAt: "" });
+    expect(response.json()).toMatchObject({
+      bmrKcal: expected.bmrKcal, tdeeKcal: expected.tdeeKcal, targetKcal: expected.targetKcal,
+      targetProteinG: expected.targetProteinG, targetFatG: expected.targetFatG, targetCarbsG: expected.targetCarbsG,
+      isManualOverride: false,
+    });
+    expect(response.json().targetKcal).toBeGreaterThan(response.json().tdeeKcal);
+    const saved = await app.inject({ method: "GET", url: "/api/preferences", headers: { cookie: secondCookie } });
+    expect(saved.statusCode).toBe(404);
+  });
+
+  it("returns a manual target as entered, rejects invalid drafts and anonymous calls", async () => {
+    const manualOverride = { kcal: 2000, proteinG: 120, fatG: 60, carbsG: 245 };
+    const manual = await target({ ...input, manualOverride });
+    expect(manual.json()).toMatchObject({ targetKcal: 2000, targetProteinG: 120, targetFatG: 60, targetCarbsG: 245, isManualOverride: true });
+    expect((await target({ ...input, weightKg: 10 })).statusCode).toBe(400);
+    expect((await target(input, null)).statusCode).toBe(401);
   });
 });

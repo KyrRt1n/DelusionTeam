@@ -194,9 +194,9 @@ export default function SettingsPage() {
           </section>
 
           <section className="secondary-card settings-section">
-            <div className="card-heading"><h2>Ціль</h2></div>
-            <fieldset><legend>Ціль раціону</legend><MotionChoices className="settings-choice-grid goals" value={draft.goal}>{preferenceGoals.map((item) => <button className={draft.goal === item.value ? "is-selected" : ""} type="button" aria-pressed={draft.goal === item.value} onClick={() => update("goal", item.value)} key={item.value}><strong>{item.label}</strong><small>{item.value === "lose_weight" ? "Помірний дефіцит" : item.value === "maintain" ? "Стабільний баланс" : "Більше енергії"}</small></button>)}</MotionChoices></fieldset>
-            <Link className="profile-settings-link" to={routes.profile}><AppIcon name="user" size={17} /> Власні параметри: вік, зріст, вага <AppIcon name="arrow-right" size={17} /></Link>
+            <div className="card-heading"><h2>Ціль і норма калорій</h2></div>
+            <p className="settings-goal-summary">Ціль: <strong>{preferenceGoals.find((item) => item.value === draft.goal)?.label ?? "не обрано"}</strong>{draft.manualOverride ? " · власні калорії та БЖВ" : " · калорії та БЖВ рахуються за ціллю"}</p>
+            <Link className="profile-settings-link" to={routes.profile}><AppIcon name="user" size={17} /> Ціль, вік, зріст, вага й розрахунок калорій <AppIcon name="arrow-right" size={17} /></Link>
           </section>
 
           <section className="secondary-card settings-section">

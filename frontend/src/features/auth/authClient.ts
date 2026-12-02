@@ -42,11 +42,6 @@ export interface AuthMethods {
 }
 
 export const authMethodsKey = ["auth-methods"] as const;
-export const DEMO_ACCOUNTS = [
-  { key: "student", label: "Демо-студент" },
-  { key: "athlete", label: "Демо-спортсмен" },
-] as const;
-export type DemoAccountKey = (typeof DEMO_ACCOUNTS)[number]["key"];
 
 export async function getAuthMethods(request: Request = fetch): Promise<AuthMethods> {
   const response = await request("/api/auth/options", { credentials: "include" });
@@ -58,15 +53,3 @@ export async function getAuthMethods(request: Request = fetch): Promise<AuthMeth
   return { github: candidate["github"], demo: candidate["demo"] };
 }
 
-export async function demoLogin(account: DemoAccountKey, request: Request = fetch): Promise<AuthUser> {
-  const response = await request("/api/auth/demo", {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ account }),
-  });
-  if (!response.ok) throw new Error("Demo sign-in failed");
-  const user: unknown = await response.json();
-  if (!isAuthUser(user)) throw new Error("Invalid demo sign-in response");
-  return user;
-}

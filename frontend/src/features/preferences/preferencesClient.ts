@@ -128,3 +128,34 @@ export async function savePreferences(profile: ProfileUpdate, request: Request =
   if (!response.ok) throw new PreferencesHttpError(response.status, "save");
   return readProfile(response);
 }
+
+/** Daily target computed by the backend from a profile draft (BMR → TDEE → goal → macros); nothing is stored. */
+export type NutritionTarget = {
+  bmrKcal: number;
+  tdeeKcal: number;
+  targetKcal: number;
+  targetProteinG: number;
+  targetFatG: number;
+  targetCarbsG: number;
+  isManualOverride: boolean;
+};
+
+export function isNutritionTarget(value: unknown): value is NutritionTarget {
+  if (!isRecord(value)) return false;
+  const numbers = ["bmrKcal", "tdeeKcal", "targetKcal", "targetProteinG", "targetFatG", "targetCarbsG"] as const;
+  return numbers.every((key) => typeof value[key] === "number" && Number.isFinite(value[key]) && (value[key] as number) >= 0)
+    && typeof value["isManualOverride"] === "boolean";
+}
+
+export async function getNutritionTarget(profile: ProfileUpdate, request: Request = fetch): Promise<NutritionTarget> {
+  const response = await request("/api/preferences/nutrition-target", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(editableProfile(profile)),
+  });
+  if (!response.ok) throw new PreferencesHttpError(response.status, "load");
+  const value: unknown = await response.json();
+  if (!isNutritionTarget(value)) throw new Error("Invalid nutrition target response");
+  return value;
+}

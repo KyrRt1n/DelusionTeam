@@ -713,6 +713,7 @@ Notes on the example:
 | GET | `/api/branches?query=` | `{ query?: string ≤ 100 }` | `Branch[]` (no query: the 3 branches nearest to the Kyiv centre; with a query: ≤ 50 matches) |
 | GET | `/api/preferences` | — | `UserProfile` |
 | PUT | `/api/preferences` | `UserProfileSchema.partial({ userId: true, updatedAt: true })` | `UserProfile` |
+| POST | `/api/preferences/nutrition-target` | profile draft, same body as `PUT /api/preferences` | `{ bmrKcal, tdeeKcal, targetKcal, targetProteinG, targetFatG, targetCarbsG, toleranceRatio, isManualOverride }` — computed by `NutritionCalculator` (COOKBOOK_CONSTRAINTS §1), nothing stored |
 | GET | `/api/auth/github` | — | `302` to GitHub authorization URL |
 | GET | `/api/auth/github/callback` | `code`, `state` query | `302` to frontend; sets HttpOnly session cookie |
 | GET | `/api/auth/me` | session cookie | `{ id: string, displayName: string, avatarId: AvatarId }` |
