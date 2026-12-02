@@ -33,6 +33,23 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* Store cards are separate cards, not segments of a track: no tinted gaps or corner wedges. */
+.store-list.motion-choices {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.store-list.motion-choices > .store-card:not(.is-selected) {
+  border-color: var(--color-line);
+  background: white;
+}
+
+.store-list.motion-choices > .store-card:not(.is-selected):hover {
+  border-color: var(--color-line-strong);
+  background: var(--color-cream);
+}
+
 .motion-choices > .motion-glass-defs {
   position: absolute;
   width: 0;
@@ -90,9 +107,9 @@
 }
 
 .motion-choices:not(.motion-choices-underline) > button:not(.is-selected) {
-  border-color: #ced8d0;
+  border-color: var(--color-line-strong);
   background: rgba(255, 255, 255, 0.6);
-  color: #4c6254;
+  color: var(--color-ink-2);
   box-shadow: none;
 }
 
@@ -116,18 +133,18 @@
 .motion-choices[data-glass-held] > button.is-selected,
 .motion-choices[data-dragging] > button { cursor: grabbing; }
 .motion-choices[data-dragging] > button.is-selected:not([data-motion-preview]) {
-  border-color: #ced8d0;
+  border-color: var(--color-line-strong);
   background: rgba(255, 255, 255, 0.6);
   box-shadow: none;
 }
 .motion-choices:not(.motion-choices-underline)[data-dragging] > button[data-motion-preview] {
   border-color: #b7cebe;
   background: rgba(226, 241, 231, 0.55);
-  color: #4c6254;
+  color: var(--color-ink-2);
   box-shadow: none;
 }
 .motion-choices:not(.motion-choices-underline) > button:focus-visible {
-  outline: 3px solid #72b788;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -219,14 +236,14 @@
   .modal-backdrop,
   .mobile-drawer-backdrop {
     --motion-backdrop-filter: blur(10px) saturate(1.1);
-    background: rgba(25, 52, 36, 0.25);
+    background: rgba(25, 52, 36, 0.4);
     -webkit-backdrop-filter: var(--motion-backdrop-filter);
     backdrop-filter: var(--motion-backdrop-filter);
   }
 }
 
 .motion-choices-underline .motion-highlight {
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   box-shadow: none;
 }
 
@@ -246,7 +263,7 @@
 }
 
 @keyframes motion-choice-preview {
-  from { border-color: #ced8d0; background: rgba(255, 255, 255, 0.6); }
+  from { border-color: var(--color-line-strong); background: rgba(255, 255, 255, 0.6); }
 }
 
 @keyframes motion-store-selection {
@@ -269,6 +286,20 @@
 @keyframes motion-tag {
   from { opacity: 0; transform: translateY(5px) scale(0.9); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-icon-swap {
+  from { opacity: 0; transform: translateY(10px) scale(0.6) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-spin {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes motion-step-pulse {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(184, 235, 202, 0.55); }
+  50% { box-shadow: 0 0 0 9px rgba(184, 235, 202, 0.15); }
 }
 
 @keyframes motion-orbit {
@@ -328,27 +359,38 @@
   }
 
   .saved-plan-card:nth-child(2) { animation-delay: 45ms; }
-  .planning-orbit > span { animation: motion-orbit 2800ms ease-in-out infinite; }
+  .planning-orbit > .app-icon { animation: motion-icon-swap 460ms var(--motion-ease) backwards, motion-orbit 2800ms ease-in-out 460ms infinite; }
+  .planning-orbit.is-running::before { animation: motion-spin 1400ms linear infinite; }
+  .planning-orbit.is-failed > .app-icon { animation: motion-icon-swap 460ms var(--motion-ease) backwards; }
+  .planning-list > li.is-active .planning-marker { animation: motion-step-pulse 1600ms ease-in-out infinite; }
+  .planning-list > li.is-complete .planning-marker > .app-icon { animation: motion-icon 440ms var(--motion-ease); }
+  .planning-list > li.is-active .planning-status { animation: motion-reveal 360ms var(--motion-ease) backwards; }
 
   .chevron-down-icon {
     transition: transform 320ms var(--motion-ease);
   }
 }
 
+/* A stopped request must not keep pulsing as if it were still working. */
+.planning-panel.is-failed .planning-list > li.is-active .planning-marker { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .app-shell *, .app-shell *::before, .app-shell *::after {
     animation: none !important;
     transition: none !important;
   }
+
+  /* Without the spin a partial arc reads as a glitch; show nothing instead. */
+  .planning-orbit.is-running::before { opacity: 0; }
 }
 
 /* Multiple selections keep an independent, stationary glass surface. */
 :is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button, .allergen-card) {
   position: relative;
   isolation: isolate;
-  border-color: #ced8d0;
+  border-color: var(--color-line-strong);
   background: rgba(255, 255, 255, 0.6);
-  color: #4c6254;
+  color: var(--color-ink-2);
   box-shadow: none;
 }
 
@@ -392,14 +434,17 @@
 .allergen-card.is-selected small { color: #355741; }
 
 /* Only material stretches; content, layout and touch scrolling stay anchored. */
-:is(.glass-surface[data-glass-elastic="true"], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .confirmation-modal, .mobile-drawer, .budget-card) {
-  cursor: grab;
+:is(.glass-surface[data-glass-elastic="true"], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .budget-card) {
   touch-action: pan-y;
+}
+/* Only chips that already react to a press advertise the pull; menus and static cards keep normal cursors. */
+:is(.glass-surface[data-glass-elastic="true"], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected) {
+  cursor: grab;
 }
 [data-glass-pulling]::before, [data-glass-pulling]::after { visibility: hidden; }
 
 :is(.choice-grid:not(.motion-choices) > button, .settings-choice-grid:not(.motion-choices) > button, .allergen-chips > button):focus-visible,
 .allergen-card:focus-within {
-  outline: 3px solid #72b788;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }

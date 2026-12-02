@@ -16,6 +16,7 @@ import { editableProfile, initialProfile, type ProfileUpdate } from "../features
 import { usePreferences, useSavePreferences } from "../features/preferences/usePreferences.js";
 import { validateExclusionCandidate, validatePreferences } from "../features/preferences/validation.js";
 import PageSkeleton from "../components/ui/PageSkeleton.js";
+import SignInButtons from "../components/auth/SignInButtons.js";
 import SilpoConnectionCard from "../features/silpo/SilpoConnectionCard.js";
 import { SILPO_CARD_ID } from "../features/silpo/catalogStatus.js";
 
@@ -162,21 +163,37 @@ export default function SettingsPage() {
   if (preferences.isPending) return <PageSkeleton variant="settings" />;
 
   if (preferences.isError || preferences.data?.status === "unauthorized") {
-    return <main className="secondary-page settings-page" id="top"><h1>Налаштування</h1>
-      {preferences.isError && <div role="alert">Не вдалося завантажити налаштування. <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button></div>}
-      {preferences.data?.status === "unauthorized" && <p role="status">Увійдіть через GitHub.</p>}
-    </main>;
+    return (
+      <main className="secondary-page settings-page" id="top">
+        <div className="secondary-heading-row"><h1>Налаштування</h1></div>
+        {preferences.isError
+          ? (
+            <section className="plans-empty" aria-labelledby="settings-error-title">
+              <AppIcon name="warning" />
+              <h2 id="settings-error-title">Не вдалося завантажити налаштування</h2>
+              <p role="alert">Перевірте з'єднання й спробуйте ще раз.</p>
+              <Button onClick={() => void preferences.refetch()}><AppIcon name="refresh" /> Спробувати ще раз</Button>
+            </section>
+          )
+          : (
+            <section className="plans-empty" aria-labelledby="settings-auth-title">
+              <AppIcon name="user" />
+              <h2 id="settings-auth-title">Потрібен вхід</h2>
+              <p>Увійдіть через GitHub, щоб зберігати кухню, бюджет і обмеження.</p>
+              <SignInButtons className="primary-button" withIcon />
+            </section>
+          )}
+      </main>
+    );
   }
 
   return (
     <main className="secondary-page settings-page" id="top">
-      <div className="settings-hero">
-        <h1>Налаштування</h1>
-      </div>
+      <div className="secondary-heading-row"><h1>Налаштування</h1></div>
 
       {preferences.data?.status === "missing" && <div className="info-callout" role="status"><strong>Профіль ще не створено.</strong> Перевірте значення й збережіть.</div>}
       {restored && <div className="info-callout" role="status"><strong>Відновлено незбережені зміни.</strong> Збережіть їх або скасуйте.</div>}
-      {saveError && <div className="field-error" role="alert">{saveError}</div>}
+      {saveError && <div className="page-error" role="alert"><AppIcon name="warning" size={18} /> <span>{saveError}</span></div>}
 
       <div className="settings-layout">
         <div className="settings-main">
@@ -188,7 +205,7 @@ export default function SettingsPage() {
             {validationAttempted && errors.appliances && <p className="field-error" id="settings-appliances-error" role="alert">{errors.appliances}</p>}
             <div className="settings-form-grid">
               <InputField ref={budgetRef} label="Бюджет на день, грн" inputClassName={validationAttempted && errors.budget ? "has-error" : ""} type="number" min="1" max="100000" value={draft.budgetPerDay} error={validationAttempted ? errors.budget : undefined} errorId="settings-budget-error" onChange={(event) => update("budgetPerDay", parseNumberInputValue(event.target.value))} />
-              <div><span className="settings-label">Кількість порцій</span><div className="settings-stepper"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => changeServings(-1)}><AppIcon name="minus" /></button><strong aria-live="polite" aria-atomic="true"><span data-motion-counter style={{ display: "inline-block" }}>{draft.servings}</span> {servingsWord(draft.servings)}</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => changeServings(1)}><AppIcon name="plus" /></button></div></div>
+              <div className="settings-field"><span className="settings-label" id="settings-servings-label">Кількість порцій</span><div className="settings-stepper" role="group" aria-labelledby="settings-servings-label"><button type="button" aria-label="Зменшити кількість порцій" onClick={() => changeServings(-1)}><AppIcon name="minus" /></button><strong aria-live="polite" aria-atomic="true"><span className="settings-stepper-count" data-motion-counter>{draft.servings}</span> {servingsWord(draft.servings)}</strong><button type="button" aria-label="Збільшити кількість порцій" onClick={() => changeServings(1)}><AppIcon name="plus" /></button></div></div>
               <fieldset className="settings-time-fieldset"><legend>Максимальний час</legend><MotionChoices className="cooking-time-options" value={String(draft.maxCookingMinutes)}>{timeOptions.map((option) => <button className={`choice-button${draft.maxCookingMinutes === option.value ? " is-selected" : ""}${"fullWidth" in option ? " cooking-time-option-wide" : ""}`} type="button" aria-pressed={draft.maxCookingMinutes === option.value} onClick={() => update("maxCookingMinutes", option.value)} key={option.value}>{option.label}</button>)}</MotionChoices></fieldset>
             </div>
           </section>
@@ -208,7 +225,7 @@ export default function SettingsPage() {
         </div>
 
         <aside className="settings-aside">
-          <section className="secondary-card"><h2>{draft.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p>{draft.manualOverride && <p>Власна ціль: {draft.manualOverride.kcal} ккал · білки {draft.manualOverride.proteinG} г · жири {draft.manualOverride.fatG} г · вуглеводи {draft.manualOverride.carbsG} г</p>}<ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
+          <section className="secondary-card"><h2>{draft.isDemoProfile ? "Демо-профіль" : "Ваші параметри"}</h2><p>{draft.ageYears} років · {draft.heightCm} см · {draft.weightKg} кг</p>{draft.manualOverride && <p>Власна ціль: {draft.manualOverride.kcal} ккал · білки {draft.manualOverride.proteinG} г · жири {draft.manualOverride.fatG} г · вуглеводи {draft.manualOverride.carbsG} г</p>}<ButtonLink variant="secondary" fullWidth to={routes.profile}>Редагувати параметри</ButtonLink></section>
           <SilpoConnectionCard />
           <section className="settings-save-card"><p className={`settings-save-status${dirty ? " is-dirty" : ""}`} role="status">{dirty ? "Є незбережені зміни" : "Усі зміни збережено"}</p><Button fullWidth disabled={saving || (preferences.data?.status === "ready" && !dirty)} onClick={() => void saveSettings()}><AppIcon name="save" /> {saving ? "Зберігаємо…" : preferences.data?.status === "missing" ? "Створити профіль" : "Зберегти налаштування"}</Button><Button variant="text" fullWidth disabled={!dirty} onClick={discardChanges}>Скасувати зміни</Button></section>
         </aside>

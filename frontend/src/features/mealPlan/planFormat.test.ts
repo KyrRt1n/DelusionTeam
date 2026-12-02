@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MealPlanHttpError } from "./mealPlanClient.js";
-import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, describeStock, dishPurchaseCost, isPriceStale, shoppingListText, pricesCheckedAt } from "./planFormat.js";
+import { describeAllergenReason, describePlanUpdateError, formatDateTime, formatNutrient, formatNutritionSource, formatPortionScale, formatServings, formatServingsAccusative, formatGoodsCount, describeStock, dishPurchaseCost, isPriceStale, shoppingListText, pricesCheckedAt } from "./planFormat.js";
 
 describe("plan formatting", () => {
   it("formats saved-plan dates in Ukrainian", () => {
@@ -74,6 +74,18 @@ describe("formatServings", () => {
     [1, "1 порція"], [2, "2 порції"], [4, "4 порції"], [5, "5 порцій"], [11, "11 порцій"],
     [12, "12 порцій"], [14, "14 порцій"], [21, "21 порція"], [22, "22 порції"], [111, "111 порцій"],
   ])("%i -> %s", (count, text) => expect(formatServings(count)).toBe(text));
+
+  it("uses the accusative after «на»", () => {
+    expect(formatServingsAccusative(1)).toBe("1 порцію");
+    expect(formatServingsAccusative(3)).toBe("3 порції");
+    expect(formatServingsAccusative(11)).toBe("11 порцій");
+  });
+});
+
+describe("formatGoodsCount", () => {
+  it.each([
+    [0, "0 товарів"], [1, "1 товар"], [3, "3 товари"], [5, "5 товарів"], [12, "12 товарів"], [21, "21 товар"], [24, "24 товари"],
+  ])("%i -> %s", (count, text) => expect(formatGoodsCount(count)).toBe(text));
 });
 
 describe("dish purchase cost (US-5.2)", () => {

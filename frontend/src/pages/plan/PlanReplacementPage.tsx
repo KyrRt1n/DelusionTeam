@@ -64,9 +64,11 @@ export default function PlanReplacementPage() {
       <section className="replacement-screen" aria-labelledby="replacement-title">
         <div className="replacement-panel">
           <ButtonLink variant="text" className="completion-back" to={planRoutes.shoppingList(planId)}><AppIcon name="arrow-left" /> До списку покупок</ButtonLink>
-          <p className="eyebrow">Заміна товару · {dish.title}</p>
+          <p className="eyebrow">Заміна товару</p>
           <h1 id="replacement-title">{changed ? "Товар замінено" : "Підібрати заміну"}</h1>
           <p className="completion-lead">
+            Страва: {dish.title}
+            <br />
             Інгредієнт: <strong>{ingredient.canonicalName}</strong> · потрібно {formatAmount(ingredient.amount, ingredient.unit)}
           </p>
           <DemoCatalogBadge catalog={plan.catalog} />
@@ -119,7 +121,7 @@ export default function PlanReplacementPage() {
           )}
 
           <div className="replacement-actions">
-            <ButtonLink variant="text" to={planRoutes.dish(planId, dish.dishId)}>До страви</ButtonLink>
+            <ButtonLink variant="text" className="is-block" to={planRoutes.dish(planId, dish.dishId)}>До страви</ButtonLink>
             {needsReconnect
               ? <ButtonLink to={silpoSettingsPath}>Перепідключити Сільпо</ButtonLink>
               : <Button disabled={replace.isPending} onClick={start}>

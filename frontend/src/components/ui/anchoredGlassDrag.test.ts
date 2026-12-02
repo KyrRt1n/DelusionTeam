@@ -35,9 +35,10 @@ class TestElement extends EventTarget {
   contains(child: TestElement): boolean { return child === this || this.children.some((item) => item.contains(child)); }
   querySelector(selector: string) { return this.children.find((child) => child.classes.includes(selector.includes("glass-content") ? "glass-content" : "glass-lens")) ?? null; }
   closest(selector: string): TestElement | null {
+    if (selector === "button, a") return ["BUTTON", "A"].includes(this.tagName) ? this : this.parentElement?.closest(selector) ?? null;
     const has = (name: string) => this.classes.includes(name) && selector.includes(`.${name}`);
     const excluded = selector.includes("contenteditable") && (["INPUT", "TEXTAREA", "SELECT"].includes(this.tagName) || this.getAttribute("data-glass-elastic") === "false" || has("photo-glass-badge") || this.attributes.has("disabled") || this.attributes.has("data-closing"));
-    const surface = !selector.includes("contenteditable") && (has("glass-surface") && this.getAttribute("data-glass-elastic") === "true" || ["select-popover", "auth-menu-popover", "confirmation-modal", "mobile-drawer", "budget-card"].some(has) || has("allergen-card") && this.classes.includes("is-selected") || this.tagName === "BUTTON" && this.classes.includes("is-selected") && ["choice-grid", "settings-choice-grid", "allergen-chips"].some((name) => this.parentElement?.classes.includes(name) && selector.includes(`.${name}`)));
+    const surface = !selector.includes("contenteditable") && (has("glass-surface") && this.getAttribute("data-glass-elastic") === "true" || ["select-popover", "auth-menu-popover", "budget-card"].some(has) || has("allergen-card") && this.classes.includes("is-selected") || this.tagName === "BUTTON" && this.classes.includes("is-selected") && ["choice-grid", "settings-choice-grid", "allergen-chips"].some((name) => this.parentElement?.classes.includes(name) && selector.includes(`.${name}`)));
     return excluded || surface ? this : this.parentElement?.closest(selector) ?? null;
   }
 }
@@ -69,7 +70,9 @@ function fixture(kind = "glass-surface", elastic = true, prismFactory?: GlassPul
   if (kind === "glass-surface" || kind === "photo-glass-badge") { surface.classes.push("glass-surface"); surface.setAttribute("data-glass-elastic", String(elastic)); }
   const content = new TestElement(["glass-content"]);
   const button = new TestElement([], "BUTTON");
+  const label = new TestElement([], "SPAN");
   content.append(button);
+  content.append(label);
   surface.append(content);
   const lens = new TestElement(["glass-lens"], "SPAN");
   lens.style.setProperty("backdrop-filter", 'url("#refraction")');
@@ -78,15 +81,15 @@ function fixture(kind = "glass-surface", elastic = true, prismFactory?: GlassPul
   surface.style.setProperty("cursor", "pointer");
   detach = attachAnchoredGlassDrag(root, prismFactory);
   const send = (type: string, x = 50, y = 50, props: Record<string, unknown> = {}) => {
-    const value = event(type, { target: button, isPrimary: true, button: 0, pointerId: 1, pointerType: "mouse", clientX: x, clientY: y, ...props });
+    const value = event(type, { target: label, isPrimary: true, button: 0, pointerId: 1, pointerType: "mouse", clientX: x, clientY: y, ...props });
     root.dispatchEvent(value);
     return value;
   };
-  return { root, windowTarget, media, surface, content, button, lens, send };
+  return { root, windowTarget, media, surface, content, button, label, lens, send };
 }
 
 describe("anchored glass pulling", () => {
-  it.each(["auth-menu-popover", "select-popover", "choice-grid", "settings-choice-grid", "allergen-chips", "allergen-card", "confirmation-modal", "mobile-drawer", "budget-card", "glass-surface"])("refracts the backdrop and whole foreground of %s without moving native actions", (kind) => {
+  it.each(["auth-menu-popover", "select-popover", "choice-grid", "settings-choice-grid", "allergen-chips", "allergen-card", "budget-card", "glass-surface"])("refracts the backdrop and whole foreground of %s without moving native actions", (kind) => {
     const prism = { update: vi.fn(), settle: vi.fn(), dispose: vi.fn() };
     const factory = vi.fn(() => prism);
     const f = fixture(kind, true, factory);
@@ -153,7 +156,7 @@ describe("anchored glass pulling", () => {
     expect(f.surface.style.getPropertyValue("cursor")).toBe("pointer");
   });
 
-  it.each(["choice-grid", "settings-choice-grid", "allergen-chips", "allergen-card", "select-popover", "auth-menu-popover", "confirmation-modal", "mobile-drawer", "budget-card"])("pulls %s material behind untouched content and restores all temporary styles", (kind) => {
+  it.each(["choice-grid", "settings-choice-grid", "allergen-chips", "allergen-card", "select-popover", "auth-menu-popover", "budget-card"])("pulls %s material behind untouched content and restores all temporary styles", (kind) => {
     const f = fixture(kind);
     f.send("pointerdown");
     f.send("pointermove", -500, 500);
@@ -191,9 +194,8 @@ describe("anchored glass pulling", () => {
     expect(f.send("click", 500, 50, { detail: 1 }).defaultPrevented).toBe(false);
   });
 
-  it.each(["before", "during"])("blocks native link dragging %s the elastic pull without cancelling pointer tracking", (when) => {
+  it.each(["before", "during"])("blocks native content dragging %s the elastic pull without cancelling pointer tracking", (when) => {
     const f = fixture();
-    f.button.tagName = "A";
     f.send("pointerdown");
     if (when === "during") f.send("pointermove", 50, -120);
     expect(f.send("dragstart").defaultPrevented).toBe(true);
@@ -209,10 +211,22 @@ describe("anchored glass pulling", () => {
   it.each([{}, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }])("preserves plain/modifier link clicks %j and keyboard activation", (modifiers) => {
     const f = fixture();
     f.button.tagName = "A";
-    f.send("pointerdown", 50, 50, modifiers);
-    f.send("pointerup", 50, 50, modifiers);
-    expect(f.send("click", 50, 50, { detail: 1, ...modifiers }).defaultPrevented).toBe(false);
-    expect(f.send("click", 50, 50, { detail: 0 }).defaultPrevented).toBe(false);
+    f.send("pointerdown", 50, 50, { target: f.button, ...modifiers });
+    f.send("pointerup", 50, 50, { target: f.button, ...modifiers });
+    expect(f.send("click", 50, 50, { target: f.button, detail: 1, ...modifiers }).defaultPrevented).toBe(false);
+    expect(f.send("click", 50, 50, { target: f.button, detail: 0 }).defaultPrevented).toBe(false);
+  });
+
+  it.each(["BUTTON", "A"])("never starts a pull from a %s inside the surface, so its click always lands", (tagName) => {
+    const factory = vi.fn();
+    const f = fixture("budget-card", true, factory);
+    f.button.tagName = tagName;
+    f.send("pointerdown", 50, 50, { target: f.button });
+    expect(f.send("pointermove", 500, 50, { target: f.button }).defaultPrevented).toBe(false);
+    f.send("pointerup", 500, 50, { target: f.button });
+    expect(factory).not.toHaveBeenCalled();
+    expect(f.surface.attributes.has("data-glass-pulling")).toBe(false);
+    expect(f.send("click", 500, 50, { target: f.button, detail: 1 }).defaultPrevented).toBe(false);
   });
 
   it("leaves native dragging outside the current eligible surface and from inputs untouched", () => {

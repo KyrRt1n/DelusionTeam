@@ -11,7 +11,7 @@ export default function NutritionPanel({ nutrition, label = "Поживніст�
   return (
     <section className="nutrition-panel" aria-label={label}>
       <div className="nutrition-panel-heading">
-        <strong>{label}</strong>
+        <h2>{label}</h2>
         <span className={`nutrition-source nutrition-source--${nutrition.source}`}>{formatNutritionSource(nutrition.source)}</span>
       </div>
       {unknown || !values ? (

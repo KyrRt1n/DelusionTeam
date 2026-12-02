@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { planRoutes, routes } from "../../app/routes.js";
-import { AppIcon } from "../../components/ui/AppIcon.js";
+import { AppIcon, type AppIconName } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
 import { applySuggestion, describeSuggestion, parseConditionSuggestions, type ConditionSuggestion } from "../../features/mealPlan/conditionAdvice.js";
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
@@ -11,6 +11,7 @@ import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import SignInButtons from "../../components/auth/SignInButtons.js";
+import GlassSurface from "../../components/ui/GlassSurface.js";
 
 export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string; suggestions?: ConditionSuggestion[] };
 
@@ -39,6 +40,8 @@ export const PLANNING_STEPS = [
   "Шукаємо товари в магазині",
   "Рахуємо упаковки та бюджет",
 ] as const;
+
+const STEP_ICONS = ["save", "cooking", "search", "wallet"] as const satisfies readonly AppIconName[];
 
 /**
  * The backend answers once, so the steps are paced by elapsed time: an approximation that keeps the screen
@@ -102,24 +105,39 @@ export default function PlanningPage() {
 
   return (
     <main className="flow-page" id="top">
-      <section className="flow-panel planning-panel" aria-labelledby="planning-title">
-        <div className="planning-orbit" aria-hidden="true"><AppIcon name="cooking" /></div>
-        <div className="flow-heading">
-          <h1 id="planning-title">Готуємо ваш план</h1>
+      <section className={`flow-panel planning-panel${failure ? " is-failed" : ""}`} aria-labelledby="planning-title">
+        <div className={`planning-orbit${isPending ? " is-running" : ""}${failure ? " is-failed" : ""}`} aria-hidden="true">
+          <AppIcon key={failure ? "failed" : step} name={failure ? "warning" : STEP_ICONS[step] ?? "cooking"} />
         </div>
-        <ol className="planning-list">
-          {PLANNING_STEPS.map((label, index) => {
-            const state = index < step ? "is-complete" : index === step ? "is-active" : "";
-            return (
-              <li className={state} key={label} aria-current={index === step ? "step" : undefined}>
-                <span>{index < step ? <AppIcon name="check" size={16} /> : index + 1}</span>{label}
-              </li>
-            );
-          })}
-        </ol>
+        <div className="flow-heading">
+          <h1 id="planning-title">{failure ? "План не створено" : "Готуємо ваш план"}</h1>
+          {/* The stepper names the step; the caption only counts it (and stays polite for screen readers). */}
+          <p className="planning-caption" aria-live="polite">
+            {failure ? `Зупинилися на кроці ${step + 1} із ${PLANNING_STEPS.length}` : `Крок ${step + 1} із ${PLANNING_STEPS.length}`}
+            <span className="planning-caption-detail">{failure ? "" : ` · ${PLANNING_STEPS[step] ?? ""}`}</span>
+          </p>
+        </div>
+        <div className="planning-stepper" style={{ "--planning-step": step } as CSSProperties}>
+          <GlassSurface className="planning-stepper-glass" elastic={false} blur={1.2} aria-hidden="true" />
+          <ol className="planning-list">
+            {PLANNING_STEPS.map((label, index) => {
+              const state = index < step ? "is-complete" : index === step ? "is-active" : "is-pending";
+              return (
+                <li className={state} key={label} aria-current={index === step ? "step" : undefined}>
+                  <span className="planning-marker">{index < step ? <AppIcon name="check" size={16} /> : index + 1}</span>
+                  <span className="planning-label">{label}</span>
+                  <span className="planning-status">{index < step ? "Готово" : index === step ? (isPending ? "Триває" : "Зупинено") : ""}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
         {failure && (
           <>
-            <div className="field-error" role="alert">{failure.message}</div>
+            <div className={`flow-alert${failure.kind === "auth" ? " is-info" : ""}`} role="alert">
+              <AppIcon name={failure.kind === "auth" ? "user" : "warning"} />
+              <p>{failure.message}</p>
+            </div>
             {failure.suggestions && failure.suggestions.length > 0 && (
               <ul className="condition-advice">
                 {failure.suggestions.map((suggestion) => (
@@ -134,7 +152,7 @@ export default function PlanningPage() {
             )}
             <div className="flow-actions">
               <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
-              {failure.kind === "auth" && <SignInButtons withIcon />}
+              {failure.kind === "auth" && <SignInButtons className="primary-button" withIcon />}
               {failure.kind === "conditions" && <Button onClick={() => navigate(routes.conditions)}>Змінити умови</Button>}
               {failure.kind === "retry" && <Button onClick={start}><AppIcon name="refresh" /> Спробувати ще раз</Button>}
             </div>

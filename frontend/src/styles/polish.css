@@ -7,36 +7,29 @@
   border-radius: inherit;
   border: 1px solid rgba(255, 255, 255, .75);
   background: var(--glass-tint, rgba(255, 255, 255, .44));
+  /* Plain blur everywhere (Safari/Firefox ignore url() backdrop filters).
+     GlassSurface adds .has-refraction only in Chromium, which renders the SVG lens. */
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  backdrop-filter: blur(8px) saturate(1.15);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(30, 66, 47, .12), 0 4px 14px rgba(25, 47, 34, .12);
+}
+.glass-lens.has-refraction {
   -webkit-backdrop-filter: var(--surface-refraction, blur(8px) saturate(1.15));
   backdrop-filter: var(--surface-refraction, blur(8px) saturate(1.15));
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .9), inset 0 -1px 1px rgba(30, 66, 47, .12), 0 4px 14px rgba(25, 47, 34, .12);
 }
 .glass-content { position: relative; }
 .dish-photo-frame { position: relative; min-width: 0; }
 .dish-photo-badges { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-.photo-glass-badge { border-radius: 999px; color: #173f2c; font-size: 12px; font-weight: 750; }
+.photo-glass-badge { border-radius: 999px; color: #173f2c; font-size: 12px; font-weight: 700; }
 .photo-glass-badge .glass-content { padding: 9px 13px; text-shadow: 0 1px 1px rgba(255, 255, 255, .6); }
 @media (max-width: 560px) {
   .dish-photo-badges { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .photo-glass-badge .glass-content { padding: 8px 11px; }
 }
 
-[data-dish-photo="chicken"] { view-transition-name: dish-chicken; }
-[data-dish-photo="omelette"] { view-transition-name: dish-omelette; }
 .photo-navigation { scroll-behavior: auto; }
 .photo-navigation main, .photo-navigation main * { animation: none !important; }
 .app-shell > main.photo-arrived > :not(.modal-backdrop), .photo-arrived .saved-plan-card { animation: none !important; }
-.photo-navigation::view-transition-group(dish-chicken),
-.photo-navigation::view-transition-group(dish-omelette) {
-  animation-duration: 620ms;
-  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
-  overflow: clip;
-  border-radius: 24px;
-}
-.photo-navigation::view-transition-old(dish-chicken),
-.photo-navigation::view-transition-new(dish-chicken),
-.photo-navigation::view-transition-old(dish-omelette),
-.photo-navigation::view-transition-new(dish-omelette) { height: 100%; object-fit: cover; mix-blend-mode: normal; }
 .photo-navigation::view-transition-old(root) { animation: photo-page-out 180ms ease both; }
 .photo-navigation::view-transition-new(root) { animation: photo-page-in 380ms ease 120ms both; }
 @keyframes photo-page-out { to { opacity: 0; } }
@@ -52,17 +45,17 @@
   .dish-mobile-actions {
     display: block;
     position: fixed;
-    z-index: 20;
+    z-index: var(--z-sticky);
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(12px + env(safe-area-inset-bottom));
     max-width: 480px;
     margin-inline: auto;
   }
-  .dish-actions-glass { --glass-tint: rgba(255, 253, 247, .68); border-radius: 24px; }
+  .dish-actions-glass { --glass-tint: rgba(255, 253, 247, .85); border-radius: 24px; }
   .dish-actions-glass .glass-content { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; }
   .dish-actions-total { display: flex; flex-direction: column; gap: 3px; padding-left: 4px; }
-  .dish-actions-total small { font-size: 11px; color: #4e6759; }
+  .dish-actions-total small { font-size: var(--text-xs); color: #4e6759; }
   .dish-actions-total strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dish-actions-glass .primary-button { min-height: 48px; padding: 12px 18px; gap: 8px; white-space: nowrap; }
 }
@@ -78,15 +71,16 @@
 
 .select-popover, .auth-menu-popover { --popover-radius: 18px; overflow: hidden; }
 
-.success-toast { position: fixed; z-index: 80; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); width: min(420px, calc(100% - 32px)); margin-inline: auto; }
+.success-toast { position: fixed; z-index: var(--z-toast); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 420px; margin-inline: auto; }
 .success-toast-glass { --glass-tint: rgba(251, 255, 249, .8); border-radius: 24px; }
-.success-toast-glass .glass-content { display: grid; grid-template-columns: 32px minmax(0, 1fr) 36px; align-items: center; gap: 12px; padding: 12px 10px 12px 16px; }
-.success-toast strong { font-size: 13px; line-height: 1.5; color: #234b34; }
+.success-toast-glass .glass-content { display: grid; grid-template-columns: 32px minmax(0, 1fr) 44px; align-items: center; gap: var(--space-3); padding: 10px 6px 10px var(--space-4); }
+.success-toast strong { font-size: var(--text-md); line-height: 1.45; color: var(--color-ink); }
 .success-toast-check { width: 32px; height: 32px; }
-.success-toast-check circle { fill: #43885f; }
+.success-toast-check circle { fill: var(--color-focus); }
 .success-toast-check path { fill: none; stroke: white; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-.success-toast-close { border: 0; background: transparent; color: #4b6455; border-radius: 50%; font-size: 24px; width: 36px; height: 44px; cursor: pointer; }
-.success-toast-close:hover { background: rgba(56, 97, 68, .08); }
+.success-toast-close { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-muted); cursor: pointer; }
+.success-toast-close:hover { background: var(--color-mint-soft); color: var(--color-primary); }
+.success-toast-close:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 0; }
 @media (prefers-reduced-motion: no-preference) { .success-toast-check path { animation: toast-check 480ms cubic-bezier(.22, 1, .36, 1) 100ms backwards; } }
 @keyframes toast-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (max-width: 700px) { .app-shell:has(.dish-with-mobile-actions) .success-toast { bottom: calc(104px + env(safe-area-inset-bottom)); } }

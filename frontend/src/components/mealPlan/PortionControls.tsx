@@ -1,5 +1,5 @@
 import type { MealPlanResult, ResizeDirection } from "../../features/mealPlan/mealPlanClient.js";
-import { describePlanUpdateError, formatPortionScale } from "../../features/mealPlan/planFormat.js";
+import { describePlanUpdateError, formatPortionScale, formatServings } from "../../features/mealPlan/planFormat.js";
 import { useResizePlan } from "../../features/mealPlan/useMealPlanApi.js";
 
 export function portionButtonsState(plan: Pick<MealPlanResult, "portion">, pending: boolean) {
@@ -23,11 +23,11 @@ export default function PortionControls({ plan }: { plan: MealPlanResult }) {
   const run = (direction: ResizeDirection) => resize.mutate(direction);
 
   return (
-    <>
+    <div className="portion-controls">
       <div className="portion-row" aria-busy={resize.isPending || undefined}>
         <span>
           <small>Розмір порції для всього меню</small>
-          <strong>{formatPortionScale(plan.portion.scale)} · {plan.servings} порції</strong>
+          <strong>{formatPortionScale(plan.portion.scale)} · {formatServings(plan.servings)}</strong>
         </span>
         <div>
           <button type="button" disabled={smallerDisabled} onClick={() => run("smaller")} aria-label="Зменшити розмір порції на 10%">−10%</button>
@@ -37,6 +37,6 @@ export default function PortionControls({ plan }: { plan: MealPlanResult }) {
       {resize.isError
         ? <p className="field-error" role="alert">{describePlanUpdateError(resize.error, "resize")}</p>
         : <p className="action-notice" aria-live="polite">{portionNotice(plan, resize.isPending)}</p>}
-    </>
+    </div>
   );
 }

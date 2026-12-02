@@ -1,4 +1,4 @@
-/* Connected frontend-only demo flow. */
+/* Plan wizard (steps 1-4), planning screen and result page. */
 .flow-page {
   width: min(960px, calc(100% - 48px));
   margin-inline: auto;
@@ -32,13 +32,8 @@
   min-height: 44px;
   margin-block: -5px;
   padding: 5px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: inherit;
-}
-
-a.step-link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
 }
 
 a.step-link:hover > span {
@@ -52,7 +47,7 @@ a.step-link:hover > span {
   left: calc(50% + 22px);
   width: calc(100% - 44px);
   height: 2px;
-  background: #dce5dd;
+  background: var(--color-line);
 }
 
 .step-link > span {
@@ -61,15 +56,15 @@ a.step-link:hover > span {
   height: 34px;
   display: grid;
   place-items: center;
-  border: 2px solid #d4dfd6;
+  border: 2px solid var(--color-line-strong);
   border-radius: 50%;
   background: var(--color-cream);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 800;
 }
 
 .flow-progress small {
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -99,7 +94,7 @@ a.step-link:hover > span {
 .flow-panel {
   padding: clamp(30px, 5vw, 54px);
   border: 1px solid var(--color-line);
-  border-radius: 30px;
+  border-radius: var(--radius-xl);
   background: rgba(255, 253, 248, 0.92);
   box-shadow: var(--shadow-soft);
 }
@@ -111,7 +106,17 @@ a.step-link:hover > span {
 
 .flow-heading h1 {
   margin-bottom: 14px;
-  font-size: clamp(36px, 5vw, 52px);
+}
+
+/* The stepper above already names the step; the count stays as a quiet line, not a second label. */
+.flow-heading > .flow-step-count {
+  margin-bottom: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .flow-heading > p:last-child {
@@ -129,10 +134,48 @@ a.step-link:hover > span {
   margin-bottom: 28px;
   padding: 15px 17px;
   border: 1px solid #c9dfce;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--color-mint-soft);
   color: #355642;
-  font-size: 13px;
+  font-size: var(--text-sm);
+}
+
+/* Blocking problems and sign-in prompts: a full callout with its action, not a line of small text. */
+.flow-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger-line);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.flow-alert > .app-icon {
+  flex: 0 0 auto;
+  color: var(--color-danger);
+}
+
+.flow-alert > p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.flow-alert.is-info {
+  border-color: #c9dfce;
+  background: var(--color-mint-soft);
+  color: var(--color-ink);
+}
+
+.flow-alert.is-info > .app-icon {
+  color: var(--color-primary);
 }
 
 .demo-callout span {
@@ -143,7 +186,7 @@ a.step-link:hover > span {
 .form-section,
 .form-section legend {
   color: var(--color-ink);
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
@@ -152,8 +195,8 @@ a.step-link:hover > span {
   min-height: 50px;
   margin-top: 9px;
   padding: 13px 15px;
-  border: 1px solid #c9d5ca;
-  border-radius: 13px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-md);
   background: white;
   color: var(--color-ink);
   font: 500 15px/1.4 "Inter", sans-serif;
@@ -165,8 +208,8 @@ textarea.text-input {
 }
 
 .text-input:focus {
-  border-color: #72b788;
-  outline: 3px solid rgba(114, 183, 136, 0.25);
+  border-color: var(--color-focus);
+  outline: 3px solid rgba(47, 122, 79, 0.25);
 }
 
 .field-help,
@@ -174,11 +217,13 @@ textarea.text-input {
 .character-count {
   margin: 8px 0 0;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .field-error {
-  color: #a24c42;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .character-count {
@@ -186,10 +231,26 @@ textarea.text-input {
   text-align: right;
 }
 
+/* Heading and cards share one block so the skeleton and the loaded list keep the same rhythm. */
+.store-results {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
 .store-list {
   display: grid;
-  gap: 12px;
-  margin-top: 24px;
+  gap: var(--space-3);
+}
+
+.store-list-heading-skeleton {
+  display: block;
+  width: 180px;
+  height: 14px;
+}
+
+.store-alert {
+  margin: var(--space-5) 0 0;
 }
 
 .store-card {
@@ -200,14 +261,14 @@ textarea.text-input {
   gap: 15px;
   padding: 18px;
   border: 1px solid var(--color-line);
-  border-radius: 17px;
+  border-radius: var(--radius-lg);
   background: white;
   text-align: left;
 }
 
 .store-card:hover,
 .store-card.is-selected {
-  border-color: #72b788;
+  border-color: var(--color-focus);
   background: #f5fcf7;
 }
 
@@ -216,7 +277,7 @@ textarea.text-input {
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   background: var(--color-mint-soft);
   color: var(--color-primary);
   font-size: 21px;
@@ -235,21 +296,13 @@ textarea.text-input {
 
 .store-card small {
   color: var(--color-muted);
-  font-size: 12px;
-}
-
-.store-card em {
-  margin-top: 7px;
-  color: #5a7964;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 700;
+  font-size: var(--text-xs);
 }
 
 .store-list-heading {
-  margin: 22px 0 -12px;
+  margin: 0;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -274,10 +327,10 @@ textarea.text-input {
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-mint-soft);
-  color: #45604f;
-  font-size: 11px;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -294,6 +347,7 @@ textarea.text-input {
 
 .flow-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 36px;
@@ -312,7 +366,7 @@ textarea.text-input {
   margin: 0 0 18px;
   padding: 18px;
   border: 1px solid var(--color-line);
-  border-radius: 17px;
+  border-radius: var(--radius-lg);
   background: #fffefa;
 }
 
@@ -320,12 +374,26 @@ textarea.text-input {
   margin-bottom: 0;
 }
 
-fieldset.form-section {
-  padding-top: 14px;
+/* Legends sit inside the card like the labels of the neighbouring cards, not in the border notch. */
+.form-section legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: 0;
 }
 
-.form-section legend {
-  padding: 0 6px;
+.form-section legend + * {
+  clear: both;
+}
+
+/* Every card title is followed by the same 12px gap. */
+.form-section > .field-label {
+  display: block;
+}
+
+.form-section > .text-input,
+.form-section > .stepper {
+  margin-top: var(--space-3);
 }
 
 .form-section-wide {
@@ -334,8 +402,13 @@ fieldset.form-section {
 
 .exclusion-builder {
   display: grid;
-  align-content: stretch;
+  align-content: start;
   gap: 10px;
+}
+
+/* In a grid fieldset the floated legend is a grid item: the row gap already adds 10px. */
+.exclusion-builder > legend {
+  margin-bottom: 2px;
 }
 
 .exclusion-tags {
@@ -348,24 +421,23 @@ fieldset.form-section {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 10px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid #b9d1bf;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-mint-soft);
   color: var(--color-primary);
   font-weight: 700;
 }
 
-.exclusion-tags span {
-  font-size: 18px;
-  line-height: 1;
+.exclusion-tags button:hover {
+  border-color: var(--color-primary);
 }
 
 .exclusion-add-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
-  margin-top: auto;
 }
 
 .exclusion-add-row .text-input,
@@ -376,31 +448,44 @@ fieldset.form-section {
 }
 
 .exclusion-add-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   align-self: center;
   padding: 0 16px;
   border: 1px solid var(--color-primary);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--color-primary);
   color: white;
   font-weight: 700;
 }
 
+.exclusion-add-row button:hover {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
 .exclusion-builder > small {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.45;
 }
 
 .exclusion-builder > small.field-error {
-  color: #b43b33;
+  color: var(--color-danger);
   font-weight: 700;
+}
+
+/* Wizard allergen chips are primary touch targets. */
+.flow-panel .allergen-chips button {
+  min-height: 44px;
 }
 
 .choice-grid,
 .segmented-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -412,42 +497,41 @@ fieldset.form-section {
   grid-column: 1 / -1;
 }
 
+/* Five equal options on one row; on phones they wrap 2 + 2 with «Без обмежень» across the last row. */
 .cooking-time-options {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
-.cooking-time-option-wide {
-  grid-column: 1 / -1;
-}
-
 .choice-button {
+  min-width: 0;
   min-height: 48px;
   padding: 10px 13px;
-  border: 1px solid #ced8d0;
-  border-radius: 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
   background: white;
-  color: #4c6254;
-  font-size: 13px;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .choice-button:hover,
 .choice-button.is-selected {
-  border-color: #72b788;
+  border-color: var(--color-focus);
   background: var(--color-mint-soft);
   color: var(--color-primary);
 }
 
 .stepper {
   display: grid;
-  grid-template-columns: 46px 1fr 46px;
+  grid-template-columns: 48px 1fr 48px;
   align-items: center;
   margin-top: 9px;
   overflow: hidden;
-  border: 1px solid #c9d5ca;
-  border-radius: 13px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-md);
   background: white;
 }
 
@@ -457,9 +541,27 @@ fieldset.form-section {
   background: var(--color-mint-soft);
   color: var(--color-primary);
   font-size: 22px;
+  transition: background 160ms ease, transform 120ms ease;
+}
+
+.stepper button:hover:not([aria-disabled="true"]) {
+  background: var(--color-mint);
+}
+
+.stepper button:active:not([aria-disabled="true"]) {
+  transform: scale(0.94);
+}
+
+/* aria-disabled keeps keyboard focus on the button at the 1 and 12 limits. */
+.stepper button[aria-disabled="true"] {
+  background: #f3f6f2;
+  color: var(--color-disabled);
+  cursor: not-allowed;
 }
 
 .stepper strong {
+  font: 700 18px/1 "Manrope", sans-serif;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
@@ -471,7 +573,7 @@ fieldset.form-section {
   margin-bottom: 18px;
   padding: 18px;
   border: 1px solid var(--color-line);
-  border-radius: 17px;
+  border-radius: var(--radius-lg);
   background: #fffefa;
 }
 
@@ -483,7 +585,11 @@ fieldset.form-section {
   flex: 0 0 44px;
   border-radius: 50%;
   background: var(--color-sand);
-  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.profile-card > .text-button {
+  margin-left: auto;
 }
 
 .profile-card strong,
@@ -497,17 +603,7 @@ fieldset.form-section {
 .allergen-card small {
   margin-top: 4px;
   color: var(--color-muted);
-  font-size: 12px;
-}
-
-.selected-pill {
-  margin-left: auto;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: var(--color-mint-soft);
-  color: var(--color-primary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
 }
 
 .allergen-card {
@@ -532,45 +628,62 @@ fieldset.form-section {
   margin-bottom: 20px;
 }
 
+/* Label and «Змінити» share the first row; the card is only as tall as its content. */
 .review-card {
-  position: relative;
-  min-height: 160px;
-  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  gap: 4px var(--space-2);
+  padding: 10px 14px 18px 20px;
   border: 1px solid var(--color-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: white;
 }
 
 .review-card > span {
+  grid-area: 1 / 1;
   color: var(--color-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.review-card h2,
+.review-card p {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
 .review-card h2 {
-  max-width: calc(100% - 74px);
-  margin: 12px 0 7px;
+  margin: 2px 0 3px;
   font: 700 16px/1.35 "Manrope", sans-serif;
 }
 
 .review-card p {
+  align-self: start;
   margin-bottom: 0;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 .review-card button {
-  position: absolute;
-  top: 18px;
-  right: 18px;
+  grid-area: 1 / 2;
+  min-height: 44px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 700;
+}
+
+.review-card button:hover {
+  background: var(--color-mint-soft);
+  color: var(--color-primary-hover);
 }
 
 .review-card-safe {
@@ -578,43 +691,235 @@ fieldset.form-section {
   background: #fffaf0;
 }
 
+.review-card.is-invalid {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
 .info-callout {
   line-height: 1.55;
 }
 
 .planning-panel {
-  max-width: 760px;
-  margin-inline: auto;
   text-align: center;
 }
 
+/* The panel keeps the wizard width; its stepper, alerts and actions share one 520px column. */
+.planning-panel > :not(.planning-orbit):not(.flow-heading) {
+  width: min(100%, 520px);
+  margin-inline: auto;
+  text-align: left;
+}
+
 .planning-orbit {
+  position: relative;
   width: 102px;
   height: 102px;
   display: grid;
   place-items: center;
-  margin: 0 auto 26px;
+  /* The ring and the spinner arc overhang the box by 15px; the margins account for it. */
+  margin: 15px auto 40px;
   border: 1px solid #b9d9c1;
   border-radius: 50%;
   background: var(--color-mint-soft);
   box-shadow: 0 0 0 14px rgba(184, 235, 202, 0.22);
-  font-size: 42px;
+  color: var(--color-primary);
+}
+
+/* A partial arc that spins around the orbit while the request is in flight. */
+.planning-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -15px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(27, 83, 55, 0.55) 92%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.planning-orbit.is-running::before { opacity: 1; }
+
+.flow-heading > .planning-caption {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Step name for screen readers only: sighted users read it in the stepper. */
+.planning-caption-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.planning-orbit.is-failed {
+  border-color: var(--color-danger-line);
+  background: var(--color-danger-soft);
+  box-shadow: 0 0 0 14px rgba(239, 178, 173, 0.18);
+  color: var(--color-danger);
+}
+
+.planning-stepper {
+  --planning-row: 58px;
+  --planning-gap: 6px;
+  position: relative;
+  width: min(100%, 520px);
+  margin: 28px auto 0;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(184, 235, 202, 0.35), transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, rgba(244, 236, 220, 0.7), transparent 60%),
+    rgba(255, 255, 255, 0.55);
+  text-align: left;
+}
+
+/* The liquid-glass capsule rides behind the active row. */
+.planning-stepper-glass.glass-surface {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  height: var(--planning-row);
+  border-radius: 18px;
+  --glass-tint: rgba(255, 255, 255, 0.62);
+  transform: translateY(calc(var(--planning-step, 0) * (var(--planning-row) + var(--planning-gap))));
+  transition: transform 620ms cubic-bezier(0.34, 1.45, 0.5, 1);
+  pointer-events: none;
+}
+
+.planning-list {
+  position: relative;
+  display: grid;
+  gap: var(--planning-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows have a fixed height (labels clamp to 3 lines) so the capsule and connectors stay aligned. */
+.planning-list > li {
+  height: var(--planning-row);
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 12px;
+  border-radius: 18px;
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1.3;
+  transition: color 300ms ease;
+}
+
+.planning-label {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.planning-marker {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--color-line);
+  border-radius: 50%;
+  background: white;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background 300ms ease, border-color 300ms ease, color 300ms ease;
+}
+
+/* Connector between markers; it turns green once the step above is done. */
+.planning-list > li:not(:last-child) .planning-marker::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1.5px);
+  left: 50%;
+  width: 2px;
+  height: calc(var(--planning-row) + var(--planning-gap) - 34px);
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--color-line);
+  transition: background 400ms ease;
+}
+
+.planning-list > li.is-complete { color: var(--color-ink); }
+.planning-list > li.is-complete .planning-marker {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+.planning-list > li.is-complete .planning-marker::after { background: var(--color-primary); }
+
+.planning-list > li.is-active {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.planning-list > li.is-active .planning-marker {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 5px rgba(184, 235, 202, 0.55);
+}
+
+/* A fixed-width status keeps the label column from re-wrapping on every step change. */
+.planning-status {
+  min-width: 76px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.planning-status:empty { visibility: hidden; }
+.planning-list > li.is-complete .planning-status { color: var(--color-primary); }
+.planning-list > li.is-active .planning-status {
+  background: var(--color-mint-soft);
+  color: var(--color-primary);
+}
+
+/* A stopped request reads as stopped: no green «working» marker or chip. */
+.planning-panel.is-failed .planning-list > li.is-active .planning-marker {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  box-shadow: 0 0 0 5px rgba(239, 178, 173, 0.35);
+}
+.planning-panel.is-failed .planning-list > li.is-active .planning-status {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+}
+
+@media (max-width: 560px) {
+  .planning-stepper { --planning-row: 64px; padding: 6px; }
+  .planning-stepper-glass.glass-surface { top: 6px; left: 6px; right: 6px; }
+  .planning-list > li { gap: 10px; padding: 0 10px 0 8px; font-size: 14px; }
+  .planning-status { min-width: 68px; padding-inline: 6px; }
 }
 
 .planning-panel .flow-heading {
   margin-inline: auto;
 }
 
-.planning-progress {
-  width: min(100%, 240px);
-  height: 8px;
-  accent-color: var(--color-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .planning-progress {
-    display: none;
-  }
+.planning-panel .flow-alert {
+  margin: var(--space-5) auto 0;
 }
 
 .summary-strip {
@@ -628,9 +933,9 @@ fieldset.form-section {
 .summary-strip strong {
   padding: 8px 11px;
   border: 1px solid var(--color-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: white;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .summary-strip strong {
@@ -659,35 +964,10 @@ fieldset.form-section {
   box-shadow: 0 14px 34px rgba(27, 83, 55, 0.12);
 }
 
-.meal-badge {
-  position: absolute;
-  z-index: 1;
-  top: 14px;
-  left: 14px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: white;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.meal-badge-neutral {
-  background: #735f44;
-}
-
 .meal-photo {
   height: 210px;
   background-position: center;
   background-size: cover;
-}
-
-.meal-photo-chicken {
-  background-image: url("../assets/images/chicken-buckwheat.webp");
-}
-
-.meal-photo-omelette {
-  background-image: url("../assets/images/tuna-omelette.webp");
 }
 
 .meal-content {
@@ -702,7 +982,7 @@ fieldset.form-section {
 
 .meal-content > p {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .meal-metrics,
@@ -731,7 +1011,7 @@ fieldset.form-section {
 .meal-price small {
   margin-top: 3px;
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .meal-price {
@@ -750,28 +1030,20 @@ fieldset.form-section {
   width: 100%;
 }
 
-.result-note {
-  margin: 20px 0;
-  color: var(--color-muted);
-  font-size: 11px;
-}
-
 .text-button {
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
-.choice-button:focus-visible,
-.store-card:focus-visible,
-.stepper button:focus-visible,
-.text-button:focus-visible,
-.review-card button:focus-visible {
-  outline: 3px solid #72b788;
-  outline-offset: 3px;
+/* On its own row (actions, cards) a text button gets a full 44px tap height. */
+.flow-actions > .text-button,
+.profile-card > .text-button {
+  min-height: 44px;
+  padding-inline: 4px;
 }
 
 @media (max-width: 900px) {
@@ -780,7 +1052,7 @@ fieldset.form-section {
   }
 
   .choice-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .meal-grid {
@@ -796,15 +1068,11 @@ fieldset.form-section {
 
   .flow-panel {
     padding: 24px 18px;
-    border-radius: 22px;
+    border-radius: var(--radius-lg);
   }
 
   .step-link {
     padding-inline: 4px;
-  }
-
-  .flow-heading h1 {
-    font-size: 36px;
   }
 
   .demo-callout {
@@ -823,32 +1091,7 @@ fieldset.form-section {
   }
 
   .review-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    min-height: 0;
-    padding: 10px 14px 14px;
-  }
-
-  .review-card > span {
-    grid-area: 1 / 1;
-    align-self: center;
-  }
-
-  .review-card h2,
-  .review-card p {
-    grid-column: 1 / -1;
-    max-width: none;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .review-card button {
-    position: static;
-    grid-area: 1 / 2;
-    min-height: 44px;
-    margin-block: -6px;
-    padding-inline: 6px;
+    padding: 8px 8px 14px 14px;
   }
 
   .segmented-options {
@@ -857,6 +1100,20 @@ fieldset.form-section {
 
   .cooking-time-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cooking-time-option-wide {
+    grid-column: 1 / -1;
+  }
+
+  /* Icon above the label so long names such as «Мікрохвильовка» fit a half-width card. */
+  .form-section .choice-grid .choice-button {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 6px;
+    font-size: var(--text-xs);
+    text-align: center;
   }
 
   .form-section-wide {
@@ -871,18 +1128,21 @@ fieldset.form-section {
     flex-direction: column-reverse;
   }
 
+  .flow-actions {
+    align-items: stretch;
+  }
+
   .flow-actions .primary-button,
   .flow-actions .secondary-button {
     width: 100%;
   }
 
-  .profile-card {
-    align-items: flex-start;
-    flex-wrap: wrap;
+  .flow-actions > .text-button {
+    align-self: center;
   }
 
-  .selected-pill {
-    margin-left: 58px;
+  .profile-card {
+    flex-wrap: wrap;
   }
 
   .summary-strip strong {
@@ -894,6 +1154,6 @@ fieldset.form-section {
   }
 }
 
-.condition-advice { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
-.condition-advice li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--color-mint-soft); }
+.condition-advice { display: grid; gap: 10px; margin: 16px auto 0; padding: 0; list-style: none; text-align: left; }
+.condition-advice li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--color-mint-soft); }
 .condition-advice li span { flex: 1 1 240px; }

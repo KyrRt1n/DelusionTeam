@@ -2,8 +2,10 @@ import { elasticGlassGeometry, elasticGlassSpringFrames } from "./elasticGlassGe
 import { installGlassPullPrism, type GlassPullPrismFactory } from "./glassPullPrism.js";
 import { playMotion } from "./motion.js";
 
-const surfaceSelector = ".glass-surface[data-glass-elastic='true'], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .confirmation-modal, .mobile-drawer, .budget-card";
+const surfaceSelector = ".glass-surface[data-glass-elastic='true'], .choice-grid:not(.motion-choices) > button.is-selected, .settings-choice-grid:not(.motion-choices) > button.is-selected, .allergen-chips > button.is-selected, .allergen-card.is-selected, .select-popover, .auth-menu-popover, .budget-card";
 const excludedSelector = ".photo-glass-badge, [data-glass-elastic='false'], [data-closing], input, textarea, select, [contenteditable='true'], [disabled], [aria-disabled='true']";
+// A press on an action inside a surface is a click, never the start of a pull.
+const controlSelector = "button, a";
 
 function material(surface: HTMLElement, prismFactory: GlassPullPrismFactory) {
   const original = new Map<string, string>();
@@ -120,6 +122,8 @@ export function attachAnchoredGlassDrag(root: EventTarget = document, prismFacto
     if (gesture || media.matches || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element) || event.target.closest(excludedSelector)) return;
     const surface = event.target.closest(surfaceSelector);
     if (!(surface instanceof HTMLElement)) return;
+    const control = event.target.closest(controlSelector);
+    if (control && control !== surface && surface.contains(control)) return;
     const rect = surface.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     stopSettling();

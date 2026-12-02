@@ -3,6 +3,8 @@
 .nav-link, .back-link, .profile-settings-link { display: inline-flex; align-items: center; gap: 8px; }
 .nav-link .app-icon { width: 18px; height: 18px; }
 .auth-menu-popover > a, .auth-menu-popover > button, .drawer-auth-actions > a, .drawer-auth-actions > button { display: flex; align-items: center; gap: 9px; }
+.drawer-auth-actions > a, .drawer-auth-actions > button { justify-content: center; min-height: 44px; }
+.profile-settings-link { display: flex; justify-content: center; width: 100%; }
 .drawer-links .app-icon { width: 24px; height: 24px; }
 .mobile-menu-button, .drawer-profile > button, .replacement-close, .success-toast-close { align-items: center; justify-content: center; }
 .mobile-menu-button .app-icon { width: 26px; height: 26px; }
@@ -13,7 +15,7 @@
 .plans-empty > .app-icon { width: 48px; height: 48px; color: var(--color-primary); }
 .planning-orbit > .app-icon { width: 46px; height: 46px; }
 .success-icon .app-icon { width: 36px; height: 36px; }
-.modal-danger-icon .app-icon { width: 28px; height: 28px; }
+.modal-danger-icon .app-icon { width: 22px; height: 22px; }
 .product-icon .app-icon { width: 24px; height: 24px; }
 .alternative-visual .app-icon { width: 50px; height: 50px; }
 .allergen-card > .app-icon { width: 28px; height: 28px; color: #8d653b; }

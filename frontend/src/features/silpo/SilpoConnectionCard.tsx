@@ -20,7 +20,7 @@ export function silpoCardView(query: { isPending: boolean; isError: boolean; err
 export function describeSilpoActionError(error: unknown): string {
   if (error instanceof SilpoHttpError) {
     if (error.status === 401) return "Сесія завершилася. Увійдіть через GitHub і спробуйте ще раз.";
-    if (error.status === 503) return "Підключення Сільпо на сервері не налаштовано.";
+    if (error.status === 503) return "Підключення Сільпо поки не налаштовано. Спробуйте пізніше.";
   }
   return "Не вдалося виконати дію. Спробуйте ще раз.";
 }
@@ -42,7 +42,9 @@ export default function SilpoConnectionCard() {
       <h2 id="silpo-title">Підключення Сільпо</h2>
       <p>{view === "connected"
         ? "Плани використовують реальні ціни й наявність вашого магазину Сільпо. Пароль Сільпо Cooksi не бачить."
-        : "Без підключення ціни беруться з демо-каталогу. Пароль Сільпо Cooksi не бачить."}</p>
+        : view === "not_configured"
+          ? "Поки що ціни беруться з демо-каталогу."
+          : "Без підключення ціни беруться з демо-каталогу. Пароль Сільпо Cooksi не бачить."}</p>
 
       {notice === "connected" && view !== "disconnected" && <div className="success-banner" role="status">Сільпо підключено. Нові плани використовуватимуть каталог магазину.</div>}
       {notice === "error" && <div className="field-error" role="alert">Не вдалося підключити Сільпо. Спробуйте ще раз.</div>}
@@ -52,7 +54,7 @@ export default function SilpoConnectionCard() {
       {view === "error" && (
         <div className="field-error" role="alert">Не вдалося перевірити підключення. <Button variant="text" onClick={() => void status.refetch()}><AppIcon name="refresh" size={16} /> Повторити</Button></div>
       )}
-      {view === "not_configured" && <p className="info-callout" role="status">Підключення Сільпо на сервері не налаштоване.</p>}
+      {view === "not_configured" && <p className="info-callout" role="status">Підключення магазину ще не налаштоване. Щойно воно з'явиться, ви зможете підключити Сільпо тут.</p>}
 
       {view === "disconnected" && (
         <>
