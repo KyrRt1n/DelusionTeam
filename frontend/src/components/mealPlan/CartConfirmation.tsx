@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { formatMoney } from "../../features/mealPlan/demoData.js";
 import { confirmCart, MealPlanHttpError, type MealPlanResult } from "../../features/mealPlan/mealPlanClient.js";
+import { formatGoodsCount } from "../../features/mealPlan/planFormat.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import { AppIcon } from "../ui/AppIcon.js";
 import { Button } from "../ui/Button.js";
@@ -28,7 +29,7 @@ export default function CartConfirmation({ plan }: { plan: MealPlanResult }) {
   if (plan.catalog.provider === "silpo") {
     return (
       <section className="cart-write" aria-labelledby="cart-write-title">
-        <h2 id="cart-write-title">Кошик «Сільпо»</h2>
+        <h3 id="cart-write-title">Кошик «Сільпо»</h3>
         <p>Автоматичне додавання в кошик «Сільпо» ще не підключено: Cooksi не пише у ваш акаунт без перевіреного інструмента магазину. Купуйте за цим списком.</p>
       </section>
     );
@@ -38,7 +39,7 @@ export default function CartConfirmation({ plan }: { plan: MealPlanResult }) {
     const cart = mutation.data;
     return (
       <section className="cart-write is-done" aria-labelledby="cart-write-title" role="status">
-        <h2 id="cart-write-title"><AppIcon name="check" size={18} /> Додано в демо-кошик</h2>
+        <h3 id="cart-write-title"><AppIcon name="check" size={18} /> Додано в демо-кошик</h3>
         <p>Товарів: {cart.items.length} · {formatMoney(cart.totalPrice)} за цінами на момент підтвердження.</p>
         {cart.warnings.length > 0 && <ul className="cart-write-warnings">{cart.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
         <small>Це демонстраційний кошик тестового каталогу: справжнє замовлення не створено.</small>
@@ -48,11 +49,11 @@ export default function CartConfirmation({ plan }: { plan: MealPlanResult }) {
 
   return (
     <section className="cart-write" aria-labelledby="cart-write-title">
-      <h2 id="cart-write-title">Демо-кошик</h2>
-      <p>Cooksi додасть {count} {count === 1 ? "товар" : count < 5 ? "товари" : "товарів"} цілими упаковками й перечитає ціни. Без вашого підтвердження нічого не додається.</p>
+      <h3 id="cart-write-title">Демо-кошик</h3>
+      <p>Cooksi додасть {formatGoodsCount(count)} цілими упаковками й перечитає ціни. Без вашого підтвердження нічого не додається.</p>
       <label className="cart-write-check">
         <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-        Я перевірив товари, кількість і обмеження
+        Товари, кількість і обмеження перевірено
       </label>
       <Button fullWidth disabled={!checked || mutation.isPending || count === 0} onClick={() => mutation.mutate()}>
         <AppIcon name="cart" /> {mutation.isPending ? "Додаємо…" : "Додати в демо-кошик"}

@@ -13,7 +13,7 @@ import ProductPhoto from "../../components/mealPlan/ProductPhoto.js";
 import { useProductCardSelection } from "../../components/mealPlan/useProductCardSelection.js";
 import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
-import { formatAllergen, formatAmount, formatAppliance, formatNutrient, formatNutritionSource, formatSlot } from "../../features/mealPlan/planFormat.js";
+import { formatAmount, formatAppliance, formatNutrient, formatNutritionSource, formatServingsAccusative, formatSlot } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
 
 export default function PlanDishPage() {
@@ -34,21 +34,17 @@ export default function PlanDishPage() {
       <section className="completion-screen details-screen" aria-labelledby="dish-title">
         <ButtonLink variant="text" className="completion-back" to={planRoutes.result(planId)}><AppIcon name="arrow-left" /> До меню на день</ButtonLink>
         <div className="details-main">
-          <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span><span>{dish.minutes} хв</span><span>{dish.requiredAppliances.map(formatAppliance).join(", ")}</span></div>
-          <h1 id="dish-title">{dish.title}</h1>
-          <p className="completion-lead">Кількості розраховано на {plan.servings} порції.</p>
-          <DishCost plan={plan} dishId={dish.dishId} />
+          <div className="dish-heading">
+            <div className="detail-badges"><span>{formatSlot(dish.mealSlot)}</span><span>{dish.minutes} хв</span><span>{dish.requiredAppliances.map(formatAppliance).join(", ")}</span></div>
+            <h1 id="dish-title">{dish.title}</h1>
+            <p className="completion-lead">Кількості розраховано на {formatServingsAccusative(plan.servings)}.</p>
+            <DishCost plan={plan} dishId={dish.dishId} />
+          </div>
           <PlanSavedNote plan={plan} />
 
           <PortionControls plan={plan} />
 
-          {dish.containsAllergens.length > 0 && (
-            <div className="constraint-reminder">
-              <strong>Містить: {dish.containsAllergens.map(formatAllergen).join(", ")}</strong>
-              <span>Підбір враховує обрані вами алергени, але перевіряйте склад на етикетці перед покупкою.</span>
-            </div>
-          )}
-          <AllergenWarnings plan={plan} dishId={dish.dishId} />
+          <AllergenWarnings plan={plan} dishId={dish.dishId} contains={dish.containsAllergens} />
 
           <NutritionPanel nutrition={dish.nutrition} />
 

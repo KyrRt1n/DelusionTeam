@@ -4,10 +4,10 @@ import AvatarPicker from "./AvatarPicker.js";
 
 describe("profile avatar picker", () => {
   it("shows the account identity and keeps the collection collapsed initially", () => {
-    const id = "11111111-1111-4111-8111-111111111111";
-    const html = renderToStaticMarkup(<AvatarPicker avatarId="mushroom" displayName="Михайло" userId={id} onSave={async () => {}} />);
+    const html = renderToStaticMarkup(<AvatarPicker avatarId="mushroom" displayName="Михайло" onSave={async () => {}} />);
     expect(html).toContain("Михайло");
-    expect(html).toContain(id);
+    expect(html).toContain("Вхід через GitHub");
+    expect(html).not.toContain("<code>");
     expect(html).toContain('data-avatar="mushroom"');
     expect(html).not.toContain("Гриб");
     expect(html).toMatch(/aria-label="Змінити іконку профілю" aria-expanded="false"/);

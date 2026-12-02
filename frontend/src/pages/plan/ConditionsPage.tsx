@@ -50,7 +50,7 @@ export default function ConditionsPage() {
       <Progress step={2} />
       <section className="flow-panel" aria-labelledby="conditions-title">
         <div className="flow-heading">
-          <p className="eyebrow">Крок 2 із 4</p>
+          <p className="eyebrow flow-step-count">Крок 2 із 4</p>
           <h1 id="conditions-title">Ваші умови на сьогодні</h1>
         </div>
 
@@ -70,9 +70,9 @@ export default function ConditionsPage() {
           <div className="form-section">
             <span className="field-label">Кількість порцій</span>
             <div className="stepper">
-              <button type="button" aria-label="Зменшити кількість порцій" onClick={() => changeServings(-1, MAX_SERVINGS)}><AppIcon name="minus" /></button>
+              <button type="button" aria-label="Зменшити кількість порцій" aria-disabled={form.servings <= 1} onClick={() => changeServings(-1, MAX_SERVINGS)}><AppIcon name="minus" /></button>
               <strong aria-live="polite" aria-atomic="true"><span data-motion-counter style={{ display: "inline-block" }}>{form.servings}</span></strong>
-              <button type="button" aria-label="Збільшити кількість порцій" onClick={() => changeServings(1, MAX_SERVINGS)}><AppIcon name="plus" /></button>
+              <button type="button" aria-label="Збільшити кількість порцій" aria-disabled={form.servings >= MAX_SERVINGS} onClick={() => changeServings(1, MAX_SERVINGS)}><AppIcon name="plus" /></button>
             </div>
           </div>
 

@@ -71,7 +71,6 @@ export default function ShoppingListPage() {
             <div className="cart-products">
               {items.map((item) => (
                 <article className={`shopping-item${bought.has(item.providerProductId) ? " is-bought" : ""}`} key={item.providerProductId}>
-                  <label className="shopping-bought"><input type="checkbox" checked={bought.has(item.providerProductId)} onChange={() => toggle(item.providerProductId)} /> Куплено</label>
                   <div className="shopping-item-heading">
                     <button type="button" className="shopping-product-open" aria-haspopup="dialog" onClick={() => card.show(item)}>
                       <PlanProductPhoto className="cart-product-photo" planId={planId} catalog={plan.catalog} item={item} />
@@ -93,6 +92,7 @@ export default function ShoppingListPage() {
                         </Link>
                       ))}
                     </span>
+                    <label className="shopping-bought"><input type="checkbox" checked={bought.has(item.providerProductId)} onChange={() => toggle(item.providerProductId)} /> Куплено</label>
                   </div>
                 </article>
               ))}

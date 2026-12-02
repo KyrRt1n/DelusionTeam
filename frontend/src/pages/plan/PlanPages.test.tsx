@@ -95,6 +95,16 @@ describe("real plan pages", () => {
       <QueryClientProvider client={new QueryClient()}><StaticRouter location={planRoutes.result(planId)}><App /></StaticRouter></QueryClientProvider>,
     );
     expect(text(html)).toContain("Завантажуємо план");
+    expect(html).toContain('class="skeleton-block');
+    expect(text(html)).not.toContain("Створити новий план");
+  });
+
+  it("gives a dish without a photo a same-size placeholder and never names the internal generator", () => {
+    const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, title: "Інша страва без фото", source: "codex" }] };
+    const html = render(planRoutes.result(planId), plan);
+    expect(html).toContain("plan-meal-photo--empty");
+    expect(text(html)).toContain("Новий рецепт");
+    expect(html).not.toContain("Codex");
   });
 
   it("marks demo catalog data on every plan page", () => {
@@ -109,7 +119,7 @@ describe("real plan pages", () => {
 describe("cart confirmation (Safe-Write)", () => {
   it("keeps the demo-cart button disabled until the user confirms the review", () => {
     const html = render(planRoutes.shoppingList(planId)).replace(/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g, "");
-    expect(text(html)).toContain("Я перевірив товари, кількість і обмеження");
+    expect(text(html)).toContain("Товари, кількість і обмеження перевірено");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>\s*Додати в демо-кошик/);
   });
 

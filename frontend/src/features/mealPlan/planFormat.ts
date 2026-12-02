@@ -17,15 +17,24 @@ const allergenLabel: Record<string, string> = {
   seafood: "морепродукти", eggs: "яйця", soy: "соя", other: "інші алергени",
 };
 
-/** "1 порція", "2 порції", "5 порцій", "21 порція" — Ukrainian plural of the servings count. */
-export function servingsWord(count: number): string {
-  const lastTwo = count % 100;
-  const last = count % 10;
-  if (last === 1 && lastTwo !== 11) return "порція";
-  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "порції" : "порцій";
+/** Ukrainian plural form of a noun after a count: one (1, 21), few (2–4, 22–24) or many (0, 5–20, 25…). */
+export function pluralUk(count: number, one: string, few: string, many: string): string {
+  const lastTwo = Math.abs(count) % 100;
+  const last = lastTwo % 10;
+  if (last === 1 && lastTwo !== 11) return one;
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
 }
 
+/** "1 порція", "2 порції", "5 порцій", "21 порція" — Ukrainian plural of the servings count. */
+export const servingsWord = (count: number): string => pluralUk(count, "порція", "порції", "порцій");
+
 export const formatServings = (count: number): string => `${count} ${servingsWord(count)}`;
+
+/** After "на": "на 1 порцію", "на 2 порції", "на 5 порцій". */
+export const formatServingsAccusative = (count: number): string => `${count} ${pluralUk(count, "порцію", "порції", "порцій")}`;
+
+/** "1 товар", "3 товари", "5 товарів", "21 товар". */
+export const formatGoodsCount = (count: number): string => `${count} ${pluralUk(count, "товар", "товари", "товарів")}`;
 
 export function formatNumber(value: number): string {
   return String(Number(value.toFixed(3))).replace(".", ",");

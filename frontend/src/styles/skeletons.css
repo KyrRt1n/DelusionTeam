@@ -38,27 +38,37 @@
 .skeleton-line--short { width: 65%; }
 .skeleton-heading { width: min(65%, 250px); height: 24px; }
 .skeleton-label { width: min(45%, 150px); height: 16px; }
-.skeleton-description { width: min(90%, 620px); height: 18px; margin-top: 20px; }
 .skeleton-input { height: 50px; border-radius: 13px; }
 .skeleton-activity { height: 80px; border-radius: 16px; }
 .skeleton-appliance { height: 112px; border-radius: 16px; }
 .skeleton-option-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.skeleton-option { height: 48px; border-radius: 14px; }
-.skeleton-back { margin-bottom: 24px; }
-.skeleton-identity { display: flex; gap: 18px; align-items: center; padding: 20px 24px; border: 1px solid var(--color-line); border-radius: 24px; background: linear-gradient(110deg, var(--color-sand), #e5eee0); }
+.skeleton-option-row--wrap { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.skeleton-option { height: 48px; border-radius: var(--radius-md); }
+.skeleton-chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.skeleton-chip { width: 96px; height: 44px; border-radius: var(--radius-pill); }
+.skeleton-note { height: 62px; border-radius: 16px; }
+.skeleton-preset { height: 72px; border-radius: var(--radius-md); }
+.skeleton-centered { justify-self: center; width: 50%; }
+.skeleton-input--quiet { height: 44px; opacity: 0.6; }
+/* Same box as the real .back-link (one 24px text line + 18px gap). */
+.skeleton-back { display: flex; align-items: center; height: 24px; margin-bottom: 18px; }
+.skeleton-back .skeleton-label { width: 130px; }
+/* Same box as .account-profile-card / .account-profile-summary in avatars.css. */
+.skeleton-identity { display: flex; gap: 18px; align-items: center; min-height: 106px; padding: 18px 24px; border: 1px solid var(--color-line); border-radius: 22px; background: linear-gradient(110deg, var(--color-sand), #e5eee0); }
 .skeleton-avatar { width: 70px; height: 70px; flex: 0 0 70px; border-radius: 50%; }
 .skeleton-identity .skeleton-lines { max-width: 300px; }
-.skeleton-profile-preview { margin-bottom: 28px; }
-.profile-identity-skeleton { margin-bottom: 28px; }
 
 @keyframes skeleton-shimmer {
   to { transform: translateX(100%); }
 }
 
 @media (max-width: 620px) {
-  .skeleton-identity { padding: 18px; gap: 14px; }
-  .skeleton-avatar { width: 60px; height: 60px; flex-basis: 60px; }
   .skeleton-appliance { height: 108px; }
+}
+
+@media (max-width: 600px) {
+  .skeleton-identity { min-height: 96px; padding: 16px; gap: 12px; }
+  .skeleton-avatar { width: 62px; height: 62px; flex-basis: 62px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

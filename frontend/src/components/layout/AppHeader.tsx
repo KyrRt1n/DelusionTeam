@@ -21,6 +21,21 @@ type AuthState =
   | { status: "authenticated"; user: AuthUser }
   | { status: "error"; retryFailed: boolean };
 
+const PROFILE_PAGE_LABEL = "Особисті параметри";
+
+function authErrorText(retryFailed: boolean) {
+  return retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід";
+}
+
+function authSubtitle(authState: AuthState) {
+  switch (authState.status) {
+    case "loading": return "Перевіряємо вхід…";
+    case "authenticated": return "GitHub-профіль";
+    case "error": return authErrorText(authState.retryFailed);
+    default: return "Вхід не виконано";
+  }
+}
+
 export default function AppHeader() {
   const queryClient = useQueryClient();
   const currentUser = useQuery({ queryKey: currentUserKey, queryFn: () => getCurrentUser(), enabled: false });
@@ -130,14 +145,19 @@ export default function AppHeader() {
 
         <Link className={`catalog-badge${badge.connected ? " is-connected" : ""}${badge.lost ? " is-lost" : ""}`} to={`${routes.settings}#${SILPO_CARD_ID}`} title={badge.title}>
           <AppIcon name="catalog" size={16} />
-          {badge.label}
+          <span className="catalog-badge-label">{badge.label}</span>
         </Link>
-        {authState.status === "loading" && <span className="auth-loading" aria-label="Перевіряємо авторизацію">•••</span>}
+        {authState.status === "loading" && (
+          <span className="auth-loading" role="status" aria-label="Перевіряємо вхід…">
+            <span className="auth-loading-avatar" aria-hidden="true" />
+            <span className="auth-loading-line" aria-hidden="true" />
+          </span>
+        )}
         {authState.status === "anonymous" && (
           <SignInButtons withIcon />
         )}
         {authState.status === "error" && (
-          <div className="auth-retry"><span className="auth-error" role="status">{authState.retryFailed ? "Повторна перевірка не вдалася" : "Не вдалося перевірити вхід"}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити</button></div>
+          <div className="auth-retry"><span className="auth-error" role="status">{authErrorText(authState.retryFailed)}</span><button className="auth-login-button" type="button" onClick={() => checkAuth(true)}><AppIcon name="refresh" size={17} /> Повторити</button></div>
         )}
         {authState.status === "authenticated" && (
           <div ref={profileMenuRef} className="auth-menu" data-open={profileOpen || undefined}>
@@ -147,7 +167,7 @@ export default function AppHeader() {
               <ChevronDownIcon />
             </button>
             {profileMenu.present && <div ref={profileMenu.panelRef} className="auth-menu-popover" id="profile-menu" data-closing={profileMenu.closing || undefined} aria-hidden={!profileOpen}>
-              <Link tabIndex={profileOpen ? 0 : -1} to={routes.profile}><AppIcon name="user" /> Особисті параметри</Link>
+              <Link tabIndex={profileOpen ? 0 : -1} to={routes.profile}><AppIcon name="user" /> {PROFILE_PAGE_LABEL}</Link>
               <button type="button" tabIndex={profileOpen ? 0 : -1} disabled={logoutPending} onClick={() => void signOut()}><AppIcon name="logout" /> {logoutPending ? "Виходимо…" : "Вийти"}</button>
               {logoutError && <small role="alert">{logoutError}</small>}
             </div>}
@@ -163,7 +183,7 @@ export default function AppHeader() {
               {authState.status === "authenticated" ? <ProfileAvatar id={avatarId} /> : <span className="profile-button" aria-hidden="true"><AppIcon name="user" /></span>}
               <span>
                 <strong>{authState.status === "authenticated" ? authState.user.displayName : "Гість"}</strong>
-                <small>{authState.status === "loading" ? "Перевіряємо вхід…" : authState.status === "authenticated" ? "GitHub-профіль" : authState.status === "error" ? authState.retryFailed ? "Повторна перевірка не вдалася" : "Перевірте backend і базу даних" : "Вхід не виконано"}</small>
+                <small>{authSubtitle(authState)}</small>
               </span>
               <button type="button" aria-label="Закрити меню" onClick={() => setMenuOpen(false)}><AppIcon name="close" /></button>
             </div>
@@ -180,7 +200,7 @@ export default function AppHeader() {
               <Link className={isPlanRoute ? "is-active" : ""} to={routes.store}><AppIcon name="create-plan" />Створити план</Link>
               <Link className={isPlansRoute ? "is-active" : ""} to={routes.plans}><AppIcon name="plans" />Мої плани</Link>
               <Link className={isSettingsRoute && pathname !== routes.profile ? "is-active" : ""} to={routes.settings}><AppIcon name="settings" />Налаштування</Link>
-              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />Власні параметри</Link>
+              <Link className={pathname === routes.profile ? "is-active" : ""} to={routes.profile}><AppIcon name="user" />{PROFILE_PAGE_LABEL}</Link>
             </nav>
           </aside>
         </div>

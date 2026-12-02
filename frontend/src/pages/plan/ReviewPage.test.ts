@@ -22,6 +22,11 @@ describe("review summaries", () => {
     expect(summary.errors).toEqual(["Оберіть хоча б один кухонний прилад", "Бюджет не може перевищувати 100 000 грн"]);
   });
 
+  it("marks the cards that hold a blocking problem", () => {
+    expect(getReviewSummary({ appliances: [], budget: Number.NaN, maxMinutes: 30, storeId: "" }).invalid).toEqual({ store: true, kitchen: true, budget: true });
+    expect(getReviewSummary({ appliances: ["Плита"], budget: 250, maxMinutes: 30, storeId: "vasylkivska" }).invalid).toEqual({ store: false, kitchen: false, budget: false });
+  });
+
   it("preserves valid budget formatting and allows the existing flow", () => {
     const summary = getReviewSummary({ appliances: ["Плита"], budget: 321, maxMinutes: 45 });
     expect(summary.budgetLabel).toBe("321 грн");

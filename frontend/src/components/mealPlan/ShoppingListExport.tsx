@@ -67,11 +67,11 @@ export default function ShoppingListExport({ plan }: { plan: MealPlanResult }) {
 
   return (
     <div className="shopping-export" role="group" aria-label="Експорт списку покупок">
-      <Button variant="secondary" onClick={() => void copy()}><AppIcon name="receipt" size={17} /> Скопіювати</Button>
+      <Button variant="secondary" onClick={() => void copy()}><AppIcon name="copy" size={18} /> Скопіювати</Button>
       {canShare
-        ? <Button variant="secondary" onClick={() => void share()}><AppIcon name="arrow-right" size={17} /> Поділитися</Button>
-        : <a className="secondary-button" href={telegramShareUrl(text)} target="_blank" rel="noreferrer noopener"><AppIcon name="arrow-right" size={17} /> У Telegram</a>}
-      <Button variant="secondary" onClick={() => window.print()}><AppIcon name="save" size={17} /> Друкувати</Button>
+        ? <Button variant="secondary" onClick={() => void share()}><AppIcon name="share" size={18} /> Поділитися</Button>
+        : <a className="secondary-button" href={telegramShareUrl(text)} target="_blank" rel="noreferrer noopener"><AppIcon name="share" size={18} /> У Telegram</a>}
+      <Button variant="secondary" onClick={() => window.print()}><AppIcon name="printer" size={18} /> Друкувати</Button>
       <span className="shopping-export-status" role="status">{status}</span>
     </div>
   );

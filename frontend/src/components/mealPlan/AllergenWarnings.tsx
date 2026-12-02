@@ -16,13 +16,15 @@ export function allergenWarningsFor(plan: MealPlanResult, dishId?: string) {
 
 /**
  * Per-ingredient allergen uncertainty (US-5.5). It lists what could not be confirmed and always asks the user to
- * read the label; the absence of warnings is never presented as a safety guarantee.
+ * read the label; the absence of warnings is never presented as a safety guarantee. `contains` lists the allergens
+ * the dish itself contains, so the dish page needs one callout instead of two.
  */
-export default function AllergenWarnings({ plan, dishId }: { plan: MealPlanResult; dishId?: string }) {
+export default function AllergenWarnings({ plan, dishId, contains = [] }: { plan: MealPlanResult; dishId?: string; contains?: readonly string[] }) {
   const warnings = allergenWarningsFor(plan, dishId);
   return (
     <section className="allergen-warning allergen-warning-list" aria-label="Попередження про алергени">
       <strong>Перевірте етикетку перед покупкою</strong>
+      {contains.length > 0 && <b className="allergen-contains">Містить: {contains.map(formatAllergen).join(", ")}</b>}
       <span>
         {plan.allergens.length > 0 ? `Перевірено на ваші алергени: ${plan.allergens.map(formatAllergen).join(", ")}. ` : ""}
         Автоматична перевірка складу може бути неповною.

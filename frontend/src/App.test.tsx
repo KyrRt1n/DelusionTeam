@@ -230,7 +230,7 @@ describe("App routes", () => {
   it("presents profile cancellation as a centered secondary action", () => {
     const html = renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
 
-    expect(html).toMatch(new RegExp(`<a[^>]*class="secondary-button"[^>]*href="${routes.settings}"[^>]*>Скасувати зміни</a>`));
+    expect(html).toMatch(new RegExp(`<a[^>]*class="secondary-button"[^>]*href="${routes.settings}"[^>]*>Назад до налаштувань</a>`));
   });
 
   it("keeps no route to the removed demo saved-plan and demo replacement screens", () => {

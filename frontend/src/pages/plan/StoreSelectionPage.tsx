@@ -101,7 +101,7 @@ export default function StoreSelectionPage() {
       <Progress step={1} />
       <section className="flow-panel" aria-labelledby="store-title">
         <div className="flow-heading">
-          <p className="eyebrow">Крок 1 із 4</p>
+          <p className="eyebrow flow-step-count">Крок 1 із 4</p>
           <h1 id="store-title">Де будемо купувати продукти?</h1>
         </div>
 
@@ -114,53 +114,56 @@ export default function StoreSelectionPage() {
         <InputField label="Район або адреса" labelClassName="field-label" inputClassName="text-input" id="store-search" value={search} maxLength={MAX_BRANCH_QUERY_LENGTH} onChange={(event) => setSearch(event.target.value)} placeholder="Вулиця, район або місто" />
 
         {branches.isPending && (
-          <div className="store-list" aria-busy="true">
-            <span className="skeleton-status" role="status">Завантажуємо магазини…</span>
-            {[0, 1, 2].map((index) => (
-              <div className="store-card store-card--skeleton" aria-hidden="true" key={index}>
-                <span className="skeleton-block skeleton-store-pin" />
-                <span className="skeleton-lines"><span className="skeleton-block skeleton-line" /><span className="skeleton-block skeleton-line skeleton-line--short" /></span>
-              </div>
-            ))}
+          <div className="store-results" aria-busy="true">
+            <span className="skeleton-block store-list-heading-skeleton" aria-hidden="true" />
+            <div className="store-list">
+              <span className="skeleton-status" role="status">Завантажуємо магазини…</span>
+              {[0, 1, 2].map((index) => (
+                <div className="store-card store-card--skeleton" aria-hidden="true" key={index}>
+                  <span className="skeleton-block skeleton-store-pin" />
+                  <span className="skeleton-lines"><span className="skeleton-block skeleton-line" /><span className="skeleton-block skeleton-line skeleton-line--short" /></span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
         {failure && (
-          <div className="field-error" role="alert">
-            {failure.message}{" "}
+          <div className={`flow-alert store-alert${failure.signIn ? " is-info" : ""}`} role="alert">
+            <AppIcon name={failure.signIn ? "user" : "warning"} />
+            <p>{failure.message}</p>
             {failure.signIn
-              ? <SignInButtons />
-              : <Button variant="text" onClick={() => void branches.refetch()}><AppIcon name="refresh" size={16} /> Спробувати ще раз</Button>}
+              ? <SignInButtons className="primary-button" withIcon />
+              : <Button variant="secondary" onClick={() => void branches.refetch()}><AppIcon name="refresh" size={16} /> Спробувати ще раз</Button>}
           </div>
         )}
 
         {list.length > 0 && (
-          <p className="store-list-heading">{isSearching ? `Знайдено магазинів: ${branches.data?.branches.length ?? 0}` : "Магазини в центрі Києва"}</p>
-        )}
-        {list.length > 0 && (
-          <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Магазини" aria-busy={branches.isFetching || undefined}>
-            {list.map((store) => {
-              const isSelected = form.storeId === store.branchId;
-              return (
-                <button className={`store-card${isSelected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={isSelected} onClick={() => { selectStore(store); setNextAttempted(false); }} key={store.branchId}>
-                  <span className="store-pin" aria-hidden="true"><AppIcon name="pin" size={24} /></span>
-                  <span>
-                    <strong><Highlighted text={store.name} query={search} /></strong>
-                    {store.deliveryTypes
-                      ? <>
-                          {store.district && <small><Highlighted text={store.district} query={search} /></small>}
-                          <span className="delivery-chips">
-                            {store.deliveryTypes.map((type) => <span className="delivery-chip" key={type}><AppIcon name={deliveryIcon[type]} size={14} /> {deliveryLabel[type]}</span>)}
-                          </span>
-                        </>
-                      : <small>{store.meta}</small>}
-                    {branches.data?.isDemoData && <em>Демо-дані</em>}
-                  </span>
-                  <span className="radio-mark" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </MotionChoices>
+          <div className="store-results">
+            <p className="store-list-heading">{isSearching ? `Знайдено магазинів: ${branches.data?.branches.length ?? 0}` : "Магазини в центрі Києва"}</p>
+            <MotionChoices className="store-list" value={form.storeId} role="radiogroup" aria-label="Магазини" aria-busy={branches.isFetching || undefined}>
+              {list.map((store) => {
+                const isSelected = form.storeId === store.branchId;
+                return (
+                  <button className={`store-card${isSelected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={isSelected} onClick={() => { selectStore(store); setNextAttempted(false); }} key={store.branchId}>
+                    <span className="store-pin" aria-hidden="true"><AppIcon name="pin" size={24} /></span>
+                    <span>
+                      <strong><Highlighted text={store.name} query={search} /></strong>
+                      {store.deliveryTypes
+                        ? <>
+                            {store.district && <small><Highlighted text={store.district} query={search} /></small>}
+                            <span className="delivery-chips">
+                              {store.deliveryTypes.map((type) => <span className="delivery-chip" key={type}><AppIcon name={deliveryIcon[type]} size={14} /> {deliveryLabel[type]}</span>)}
+                            </span>
+                          </>
+                        : <small>{store.meta}</small>}
+                    </span>
+                    <span className="radio-mark" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </MotionChoices>
+          </div>
         )}
         {branches.isSuccess && list.length === 0 && (
           <div className="info-callout" role="status">

@@ -5,6 +5,18 @@ import ChromaticRefraction from "./ChromaticRefraction.js";
 
 type GlassSurfaceProps = HTMLAttributes<HTMLDivElement> & { blur?: number; elastic?: boolean };
 
+type NavigatorWithBrands = Navigator & { userAgentData?: { brands?: ReadonlyArray<{ brand: string }> } };
+
+/**
+ * Only Chromium renders `backdrop-filter: url(#svg)`. WebKit and Gecko drop the whole declaration
+ * (and `CSS.supports` can still say yes), so other engines keep the plain CSS blur from polish.css.
+ */
+function supportsSvgBackdropFilter() {
+  if (typeof navigator === "undefined") return false;
+  const brands = (navigator as NavigatorWithBrands).userAgentData?.brands ?? [];
+  return brands.some(({ brand }) => brand === "Chromium");
+}
+
 export default function GlassSurface({ children, className = "", blur = 0.7, elastic = true, ...props }: GlassSurfaceProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLSpanElement>(null);
@@ -15,7 +27,8 @@ export default function GlassSurface({ children, className = "", blur = 0.7, ela
   useEffect(() => {
     const surface = surfaceRef.current;
     const lens = lensRef.current;
-    if (!surface || !lens) return;
+    if (!surface || !lens || !supportsSvgBackdropFilter()) return;
+    lens.classList.add("has-refraction");
     let geometry = "";
     const update = () => {
       const width = surface.offsetWidth;

@@ -54,73 +54,77 @@ export default function ProductCardModal({ planId, catalog, item, open, onClose 
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
+        {/* The close button sits on the non-scrolling panel, so it stays reachable over long content. */}
         <button type="button" className="product-card-close" aria-label="Закрити картку товару" onClick={onClose}><AppIcon name="close" /></button>
 
-        <ProductPhoto className="product-card-photo" key={card?.imageUrl ?? item.imageUrl ?? "none"} src={card?.imageUrl ?? item.imageUrl ?? null} name={card?.name ?? item.name} iconSize={44} />
+        <div className="product-card-scroll">
+          <ProductPhoto className="product-card-photo" key={card?.imageUrl ?? item.imageUrl ?? "none"} src={card?.imageUrl ?? item.imageUrl ?? null} name={card?.name ?? item.name} iconSize={44} />
 
-        <div className="product-card-body">
-          <h2 id={titleId}>{card?.name ?? item.name}</h2>
-          {card?.inStock && (
-            <div className="product-card-price">
-              <small>{catalog.isDemoData ? "Демо-ціна" : "Поточна ціна"}</small>
-              <strong>{formatMoney(card.price)}</strong>
-              {card.oldPrice !== null && <s aria-label={`Ціна без знижки ${formatMoney(card.oldPrice)}`}>{formatMoney(card.oldPrice)}</s>}
-              <small>за {formatAmount(card.packageSize, card.packageUnit)}</small>
-            </div>
-          )}
-
-          {checking && (
-            <div className="product-card-skeleton">
-              <span className="skeleton-status" role="status">Перевіряємо ціну й наявність у магазині…</span>
-              <span className="skeleton-block skeleton-line" aria-hidden="true" />
-              <span className="skeleton-block skeleton-line skeleton-line--short" aria-hidden="true" />
-            </div>
-          )}
-
-          {query.isError && !checking && (
-            <div className="product-card-status product-card-status--error" role="alert">
-              <span>{reconnect ? "Підключіть «Сільпо» знову, щоб перевірити ціну й наявність." : cardErrorMessage(query.error)}</span>
-              {reconnect
-                ? <ButtonLink variant="text" to={silpoSettingsPath} onClick={onClose}>Перепідключити Сільпо</ButtonLink>
-                : <Button variant="text" onClick={() => void query.refetch()}><AppIcon name="refresh" size={16} /> Ще раз</Button>}
-            </div>
-          )}
-
-          {card && (
-            <>
-              <p className={`product-card-stock${card.inStock ? "" : " product-card-stock--out"}`}>
-                <AppIcon name={card.inStock ? "check" : "blocked"} size={16} /> {describeStock(card)}
-              </p>
-              {!card.inStock && !catalog.isDemoData && <p className="product-card-note">Поточна ціна недоступна.</p>}
-              <p className="product-card-branch"><AppIcon name="pin" size={16} /> {card.branch.displayName ?? "Магазин плану"}</p>
-            </>
-          )}
-
-          <dl className="product-card-facts">
-            <div><dt>У плані</dt><dd>{describePurchase(item)}</dd></div>
-            <div><dt>Ціна в плані</dt><dd>{formatMoney(item.price)} за {formatAmount(item.packageSize, item.packageUnit)}</dd></div>
-            <div><dt>Сума в плані</dt><dd>{formatMoney(item.lineTotal)}</dd></div>
-            {card?.nutritionPer100g && (
-              <div>
-                <dt>На 100 г / мл</dt>
-                <dd>
-                  {formatNutrient(card.nutritionPer100g.kcal, "ккал")} · Б {formatNutrient(card.nutritionPer100g.proteinG, "г")} · Ж{" "}
-                  {formatNutrient(card.nutritionPer100g.fatG, "г")} · В {formatNutrient(card.nutritionPer100g.carbsG, "г")}
-                </dd>
+          <div className="product-card-body">
+            <h2 id={titleId}>{card?.name ?? item.name}</h2>
+            {card?.inStock && (
+              <div className="product-card-price">
+                <small>{catalog.isDemoData ? "Демо-ціна" : "Поточна ціна"}</small>
+                <strong>{formatMoney(card.price)}</strong>
+                {card.oldPrice !== null && <s aria-label={`Ціна без знижки ${formatMoney(card.oldPrice)}`}>{formatMoney(card.oldPrice)}</s>}
+                <small>за {formatAmount(card.packageSize, card.packageUnit)}</small>
               </div>
             )}
-            {card?.composition && <div><dt>Склад</dt><dd>{card.composition}</dd></div>}
-          </dl>
 
-          {catalog.isDemoData
-            ? <p className="product-card-note">Демо-каталог: ціни умовні.</p>
-            : card && <p className="product-card-note">{card.inStock ? "Ціну й наявність перевірено" : "Наявність перевірено"} <time dateTime={card.checkedAt}>{formatDateTime(card.checkedAt)}</time>.</p>}
+            {checking && (
+              <div className="product-card-skeleton">
+                <span className="skeleton-status" role="status">Перевіряємо ціну й наявність у магазині…</span>
+                <span className="skeleton-block product-card-skeleton-price" aria-hidden="true" />
+                <span className="skeleton-block skeleton-line" aria-hidden="true" />
+                <span className="skeleton-block skeleton-line skeleton-line--short" aria-hidden="true" />
+              </div>
+            )}
 
-          {card?.productUrl && (
-            <a className="secondary-button product-card-link" href={card.productUrl} target="_blank" rel="noopener noreferrer">
-              На сайті Сільпо <AppIcon name="arrow-right" size={16} />
-            </a>
-          )}
+            {query.isError && !checking && (
+              <div className="product-card-status product-card-status--error" role="alert">
+                <span>{reconnect ? "Підключіть «Сільпо» знову, щоб перевірити ціну й наявність." : cardErrorMessage(query.error)}</span>
+                {reconnect
+                  ? <ButtonLink variant="text" className="is-block" to={silpoSettingsPath} onClick={onClose}>Перепідключити Сільпо</ButtonLink>
+                  : <Button variant="text" className="is-block" onClick={() => void query.refetch()}><AppIcon name="refresh" size={16} /> Ще раз</Button>}
+              </div>
+            )}
+
+            {card && (
+              <>
+                <p className={`product-card-stock${card.inStock ? "" : " product-card-stock--out"}`}>
+                  <AppIcon name={card.inStock ? "check" : "blocked"} size={16} /> {describeStock(card)}
+                </p>
+                {!card.inStock && !catalog.isDemoData && <p className="product-card-note">Поточна ціна недоступна.</p>}
+                <p className="product-card-branch"><AppIcon name="pin" size={16} /> {card.branch.displayName ?? "Магазин плану"}</p>
+              </>
+            )}
+
+            <dl className="product-card-facts">
+              <div><dt>У плані</dt><dd>{describePurchase(item)}</dd></div>
+              <div><dt>Ціна в плані</dt><dd>{formatMoney(item.price)} за {formatAmount(item.packageSize, item.packageUnit)}</dd></div>
+              <div><dt>Сума в плані</dt><dd>{formatMoney(item.lineTotal)}</dd></div>
+              {card?.nutritionPer100g && (
+                <div>
+                  <dt>На 100 г / мл</dt>
+                  <dd>
+                    {formatNutrient(card.nutritionPer100g.kcal, "ккал")} · Б {formatNutrient(card.nutritionPer100g.proteinG, "г")} · Ж{" "}
+                    {formatNutrient(card.nutritionPer100g.fatG, "г")} · В {formatNutrient(card.nutritionPer100g.carbsG, "г")}
+                  </dd>
+                </div>
+              )}
+              {card?.composition && <div><dt>Склад</dt><dd>{card.composition}</dd></div>}
+            </dl>
+
+            {catalog.isDemoData
+              ? <p className="product-card-note">Демо-каталог: ціни умовні.</p>
+              : card && <p className="product-card-note">{card.inStock ? "Ціну й наявність перевірено" : "Наявність перевірено"} <time dateTime={card.checkedAt}>{formatDateTime(card.checkedAt)}</time>.</p>}
+
+            {card?.productUrl && (
+              <a className="secondary-button product-card-link" href={card.productUrl} target="_blank" rel="noopener noreferrer">
+                На сайті Сільпо <AppIcon name="arrow-right" size={16} />
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>

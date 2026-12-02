@@ -7,7 +7,7 @@ import { useAnimatedPresence } from "../../components/ui/useAnimatedPresence.js"
 import { createAvatarSaveQueue, type AvatarSelectionState } from "./avatarSaveQueue.js";
 import { avatars, randomAvatar, type AvatarId } from "./avatars.js";
 
-export default function AvatarPicker({ avatarId, displayName, userId, onSave }: { avatarId: AvatarId; displayName: string; userId: string; onSave: (id: AvatarId) => Promise<void> }) {
+export default function AvatarPicker({ avatarId, displayName, onSave }: { avatarId: AvatarId; displayName: string; onSave: (id: AvatarId) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AvatarSelectionState>({ selected: avatarId, saving: false, error: "" });
   const cardRef = useRef<HTMLElement>(null);
@@ -36,7 +36,7 @@ export default function AvatarPicker({ avatarId, displayName, userId, onSave }: 
     <section ref={cardRef} className="account-profile-card" aria-label="Ваш профіль" style={{ "--avatar-tint": selectedAvatar.background } as CSSProperties}>
       <div className="account-profile-summary">
         <button ref={triggerRef} className="account-avatar-trigger" type="button" aria-label="Змінити іконку профілю" aria-expanded={open} aria-controls="account-avatar-options" onClick={() => setOpen((current) => !current)}><ProfileAvatar id={selected} size={64} /><span className="account-avatar-edit"><AppIcon name="settings" size={12} /></span></button>
-        <div className="account-profile-identity"><h2>{displayName}</h2><p><span>ID</span> <code>{userId}</code></p></div>
+        <div className="account-profile-identity"><h2>{displayName}</h2><p>Вхід через GitHub</p></div>
         <span className="account-profile-status" role="status">{saving ? "Зберігаємо…" : ""}</span>
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}

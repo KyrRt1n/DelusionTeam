@@ -105,13 +105,17 @@ export default function PlanningPage() {
 
   return (
     <main className="flow-page" id="top">
-      <section className="flow-panel planning-panel" aria-labelledby="planning-title">
-        <div className={`planning-orbit${isPending ? " is-running" : ""}`} aria-hidden="true">
-          <AppIcon key={step} name={STEP_ICONS[step] ?? "cooking"} />
+      <section className={`flow-panel planning-panel${failure ? " is-failed" : ""}`} aria-labelledby="planning-title">
+        <div className={`planning-orbit${isPending ? " is-running" : ""}${failure ? " is-failed" : ""}`} aria-hidden="true">
+          <AppIcon key={failure ? "failed" : step} name={failure ? "warning" : STEP_ICONS[step] ?? "cooking"} />
         </div>
         <div className="flow-heading">
-          <h1 id="planning-title">Готуємо ваш план</h1>
-          <p className="planning-caption" aria-live="polite">Крок {step + 1} з {PLANNING_STEPS.length} · {PLANNING_STEPS[step] ?? ""}</p>
+          <h1 id="planning-title">{failure ? "План не створено" : "Готуємо ваш план"}</h1>
+          {/* The stepper names the step; the caption only counts it (and stays polite for screen readers). */}
+          <p className="planning-caption" aria-live="polite">
+            {failure ? `Зупинилися на кроці ${step + 1} із ${PLANNING_STEPS.length}` : `Крок ${step + 1} із ${PLANNING_STEPS.length}`}
+            <span className="planning-caption-detail">{failure ? "" : ` · ${PLANNING_STEPS[step] ?? ""}`}</span>
+          </p>
         </div>
         <div className="planning-stepper" style={{ "--planning-step": step } as CSSProperties}>
           <GlassSurface className="planning-stepper-glass" elastic={false} blur={1.2} aria-hidden="true" />
@@ -130,7 +134,10 @@ export default function PlanningPage() {
         </div>
         {failure && (
           <>
-            <div className="field-error" role="alert">{failure.message}</div>
+            <div className={`flow-alert${failure.kind === "auth" ? " is-info" : ""}`} role="alert">
+              <AppIcon name={failure.kind === "auth" ? "user" : "warning"} />
+              <p>{failure.message}</p>
+            </div>
             {failure.suggestions && failure.suggestions.length > 0 && (
               <ul className="condition-advice">
                 {failure.suggestions.map((suggestion) => (
@@ -145,7 +152,7 @@ export default function PlanningPage() {
             )}
             <div className="flow-actions">
               <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
-              {failure.kind === "auth" && <SignInButtons withIcon />}
+              {failure.kind === "auth" && <SignInButtons className="primary-button" withIcon />}
               {failure.kind === "conditions" && <Button onClick={() => navigate(routes.conditions)}>Змінити умови</Button>}
               {failure.kind === "retry" && <Button onClick={start}><AppIcon name="refresh" /> Спробувати ще раз</Button>}
             </div>

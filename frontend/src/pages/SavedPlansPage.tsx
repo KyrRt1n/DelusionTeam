@@ -7,7 +7,7 @@ import ConfirmationModal from "../components/ui/ConfirmationModal.js";
 import { formatMoney } from "../features/mealPlan/demoData.js";
 import { MealPlanHttpError, type MealPlanListItem } from "../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../features/mealPlan/MealPlanProvider.js";
-import { formatDateTime, formatPortionScale, isPriceStale } from "../features/mealPlan/planFormat.js";
+import { formatDateTime, formatPortionScale, formatServings, isPriceStale } from "../features/mealPlan/planFormat.js";
 import { forgetCreatedPlan } from "../features/mealPlan/planSession.js";
 import { useDeletePlan, useMealPlanList } from "../features/mealPlan/useMealPlanApi.js";
 import SignInButtons from "../components/auth/SignInButtons.js";
@@ -36,7 +36,7 @@ function SavedPlanCard({ plan, deleting, onDelete }: { plan: MealPlanListItem; d
           {!plan.catalog.isDemoData && isPriceStale(plan.updatedAt) && <span title={`Ціни на ${formatDateTime(plan.updatedAt)}`}>ціни могли змінитися</span>}
           {Math.abs(plan.portionScale - 1) > 1e-9 && <span>порція {formatPortionScale(plan.portionScale)}</span>}
         </div>
-        <div className="plan-meta"><span><AppIcon name="servings" /> {plan.servings} порції</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>
+        <div className="plan-meta"><span><AppIcon name="servings" /> {formatServings(plan.servings)}</span><span><AppIcon name="wallet" /> бюджет {formatMoney(plan.budget)}</span></div>
         <div className="saved-plan-footer">
           <span>
             <small>Сума</small>
@@ -89,10 +89,8 @@ export default function SavedPlansPage() {
   return (
     <main className="secondary-page plans-page" id="top">
       <div className="secondary-heading-row">
-        <div>
-          <h1>Мої плани</h1>
-        </div>
-        <ButtonLink to={routes.store} onClick={startNewPlan}><AppIcon name="plus" /> Створити новий план</ButtonLink>
+        <h1>Мої плани</h1>
+        {view !== "unauthorized" && <ButtonLink to={routes.store} onClick={startNewPlan}><AppIcon name="plus" /> Створити новий план</ButtonLink>}
       </div>
 
       {view === "loading" && <div className="info-callout" role="status">Завантажуємо збережені плани…</div>}
@@ -101,7 +99,8 @@ export default function SavedPlansPage() {
         <section className="plans-empty" aria-labelledby="plans-auth-title">
           <AppIcon name="user" />
           <h2 id="plans-auth-title">Потрібен вхід</h2>
-          <SignInButtons />
+          <p>Увійдіть через GitHub, щоб бачити збережені плани й списки покупок.</p>
+          <SignInButtons className="primary-button" withIcon />
         </section>
       )}
 
@@ -118,11 +117,12 @@ export default function SavedPlansPage() {
         <section className="plans-empty" aria-labelledby="empty-plans-title">
           <AppIcon name="plans" />
           <h2 id="empty-plans-title">Збережених планів ще немає</h2>
+          <p>Після підбору страв план зі списком покупок збережеться тут автоматично.</p>
           <ButtonLink to={routes.store} onClick={startNewPlan}>Підібрати страви</ButtonLink>
         </section>
       )}
 
-      {deleteError && <div className="allergen-warning" role="alert">{deleteError}</div>}
+      {deleteError && <div className="page-error" role="alert"><AppIcon name="warning" size={18} /> <span>{deleteError}</span></div>}
 
       {view === "list" && (
         <section className="saved-plan-grid" aria-label="Збережені плани">

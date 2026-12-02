@@ -43,15 +43,15 @@ export default function RestrictionsPage() {
       <Progress step={3} />
       <section className="flow-panel" aria-labelledby="restrictions-title">
         <div className="flow-heading">
-          <p className="eyebrow">Крок 3 із 4</p>
+          <p className="eyebrow flow-step-count">Крок 3 із 4</p>
           <h1 id="restrictions-title">Ціль та харчові обмеження</h1>
         </div>
 
         {profile && (
           <div className="profile-card">
-            <span className="profile-avatar" aria-hidden="true">{profile.ageYears}</span>
-            <span><strong>{profile.isDemoProfile ? "Demo-профіль" : "Ваші параметри"}</strong><small>{profile.ageYears} років · {profile.heightCm} см · {profile.weightKg} кг{activity ? ` · ${activity} активність` : ""}</small></span>
-            <Link className="selected-pill" to={routes.profile}>Змінити</Link>
+            <span className="profile-avatar" aria-hidden="true"><AppIcon name="user" size={22} /></span>
+            <span><strong>{profile.isDemoProfile ? "Демо-профіль" : "Ваші параметри"}</strong><small>{profile.ageYears} років · {profile.heightCm} см · {profile.weightKg} кг{activity ? ` · ${activity} активність` : ""}</small></span>
+            <Link className="text-button" to={routes.profile}>Змінити</Link>
           </div>
         )}
 
@@ -79,12 +79,12 @@ export default function RestrictionsPage() {
         <div className="form-grid">
           <fieldset className="form-section exclusion-builder">
             <legend>Не хочу їсти</legend>
-            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<AppIcon name="close" /></button>)}</div>}
             <div className="exclusion-add-row">
               <input className="text-input" aria-label="Назва продукту, який слід виключити" aria-invalid={Boolean(exclusionError)} maxLength={40} value={exclusionCandidate} onChange={(event) => { setExclusionCandidate(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Наприклад, оливки" />
               <button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button>
             </div>
             {exclusionError && <small className="field-error" role="alert">{exclusionError}</small>}
+            {exclusions.length > 0 && <div className="exclusion-tags" aria-label="Виключені продукти">{exclusions.map((item) => <button type="button" key={item} aria-label={`Прибрати ${item}`} onClick={() => updateForm("exclusions", removeMealPlanExclusion(form.exclusions, item))}>{item}<AppIcon name="close" /></button>)}</div>}
           </fieldset>
           <label className="form-section">Додаткове побажання
             <textarea className="text-input" maxLength={280} value={form.wish} onChange={(event) => updateForm("wish", event.target.value)} placeholder="Необов’язково" />
