@@ -14,6 +14,7 @@ import {
   type BaseUnit,
 } from "../catalog/packages.js";
 import { hasDirectConflict } from "../allergens/allergenCheck.js";
+import { CATALOG_CONCURRENCY, mapLimited } from "../catalog/mapLimited.js";
 import { ProductDetailsCache, toPlannedProduct } from "../catalog/productSelection.js";
 import { matchesExclusion, normalizeExclusions } from "../planning/exclusions.js";
 import type { Allergen } from "../profile/types.js";
@@ -157,9 +158,11 @@ export class BasketService {
       if (isProductNotFound(error)) return lines;
       throw error;
     }
-    for (const candidate of candidates) {
-      if (!candidate.inStock || matchesExclusion(candidate.name, excluded)) continue;
-      const product = toPlannedProduct(candidate, await details.get(candidate.providerProductId));
+    // Details of every usable candidate are fetched a few at a time instead of one after another.
+    const usable = candidates.filter((candidate) => candidate.inStock && !matchesExclusion(candidate.name, excluded));
+    const fetched = await mapLimited(usable, CATALOG_CONCURRENCY, (candidate) => details.get(candidate.providerProductId));
+    for (const [index, candidate] of usable.entries()) {
+      const product = toPlannedProduct(candidate, fetched[index] ?? null);
       if (hasDirectConflict(allergens, product)) continue;
       try {
         const trial = lines.map((line): MatchedLine => {

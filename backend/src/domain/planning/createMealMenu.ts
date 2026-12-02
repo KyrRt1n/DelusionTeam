@@ -2,6 +2,7 @@ import { hasDirectConflict } from "../allergens/allergenCheck.js";
 import { BasketService } from "../basket/BasketService.js";
 import { CatalogMatcher } from "../catalog/CatalogMatcher.js";
 import { round3 } from "../catalog/packages.js";
+import { RequestCatalogCache } from "../catalog/RequestCatalogCache.js";
 import { computeDailyNutritionTarget, toPromptNutritionTargets } from "../nutrition/NutritionCalculator.js";
 import type { UserProfile } from "../profile/types.js";
 import { ConstraintValidator } from "./ConstraintValidator.js";
@@ -75,8 +76,10 @@ export async function createMealMenu(
   const library = planner.library(await options?.loadRecipes() ?? []);
   const exclusions = normalizeExclusions(profile.exclusions);
   const constraints = { allergens: profile.allergens, exclusions };
-  const matcher = new CatalogMatcher(context.catalog);
-  const basket = new BasketService(context.catalog);
+  // Pairs share products: one cache for the whole menu search keeps repeated catalog calls off the network.
+  const catalogCache = new RequestCatalogCache(context.catalog);
+  const matcher = new CatalogMatcher(catalogCache);
+  const basket = new BasketService(catalogCache);
   const matches = new Map<RecipeTemplate, MatchedDish | null>();
 
   async function matchWithConflicts(recipe: RecipeTemplate, source: RecipeSource): Promise<{ matched: MatchedDish | null; allergenConflicts: string[] }> {

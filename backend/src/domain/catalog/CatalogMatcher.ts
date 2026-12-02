@@ -7,26 +7,12 @@
 
 import { isProductNotFound, type IngredientQuery, type ProductMatch, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { MatchedLine, PlannedDish } from "../planning/types.js";
+import { CATALOG_CONCURRENCY, mapLimited } from "./mapLimited.js";
 import { ProductDetailsCache, rankCandidates, selectProduct, type SelectionConstraints } from "./productSelection.js";
 
 export { toPlannedProduct } from "./productSelection.js";
 
 const NO_CONSTRAINTS: SelectionConstraints = { allergens: [], exclusions: [] };
-/** Ingredients matched at the same time: keeps a real store's rate limit out of reach. */
-const CONCURRENCY = 3;
-
-async function mapLimited<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await run(items[index] as T);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
 
 export class CatalogMatcher {
   constructor(private readonly catalog: StoreCatalogPort) {}
@@ -42,7 +28,7 @@ export class CatalogMatcher {
     const found = await this.catalog.searchProducts(branchId, queries);
     const details = new ProductDetailsCache(this.catalog, branchId);
 
-    return mapLimited(entries, CONCURRENCY, async ({ dishId, ingredient }): Promise<MatchedLine> => {
+    return mapLimited(entries, CATALOG_CONCURRENCY, async ({ dishId, ingredient }): Promise<MatchedLine> => {
         const own = found.filter((match) => match.ingredientId === ingredient.ingredientId);
         const direct = await selectProduct(ingredient, own, constraints, details);
         if (direct) {
