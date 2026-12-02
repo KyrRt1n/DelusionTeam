@@ -5,6 +5,7 @@ import { checkAllergen } from "../../domain/allergens/allergenCheck.js";
 import { baseUnitOf } from "../../domain/catalog/packages.js";
 import { RECIPES } from "../../domain/planning/recipes.js";
 import { TRUSTED_RECIPE_HOSTS } from "../recipes/jsonLdRecipe.js";
+import { MockCatalogAdapter } from "./MockCatalogAdapter.js";
 import { MOCK_PRODUCTS } from "./mockCatalogData.js";
 
 // Every recipe must be plannable on the demo catalog: a missing or unit-incompatible product would
@@ -59,4 +60,34 @@ describe("recipe templates vs. the mock catalog", () => {
       }
     });
   }
+});
+
+// US-6.3: a replacement is an analogue of the same food, never a different food from a broad shelf.
+describe("mock catalog replacements are analogues", () => {
+  const adapter = new MockCatalogAdapter();
+  const replacementsOf = async (providerProductId: string) =>
+    (await adapter.findReplacements("vasylkivska", providerProductId)).map((product) => product.providerProductId);
+  const cases: Array<[string, string[]]> = [
+    ["mock-chicken-fillet-500", ["mock-chicken-wings-1000", "mock-chicken-thigh-450", "mock-chicken-thigh-1000"]],
+    ["mock-chicken-thigh-450", ["mock-chicken-fillet-500", "mock-chicken-wings-1000", "mock-chicken-breaded-400"]],
+    ["mock-veg-mix-400", ["mock-potato-1", "mock-potato-2"]],
+    ["mock-tomato-425", ["mock-canned-corn-340"]],
+    ["mock-rice-900", ["mock-buckwheat-400", "mock-buckwheat-800", "mock-buckwheat-green-500"]],
+    ["mock-cottage-350", ["mock-yogurt-270"]],
+    ["mock-milk-840g", ["mock-kefir-900"]],
+  ];
+  for (const [original, forbidden] of cases) {
+    it(`never replaces ${original} with a different food`, async () => {
+      const replacements = await replacementsOf(original);
+      for (const id of forbidden) expect(replacements, `${original} -> ${id}`).not.toContain(id);
+    });
+  }
+
+  it("keeps the documented demo alternatives", async () => {
+    expect(await replacementsOf("mock-chicken-fillet-500")).toEqual(expect.arrayContaining(["mock-chicken-breaded-400", "mock-turkey-fillet-450"]));
+    expect(await replacementsOf("mock-tuna-185")).toEqual(expect.arrayContaining(["mock-tuna-oil-160", "mock-sardine-240"]));
+    expect(await replacementsOf("mock-buckwheat-400")).toContain("mock-buckwheat-800");
+    // An over-budget rice dish still has a real rice analogue to cheapen to.
+    expect(await replacementsOf("mock-rice-900")).toEqual(["mock-rice-long-400"]);
+  });
 });

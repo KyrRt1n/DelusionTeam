@@ -17,7 +17,7 @@ import { hasDirectConflict } from "../allergens/allergenCheck.js";
 import { ProductDetailsCache, toPlannedProduct } from "../catalog/productSelection.js";
 import { matchesExclusion, normalizeExclusions } from "../planning/exclusions.js";
 import type { Allergen } from "../profile/types.js";
-import type { StoreCatalogPort } from "../ports/StoreCatalogPort.js";
+import { isProductNotFound, type ProductMatch, type StoreCatalogPort } from "../ports/StoreCatalogPort.js";
 import type { MatchedLine, PlannedDish, PlannedIngredient, PlannedProduct } from "../planning/types.js";
 
 export interface ShoppingItem {
@@ -124,8 +124,10 @@ export class BasketService {
 
   /**
    * One cheapening attempt (AC-US-6.2-02/03): swap the most expensive product for the best cheaper
-   * in-stock same-category replacement that does not match the user's exclusions. Catalog errors
-   * propagate to the caller. No second attempt; the result may still be over budget.
+   * in-stock same-category replacement that does not match the user's exclusions. A product the store
+   * cannot list replacements for (ProductNotFoundError) means "no cheaper option": the plan is returned
+   * unchanged (still over budget). Other catalog errors propagate to the caller. No second attempt; the
+   * result may still be over budget.
    * Candidates in direct conflict with the user's allergens are skipped like excluded ones.
    */
   async cheapenOnce(
@@ -148,7 +150,14 @@ export class BasketService {
     const excluded = normalizeExclusions(exclusions);
     const details = new ProductDetailsCache(this.catalog, branchId);
     const targetIngredient = target.ingredientIds.map((id) => ingredients.get(id)?.canonicalName).find(Boolean);
-    for (const candidate of await this.catalog.findReplacements(branchId, target.providerProductId, targetIngredient)) {
+    let candidates: ProductMatch[];
+    try {
+      candidates = await this.catalog.findReplacements(branchId, target.providerProductId, targetIngredient);
+    } catch (error) {
+      if (isProductNotFound(error)) return lines;
+      throw error;
+    }
+    for (const candidate of candidates) {
       if (!candidate.inStock || matchesExclusion(candidate.name, excluded)) continue;
       const product = toPlannedProduct(candidate, await details.get(candidate.providerProductId));
       if (hasDirectConflict(allergens, product)) continue;

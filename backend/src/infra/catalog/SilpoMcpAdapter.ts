@@ -178,6 +178,11 @@ export class SilpoMcpAdapter implements StoreCatalogPort {
     return Promise.reject(new CartWriteUnsupportedError("silpo"));
   }
 
+  /** Releases the user's MCP session; the session also closes by itself when idle. */
+  async close(): Promise<void> {
+    await this.mcp.close?.();
+  }
+
   private remember(product: SilpoProduct): void {
     if (product.companyId) this.companies.set(product.id, product.companyId);
   }
