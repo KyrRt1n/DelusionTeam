@@ -13,8 +13,8 @@ import type { MatchedLine, MealSlot, PlannedDish, RecipeTemplate, StoredMealPlan
 
 /** Alternatives shown for one dish. */
 export const MAX_DISH_ALTERNATIVES = 3;
-/** Recipes matched against the store per request (each costs catalog calls). */
-export const MAX_ALTERNATIVE_CANDIDATES = 6;
+/** Recipes matched against the store per request at most, matched or not (each costs catalog calls). */
+export const MAX_ALTERNATIVE_ATTEMPTS = 18;
 
 export class DishNotInPlanError extends Error {
   constructor(readonly dishId: string) {
@@ -88,6 +88,22 @@ export async function matchRecipe(
     return product ? !hasDirectConflict(constraints.allergens, product) : ingredient.optional;
   });
   return complete ? { dish, lines } : null;
+}
+
+/**
+ * Up to MAX_DISH_ALTERNATIVES matched alternatives, in candidate order. Recipes the store cannot supply do not
+ * take a place; MAX_ALTERNATIVE_ATTEMPTS bounds the match calls.
+ */
+export async function collectAlternatives(
+  candidates: readonly RecipeTemplate[], match: (recipe: RecipeTemplate) => Promise<MatchedDish | null>,
+): Promise<DishAlternative[]> {
+  const alternatives: DishAlternative[] = [];
+  for (const recipe of candidates.slice(0, MAX_ALTERNATIVE_ATTEMPTS)) {
+    const matched = await match(recipe);
+    if (matched) alternatives.push(toAlternative(recipe, matched));
+    if (alternatives.length === MAX_DISH_ALTERNATIVES) break;
+  }
+  return alternatives;
 }
 
 export function costOf(lines: readonly MatchedLine[]): number {

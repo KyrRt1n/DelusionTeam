@@ -62,6 +62,17 @@ describe("PortionEstimator (US-5.8)", () => {
     expect(resizeDishes([eggs], 0.1)[0]?.ingredients[0]?.amount).toBe(1);
   });
 
+  it("scales a fraction of a piece instead of jumping to a whole one", () => {
+    const egg = (amount: number): PlannedDish => ({
+      ...dishWith(1), ingredients: [{ ingredientId: "e", canonicalName: "яйця курячі", amount, unit: "pcs", optional: false }],
+    });
+    expect(resizeDishes([egg(0.25)], 0.9)[0]?.ingredients[0]?.amount).toBe(0.225);
+    expect(resizeDishes([egg(0.5)], 0.9)[0]?.ingredients[0]?.amount).toBe(0.45);
+    expect(resizeDishes([egg(0.5)], 1.1)[0]?.ingredients[0]?.amount).toBe(0.55);
+    const smaller = resizeDishes([egg(0.25)], 0.9);
+    expect(resizeDishes(smaller, 1)[0]?.ingredients[0]?.amount).toBe(0.25);
+  });
+
   it("re-evaluates the budget after a larger portion (US-6.2)", () => {
     const dishes = resizeDishes([dishWith(900)], 1.2);
     const list = BasketService.buildShoppingList(dishes, resizeLines(dishes, [lineFor(2)]), 100);

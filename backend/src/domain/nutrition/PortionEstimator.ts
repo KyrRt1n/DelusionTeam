@@ -37,10 +37,14 @@ export function canResize(current: number, direction: ResizeDirection): boolean 
   return next >= MIN_PORTION_SCALE && next <= MAX_PORTION_SCALE;
 }
 
-/** Pieces (eggs, bananas) stay whole: at least one, rounded to the nearest piece. */
+/**
+ * Pieces (eggs, bananas) stay whole: at least one, rounded to the nearest piece. A recipe that uses less than
+ * one piece (a quarter of an egg) keeps scaling the fraction, so "Менше" never raises it to a whole piece.
+ */
 function scaledAmount(base: number, unit: PlannedDish["ingredients"][number]["unit"], scale: number): number {
   const value = base * scale;
-  return unit === "pcs" ? Math.max(1, Math.round(value)) : round3(value);
+  if (unit !== "pcs" || base < 1) return round3(value);
+  return Math.max(1, Math.round(value));
 }
 
 export function resizeDishes(dishes: PlannedDish[], scale: number): PlannedDish[] {

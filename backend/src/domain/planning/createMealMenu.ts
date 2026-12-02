@@ -20,8 +20,10 @@ export interface MealMenuOptions {
   generator: RecipeGenerator;
 }
 
-/** Ready recipes considered per plan; see the comment where it is applied. */
+/** Matched ready recipes considered per plan; see the comment where it is applied. */
 export const MAX_READY_CANDIDATES = 8;
+/** Ready recipes matched against the store per plan at most, matched or not. */
+export const MAX_READY_ATTEMPTS = MAX_READY_CANDIDATES * 3;
 
 type MatchedDish = { dish: PlannedDish; lines: MatchedLine[] };
 type Menu = { dishes: PlannedDish[]; lines: MatchedLine[]; totalPrice: number; isOverBudget: boolean };
@@ -107,20 +109,42 @@ export async function createMealMenu(
 
   // Every candidate costs catalog searches, product details and replacement lookups (network calls with Silpo),
   // and pairs grow quadratically. Recipes come least recently used first, so a bounded window still reaches every
-  // recipe over a few plans.
+  // recipe over a few plans. Only recipes the store can supply take a window place (an out-of-stock recipe never
+  // enters the history, so it would hold its place forever); MAX_READY_ATTEMPTS bounds the match calls.
   // US-4.4: recipes that pass the conditions but still fail point at the store's products, not the conditions.
   const noMatch = () => new NoMatchingDishesError(suggestRelaxations(library, profile, planner.eligible(profile, library).length));
   const eligible = planner.eligible(profile, library, recentPlans)
-    .filter((recipe) => validAmounts(recipe, profile.servings))
-    .slice(0, MAX_READY_CANDIDATES);
+    .filter((recipe) => validAmounts(recipe, profile.servings));
+  const window: Array<{ recipe: RecipeTemplate; part: MatchedDish }> = [];
+  let cursor = 0;
+  /** Recipes matched past the window, matched or not, as long as the attempt budget allows. */
+  async function nextMatchable(): Promise<{ recipe: RecipeTemplate; part: MatchedDish } | undefined> {
+    while (cursor < eligible.length && cursor < MAX_READY_ATTEMPTS) {
+      const recipe = eligible[cursor];
+      cursor += 1;
+      if (!recipe) continue;
+      const part = await match(recipe, "template");
+      if (part) return { recipe, part };
+    }
+    return undefined;
+  }
+  async function windowAt(index: number): Promise<{ recipe: RecipeTemplate; part: MatchedDish } | undefined> {
+    while (window.length <= index && window.length < MAX_READY_CANDIDATES) {
+      const next = await nextMatchable();
+      if (!next) break;
+      window.push(next);
+    }
+    return window[index];
+  }
   let ready: MatchedDish | null = null;
   let readyMenu: Menu | null = null;
   let sameSlotMenu: Menu | null = null;
   let overBudgetPair: Menu | null = null;
   let overBudgetSingle: Menu | null = null;
-  for (const [index, recipe] of eligible.entries()) {
-    const first = await match(recipe, "template");
-    if (!first) continue;
+  for (let index = 0; ; index += 1) {
+    const current = await windowAt(index);
+    if (!current) break;
+    const { recipe, part: first } = current;
     if (!readyMenu) {
       const single = await assemble([first]);
       if (!single.isOverBudget) {
@@ -130,12 +154,13 @@ export async function createMealMenu(
         overBudgetSingle = cheaper(overBudgetSingle, single);
       }
     }
-    for (const partner of eligible.slice(index + 1)) {
+    for (let partnerIndex = index + 1; ; partnerIndex += 1) {
+      const next = await windowAt(partnerIndex);
+      if (!next) break;
+      const { recipe: partner, part: second } = next;
       const sameSlot = recipe.mealSlot === partner.mealSlot;
       if (sameSlot && sameSlotMenu) continue;
       if (JSON.stringify(recipeIdentity(recipe, recipe.steps)) === JSON.stringify(recipeIdentity(partner, partner.steps))) continue;
-      const second = await match(partner, "template");
-      if (!second) continue;
       const pair = await assemble([first, second]);
       if (!pair.isOverBudget) {
         if (!sameSlot) return pair;
@@ -146,6 +171,18 @@ export async function createMealMenu(
     }
   }
   if (sameSlotMenu) return sameSlotMenu;
+  // No in-budget dish in the window: a single ready dish past it still beats an over-budget menu.
+  while (!readyMenu) {
+    const next = await nextMatchable();
+    if (!next) break;
+    const single = await assemble([next.part]);
+    if (single.isOverBudget) {
+      overBudgetSingle = cheaper(overBudgetSingle, single);
+    } else {
+      readyMenu = single;
+      ready = next.part;
+    }
+  }
   const overBudgetReady = overBudgetPair ?? overBudgetSingle;
   if (!options) {
     if (readyMenu) return readyMenu;
@@ -170,6 +207,7 @@ export async function createMealMenu(
   const nutritionTargets = toPromptNutritionTargets(computeDailyNutritionTarget(profile));
   const deadline = performance.now() + 60_000;
   let overBudgetCodex: Menu | null = null;
+  let inBudgetCodex: Menu | null = null;
   let repairUsed = false;
   let pendingRepair: RepairFeedback | undefined;
 
@@ -270,7 +308,8 @@ export async function createMealMenu(
     }
     const menu = await assemble(selected);
     if (menu.isOverBudget) {
-      if (readyMenu) {
+      // An in-budget menu (ready, or one kept Codex dish) beats any over-budget one.
+      if (readyMenu || inBudgetCodex) {
         run.outcome = "plan_ineligible";
         break;
       }
@@ -290,10 +329,13 @@ export async function createMealMenu(
       run.outcome = "accepted";
       return { ...menu, generationAttempts };
     }
+    // One new dish (the other draft was a duplicate) that fits the budget: kept in case the retry fails.
+    inBudgetCodex = menu;
     run.outcome = "duplicates";
   }
 
   if (readyMenu) return { ...readyMenu, generationAttempts };
+  if (inBudgetCodex) return { ...inBudgetCodex, generationAttempts };
   const overBudgetFallback = bestOverBudget(overBudgetReady, overBudgetCodex);
   if (overBudgetFallback) return { ...overBudgetFallback, generationAttempts };
   throw noMatch();
