@@ -1,11 +1,10 @@
 import { useParams } from "react-router-dom";
 
-import chickenPhoto from "../../assets/images/chicken-buckwheat.webp";
-import omelettePhoto from "../../assets/images/tuna-omelette.webp";
 import { planRoutes, routes } from "../../app/routes.js";
 import AllergenWarnings from "../../components/mealPlan/AllergenWarnings.js";
 import DishAlternatives from "../../components/mealPlan/DishAlternatives.js";
 import DishCost from "../../components/mealPlan/DishCost.js";
+import DishPhoto from "../../components/mealPlan/DishPhoto.js";
 import NutritionPanel from "../../components/mealPlan/NutritionPanel.js";
 import { PlanSavedNote, PlanStoreNote } from "../../components/mealPlan/PlanContextNotes.js";
 import { planQueryMessage } from "../../components/mealPlan/PlanMessage.js";
@@ -15,11 +14,6 @@ import { AppIcon } from "../../components/ui/AppIcon.js";
 import { ButtonLink } from "../../components/ui/Button.js";
 import { formatAppliance, formatNutrient, formatNutritionSource, formatServings, formatSlot, pluralUk } from "../../features/mealPlan/planFormat.js";
 import { useMealPlanResult } from "../../features/mealPlan/useMealPlanApi.js";
-
-const dishPhotos = new Map([
-  ["Куряче філе з гречкою та овочами", chickenPhoto],
-  ["Омлет з тунцем та зеленню", omelettePhoto],
-]);
 
 /** Every fallback reason reads the same to the user: the details are for the logs, not for the menu. */
 const fallbackMessage = "Не вдалося скласти новий рецепт. Показуємо готову страву, що відповідає вашим умовам.";
@@ -61,12 +55,9 @@ export default function PlanResultPage() {
           <PortionControls plan={plan} />
 
           <div className="meal-grid plan-result-meals">
-            {plan.dishes.map((dish) => {
-              const photo = dishPhotos.get(dish.title);
-              return <article className="meal-card" key={dish.dishId}>
-                {photo
-                  ? <img className="plan-meal-photo" src={photo} alt="" loading="lazy" />
-                  : <div className="plan-meal-photo plan-meal-photo--empty" aria-hidden="true"><AppIcon name="cooking" size={40} /></div>}
+            {plan.dishes.map((dish) => (
+              <article className="meal-card" key={dish.dishId}>
+                <DishPhoto dish={dish} />
                 <div className="meal-content">
                   <div className="detail-badges">
                     <span>{formatSlot(dish.mealSlot)}</span>
@@ -84,8 +75,8 @@ export default function PlanResultPage() {
                   <DishAlternatives planId={planId} dishId={dish.dishId} dishTitle={dish.title} />
                   <ButtonLink variant="secondary" to={planRoutes.dish(planId, dish.dishId)}>Переглянути страву <AppIcon name="arrow-right" size={17} /></ButtonLink>
                 </div>
-              </article>;
-            })}
+              </article>
+            ))}
           </div>
 
           <NutritionPanel nutrition={plan.nutrition} label="Поживність плану на порцію" />
