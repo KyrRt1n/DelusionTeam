@@ -1,6 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getPreferences, PreferencesHttpError, savePreferences, type ProfileUpdate } from "./preferencesClient.js";
+import { useDebouncedValue } from "../branches/useBranches.js";
+
+import { getNutritionTarget, getPreferences, PreferencesHttpError, savePreferences, type ProfileUpdate } from "./preferencesClient.js";
 
 export const preferencesKey = ["preferences"] as const;
 
@@ -22,4 +24,20 @@ export function useSavePreferences() {
       throw error;
     }
   };
+}
+
+/**
+ * Live daily target for the profile draft (US-3.3b): asked from the backend after typing pauses, only for a draft
+ * that passes the profile's own validation (`enabled`). The last numbers stay visible while the next ones load.
+ */
+export function useNutritionTarget(profile: ProfileUpdate, enabled: boolean) {
+  const draft = useDebouncedValue(profile, 400);
+  return useQuery({
+    queryKey: ["nutrition-target", draft] as const,
+    queryFn: () => getNutritionTarget(draft),
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    retry: false,
+  });
 }

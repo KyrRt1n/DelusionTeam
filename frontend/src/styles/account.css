@@ -597,3 +597,21 @@
 
 .nutrition-override { display: grid; gap: 14px; }
 .nutrition-override .field-help { margin: 0; }
+
+.profile-presets { display: grid; gap: 12px; margin-bottom: 20px; }
+.profile-presets h2, .profile-presets p { margin: 0; }
+.profile-presets > p { color: var(--color-muted); }
+.profile-presets-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.profile-preset { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-mint-soft); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.profile-preset:hover, .profile-preset:focus-visible { border-color: #7ec29a; }
+.profile-preset small { color: var(--color-muted); }
+.goal-target { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--color-mint-soft); }
+.goal-target-total { margin: 0; }
+.goal-target-total strong { font-size: 24px; }
+.goal-target-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.goal-target-macros div { padding: 8px 10px; border-radius: 10px; background: var(--color-cream); }
+.goal-target-macros dt { color: var(--color-muted); font-size: 13px; }
+.goal-target-macros dd { margin: 0; font-weight: 700; }
+.goal-target-steps { margin: 0; padding-left: 20px; color: var(--color-muted); font-size: 14px; }
+.settings-goal-summary { margin: 0 0 12px; }
+@media (max-width: 640px) { .profile-presets-options { grid-template-columns: 1fr; } }

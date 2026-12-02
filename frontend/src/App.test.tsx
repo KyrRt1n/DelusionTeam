@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import App from "./App.js";
+import SignInButtons from "./components/auth/SignInButtons.js";
+import { authMethodsKey } from "./features/auth/authClient.js";
+import { GoalTargetBreakdown } from "./pages/PersonalProfilePage.js";
 import { routes } from "./app/routes.js";
 import { normalizeCookingTimeLimit } from "./features/mealPlan/demoData.js";
 import { initialProfile, type PreferencesResult } from "./features/preferences/preferencesClient.js";
@@ -28,7 +31,12 @@ describe("manual nutrition targets (US-3.5)", () => {
   it("AC-US-3.5-01 offers goal-based targets by default and shows saved manual targets", () => {
     const byGoal = renderRoute(routes.profile, { status: "ready", profile: loadedProfile });
     expect(byGoal).toContain("Добова ціль калорій і БЖВ");
-    expect(byGoal).toContain("рахуються за вашими параметрами");
+    expect(byGoal).toContain("Рахуємо норму калорій…");
+    expect(byGoal).toContain("Ціль харчування");
+    expect(byGoal).toContain("Набір маси");
+    expect(byGoal).toContain("Швидке заповнення");
+    expect(byGoal).toContain("Студент");
+    expect(byGoal).toContain("Спортсмен");
     expect(byGoal).not.toContain("profile-override-kcal");
 
     const manualOverride = { kcal: 2000, proteinG: 120, fatG: 60, carbsG: 245 };
@@ -39,6 +47,28 @@ describe("manual nutrition targets (US-3.5)", () => {
 
     const settings = renderRoute(routes.settings, { status: "ready", profile: { ...loadedProfile, manualOverride } });
     expect(settings).toContain("Власна ціль: 2000 ккал");
+    expect(settings).toContain("Ціль і норма калорій");
+    expect(settings).not.toContain("Ціль раціону");
+  });
+
+  it("explains the goal-based target with the computed numbers, not a promise to compute", () => {
+    const html = renderToStaticMarkup(
+      <GoalTargetBreakdown goalLabel="Набір маси" target={{ bmrKcal: 1800, tdeeKcal: 2790, targetKcal: 3138.8, targetProteinG: 220.6, targetFatG: 98.1, targetCarbsG: 361, isManualOverride: false }} />,
+    ).replace(/\u00a0|\u202f/g, " ");
+    expect(html).toContain("3 139 ккал");
+    expect(html).toContain("221 г");
+    expect(html).toContain("Базовий обмін (BMR)");
+    expect(html).toContain("1 800 ккал");
+    expect(html).toContain("(TDEE): 2 790 ккал");
+    expect(html).toContain("Ціль «Набір маси»: +12,5%");
+  });
+
+  it("signs in only through GitHub, without demo-account buttons, even when the server allows demo sign-in", () => {
+    const client = new QueryClient();
+    client.setQueryData(authMethodsKey, { github: true, demo: true });
+    const html = renderToStaticMarkup(<QueryClientProvider client={client}><SignInButtons /></QueryClientProvider>);
+    expect(html).toContain('href="/api/auth/github"');
+    expect(html).not.toContain("Увійти як");
   });
 });
 
