@@ -54,13 +54,15 @@ export function PlanLoading() {
 /** Shared loading/error/not-found rendering for the pages backed by GET /api/meal-plans/:id. */
 export function planQueryMessage(query: { isPending: boolean; isError: boolean; error: unknown; data: unknown }): ReactNode {
   if (query.isPending) return <PlanLoading />;
-  if (query.isError) {
-    return query.error instanceof MealPlanHttpError && query.error.status === 401
-      ? <PlanMessage title="Потрібен вхід" text="Щоб побачити збережений план, увійдіть через GitHub.">
-          <SignInButtons />
-        </PlanMessage>
-      : <PlanMessage title="Не вдалося завантажити план" text="Оновіть сторінку." />;
+  if (query.isError && query.error instanceof MealPlanHttpError && query.error.status === 401) {
+    return (
+      <PlanMessage title="Потрібен вхід" text="Щоб побачити збережений план, увійдіть через GitHub.">
+        <SignInButtons />
+      </PlanMessage>
+    );
   }
+  // A failed background refetch keeps the plan that is already loaded on screen.
+  if (query.isError && query.data === undefined) return <PlanMessage title="Не вдалося завантажити план" text="Оновіть сторінку." />;
   if (query.data === null) return <PlanMessage title="План не знайдено" text="Такого плану немає у вашому акаунті." />;
   return null;
 }

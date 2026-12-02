@@ -34,8 +34,11 @@ describe("condition advice (US-4.4)", () => {
     expect(applySuggestion(form, { kind: "remove_exclusion", exclusion: "гриби", recipeCount: 1 })?.exclusions).toBe("тунець");
   });
 
-  it("leaves store changes and appliances outside the wizard to their own pages", () => {
+  it("leaves store changes to the store step", () => {
     expect(applySuggestion(form, { kind: "change_store", recipeCount: 3 })).toBeNull();
-    expect(applySuggestion(form, { kind: "add_appliances", appliances: ["slow_cooker"], recipeCount: 1 })).toBeNull();
+  });
+
+  it("applies every profile appliance in the wizard, so a later save cannot undo a Settings change", () => {
+    expect(applySuggestion(form, { kind: "add_appliances", appliances: ["slow_cooker", "air_fryer"], recipeCount: 1 })?.appliances).toEqual(["Мікрохвильовка", "Мультиварка", "Аерогриль"]);
   });
 });

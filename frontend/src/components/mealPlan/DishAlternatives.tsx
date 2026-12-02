@@ -8,14 +8,27 @@ import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import { AppIcon } from "../ui/AppIcon.js";
 import { Button } from "../ui/Button.js";
 
-function replaceErrorMessage(error: unknown): string {
+const SESSION_EXPIRED = "Сесія завершилася. Увійдіть через GitHub і спробуйте ще раз.";
+
+export function replaceErrorMessage(error: unknown): string {
   if (error instanceof MealPlanHttpError) {
+    if (error.status === 401) return SESSION_EXPIRED;
     if (error.code === "NO_MATCHING_DISHES") return "Ця страва вже не підходить під умови або товари закінчились. Оберіть іншу.";
     if (error.status === 409) return "План щойно змінився. Спробуйте ще раз.";
     const catalog = catalogErrorMessage(error.status);
     if (catalog) return catalog;
   }
   return "Не вдалося замінити страву. План не змінено.";
+}
+
+/** Loading the list changes nothing, so its failure never talks about a replacement. */
+export function alternativesErrorMessage(error: unknown): string {
+  if (error instanceof MealPlanHttpError) {
+    if (error.status === 401) return SESSION_EXPIRED;
+    const catalog = catalogErrorMessage(error.status);
+    if (catalog) return catalog;
+  }
+  return "Не вдалося знайти інші страви. Спробуйте ще раз.";
 }
 
 /** US-5.1: «Інша страва» — up to three ready recipes that fit the conditions, with the cost at this store. */
@@ -33,7 +46,7 @@ export default function DishAlternatives({ planId, dishId, dishTitle }: { planId
       {open && (
         <div className="dish-alternatives-panel" id={panelId} aria-label={`Інші страви замість «${dishTitle}»`}>
           {query.isPending && <p role="status">Шукаємо страви під ваші умови й товари в магазині…</p>}
-          {query.isError && <p className="field-error" role="alert">{replaceErrorMessage(query.error)} <Button variant="text" onClick={() => void query.refetch()}>Спробувати ще раз</Button></p>}
+          {query.isError && <p className="field-error" role="alert">{alternativesErrorMessage(query.error)} <Button variant="text" onClick={() => void query.refetch()}>Спробувати ще раз</Button></p>}
           {query.data?.length === 0 && <p role="status">Інших страв під ці умови в цьому магазині немає. Змініть умови в налаштуваннях, щоб побачити більше варіантів.</p>}
           {query.data && query.data.length > 0 && (
             <ul>

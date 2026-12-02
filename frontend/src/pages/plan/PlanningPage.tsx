@@ -8,12 +8,14 @@ import { applySuggestion, describeSuggestion, parseConditionSuggestions, type Co
 import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
+import type { MealPlanForm } from "../../features/mealPlan/types.js";
+import { validateMealPlanConditions } from "../../features/mealPlan/validation.js";
 import { useCreatePlan } from "../../features/mealPlan/useMealPlanApi.js";
 import { catalogErrorMessage } from "../../features/silpo/catalogErrors.js";
 import SignInButtons from "../../components/auth/SignInButtons.js";
 import GlassSurface from "../../components/ui/GlassSurface.js";
 
-export type PlanningFailure = { kind: "auth" | "conditions" | "retry"; message: string; suggestions?: ConditionSuggestion[] };
+export type PlanningFailure = { kind: "auth" | "conditions" | "store" | "retry"; message: string; suggestions?: ConditionSuggestion[] };
 
 export function describePlanningFailure(error: unknown): PlanningFailure {
   if (error instanceof MealPlanHttpError) {
@@ -28,10 +30,23 @@ export function describePlanningFailure(error: unknown): PlanningFailure {
         suggestions,
       };
     }
+    // The branch is not in the user's current catalog (e.g. Silpo was linked or dropped in another tab): a retry cannot help.
+    if (error.status === 400 && error.details?.["field"] === "branchId") {
+      return { kind: "store", message: "Обраний магазин більше недоступний. Будь ласка, оберіть інший магазин." };
+    }
     const catalog = catalogErrorMessage(error.status);
     if (catalog) return { kind: "retry", message: catalog };
   }
   return { kind: "retry", message: "Не вдалося створити план. Перевірте з'єднання й спробуйте ще раз." };
+}
+
+/**
+ * What must be fixed before a plan request may be sent, or null. The planning page can be reached by browser
+ * Back/Forward with a draft the wizard would reject, so it checks the same rules as the wizard steps.
+ */
+export function planningBlocker(form: MealPlanForm): "store" | "conditions" | null {
+  if (!hasSelectedStore(form)) return "store";
+  return Object.keys(validateMealPlanConditions(form)).length > 0 ? "conditions" : null;
 }
 
 export const PLANNING_STEPS = [
@@ -78,8 +93,14 @@ export default function PlanningPage() {
 
   const start = useCallback(() => {
     // Without a branch from GET /api/branches there is nothing to plan against: back to the store step.
-    if (!hasSelectedStore(form)) {
+    // Invalid conditions would only end in a 400 from PUT /api/preferences: back to the conditions step.
+    const blocker = planningBlocker(form);
+    if (blocker === "store") {
       navigate(routes.store, { replace: true });
+      return;
+    }
+    if (blocker === "conditions") {
+      navigate(routes.conditions, { replace: true, state: { validateConditions: true } });
       return;
     }
     mutate(form, { onSuccess: (plan) => navigate(planRoutes.result(plan.mealPlanId), { replace: true }) });
@@ -94,13 +115,17 @@ export default function PlanningPage() {
 
   const failure = isError ? describePlanningFailure(error) : null;
 
+  // Leaving the failure screen replaces /plan/creating in history, so browser Back never lands on it and
+  // silently sends another plan request the user did not confirm.
+  const leave = (to: string, state: unknown = null) => navigate(to, { replace: true, state });
+
   const apply = (suggestion: ConditionSuggestion) => {
     const next = applySuggestion(form, suggestion);
-    if (!next) return navigate(suggestion.kind === "change_store" ? routes.store : routes.settings);
+    if (!next) return leave(suggestion.kind === "change_store" ? routes.store : routes.settings);
     updateForm("maxMinutes", next.maxMinutes);
     updateForm("appliances", next.appliances);
     updateForm("exclusions", next.exclusions);
-    navigate(routes.review);
+    leave(routes.review);
   };
 
   return (
@@ -151,9 +176,10 @@ export default function PlanningPage() {
               </ul>
             )}
             <div className="flow-actions">
-              <Button variant="secondary" onClick={() => navigate(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
+              <Button variant="secondary" onClick={() => leave(routes.review)}><AppIcon name="arrow-left" /> До перевірки</Button>
               {failure.kind === "auth" && <SignInButtons className="primary-button" withIcon />}
-              {failure.kind === "conditions" && <Button onClick={() => navigate(routes.conditions)}>Змінити умови</Button>}
+              {failure.kind === "conditions" && <Button onClick={() => leave(routes.conditions)}>Змінити умови</Button>}
+              {failure.kind === "store" && <Button onClick={() => leave(routes.store)}>Обрати магазин</Button>}
               {failure.kind === "retry" && <Button onClick={start}><AppIcon name="refresh" /> Спробувати ще раз</Button>}
             </div>
           </>

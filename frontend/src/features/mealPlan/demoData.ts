@@ -1,6 +1,8 @@
+import { preferenceAppliances } from "../preferences/demoPreferences.js";
 import type { MealPlanForm } from "./types.js";
 
-export const applianceOptions = ["Плита", "Духовка", "Мікрохвильовка", "Блендер"] as const;
+/** Every profile appliance, so each one prefilled from the profile is visible and removable in the wizard. */
+export const applianceOptions: readonly string[] = preferenceAppliances.map((option) => option.label);
 export const timeOptions = [
   { value: 15, label: "15 хв" },
   { value: 30, label: "30 хв" },

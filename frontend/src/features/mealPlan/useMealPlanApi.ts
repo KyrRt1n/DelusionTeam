@@ -22,10 +22,23 @@ export const mealPlanKey = (id: string) => ["meal-plan", id] as const;
 export const mealPlanListKey = ["meal-plans"] as const;
 export const productCardKey = (planId: string, providerProductId: string) => ["meal-plan", planId, "product", providerProductId] as const;
 
-/** One cache entry per plan: result, dish and shopping-list pages all read it, so an update shows everywhere. */
+export const dishAlternativesKey = (planId: string) => ["meal-plan", planId, "alternatives"] as const;
+
+/**
+ * One cache entry per plan: result, dish and shopping-list pages all read it, so an update shows everywhere.
+ * Concurrent mutations may answer out of order, so an older snapshot never replaces a newer cached one.
+ */
 function storePlan(client: QueryClient, plan: MealPlanResult) {
-  client.setQueryData(mealPlanKey(plan.mealPlanId), plan);
+  client.setQueryData<MealPlanResult | null>(mealPlanKey(plan.mealPlanId), (current) =>
+    current && Date.parse(current.updatedAt) > Date.parse(plan.updatedAt) ? current : plan,
+  );
   void client.invalidateQueries({ queryKey: mealPlanListKey });
+}
+
+/** Alternative costs depend on the plan's portion scale and products, so every plan change drops them. */
+function storeChangedPlan(client: QueryClient, planId: string, plan: MealPlanResult) {
+  storePlan(client, plan);
+  void client.invalidateQueries({ queryKey: dishAlternativesKey(planId) });
 }
 
 export function useCreatePlan() {
@@ -62,12 +75,12 @@ type Request = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
  */
 export const resizeMutationOptions = (client: QueryClient, planId: string, request?: Request) => ({
   mutationFn: (direction: ResizeDirection) => resizeMealPlan(planId, direction, request),
-  onSuccess: (plan: MealPlanResult) => storePlan(client, plan),
+  onSuccess: (plan: MealPlanResult) => storeChangedPlan(client, planId, plan),
 });
 
 export const replaceMutationOptions = (client: QueryClient, planId: string, request?: Request) => ({
   mutationFn: (ingredientId: string) => replaceProduct(planId, ingredientId, request),
-  onSuccess: (plan: MealPlanResult) => storePlan(client, plan),
+  onSuccess: (plan: MealPlanResult) => storeChangedPlan(client, planId, plan),
 });
 
 export function useResizePlan(planId: string) {
@@ -83,7 +96,7 @@ export function useReplaceProduct(planId: string) {
 /** US-5.1: alternatives are read when the user asks for another dish, never in the background. */
 export function useDishAlternatives(planId: string, dishId: string | null) {
   return useQuery({
-    queryKey: ["meal-plan", planId, "alternatives", dishId ?? ""] as const,
+    queryKey: [...dishAlternativesKey(planId), dishId ?? ""] as const,
     queryFn: () => getDishAlternatives(planId, dishId ?? ""),
     enabled: Boolean(dishId),
     staleTime: 60_000,
@@ -93,10 +106,7 @@ export function useDishAlternatives(planId: string, dishId: string | null) {
 
 export const replaceDishMutationOptions = (client: QueryClient, planId: string, request?: Request) => ({
   mutationFn: ({ dishId, recipeId }: { dishId: string; recipeId: string }) => replaceDish(planId, dishId, recipeId, request),
-  onSuccess: (plan: MealPlanResult) => {
-    storePlan(client, plan);
-    void client.invalidateQueries({ queryKey: ["meal-plan", planId, "alternatives"] });
-  },
+  onSuccess: (plan: MealPlanResult) => storeChangedPlan(client, planId, plan),
 });
 
 export function useReplaceDish(planId: string) {
