@@ -5,7 +5,7 @@ import { planRoutes, routes } from "../../app/routes.js";
 import { AppIcon, type AppIconName } from "../../components/ui/AppIcon.js";
 import { Button } from "../../components/ui/Button.js";
 import { applySuggestion, describeSuggestion, parseConditionSuggestions, type ConditionSuggestion } from "../../features/mealPlan/conditionAdvice.js";
-import { MealPlanHttpError } from "../../features/mealPlan/mealPlanClient.js";
+import { MealPlanHttpError, type PlanningProgress } from "../../features/mealPlan/mealPlanClient.js";
 import { useMealPlan } from "../../features/mealPlan/MealPlanProvider.js";
 import { hasSelectedStore } from "../../features/mealPlan/planningDraft.js";
 import type { MealPlanForm } from "../../features/mealPlan/types.js";
@@ -58,37 +58,42 @@ export const PLANNING_STEPS = [
 
 const STEP_ICONS = ["save", "cooking", "search", "wallet"] as const satisfies readonly AppIconName[];
 
-/**
- * The backend answers once, so the steps are paced by elapsed time: an approximation that keeps the screen
- * alive while the store catalog responds. The last step stays active until the plan arrives.
- */
-const STEP_STARTS_MS = [0, 700, 1800, 4000] as const;
+/** Before the backend's first report the wizard conditions are being saved (step 1). */
+const STAGE_STEPS = { dishes: 1, products: 2, basket: 3 } as const satisfies Record<PlanningProgress["stage"], number>;
 
-export function activePlanningStep(elapsedMs: number): number {
-  let active = 0;
-  STEP_STARTS_MS.forEach((start, index) => { if (elapsedMs >= start) active = index; });
-  return active;
+/** The step the backend has really reached. */
+export function planningStepFor(progress: PlanningProgress | null): number {
+  return progress ? STAGE_STEPS[progress.stage] : 0;
 }
 
-function usePlanningStep(running: boolean): number {
-  const [elapsed, setElapsed] = useState(0);
-  const startedAt = useRef<number | null>(null);
+/** Each reached step stays on screen for a moment, so a fast answer still reads as a sequence, not a jump. */
+const MIN_STEP_MS = 350;
+
+function usePacedStep(target: number): number {
+  const [shown, setShown] = useState(target);
   useEffect(() => {
-    if (!running) return;
-    // A retry continues from the step already reached instead of starting the list over.
-    const base = startedAt.current ?? Date.now();
-    startedAt.current = base;
-    const timer = setInterval(() => setElapsed(Date.now() - base), 250);
-    return () => clearInterval(timer);
-  }, [running]);
-  return activePlanningStep(elapsed);
+    if (target < shown) setShown(target);
+    if (target <= shown) return;
+    const timer = setTimeout(() => setShown((current) => current + 1), MIN_STEP_MS);
+    return () => clearTimeout(timer);
+  }, [target, shown]);
+  return shown;
+}
+
+/** "перевірено 12 варіантів" with Ukrainian plural forms. */
+export function checkedVariantsLabel(count: number): string {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  const noun = lastTwo >= 11 && lastTwo <= 14 ? "варіантів" : last === 1 ? "варіант" : last >= 2 && last <= 4 ? "варіанти" : "варіантів";
+  return `перевірено ${count} ${noun}`;
 }
 
 export default function PlanningPage() {
   const navigate = useNavigate();
   const { form, updateForm } = useMealPlan();
-  const { mutate, isError, isPending, error } = useCreatePlan();
-  const step = usePlanningStep(isPending);
+  const { mutate, isError, isPending, error, progress } = useCreatePlan();
+  const step = usePacedStep(planningStepFor(progress));
+  const checked = isPending && step === STAGE_STEPS.basket ? progress?.checkedVariants ?? 0 : 0;
   const startedRef = useRef(false);
 
   const start = useCallback(() => {
@@ -140,6 +145,8 @@ export default function PlanningPage() {
           <p className="planning-caption" aria-live="polite">
             {failure ? `Зупинилися на кроці ${step + 1} із ${PLANNING_STEPS.length}` : `Крок ${step + 1} із ${PLANNING_STEPS.length}`}
             <span className="planning-caption-detail">{failure ? "" : ` · ${PLANNING_STEPS[step] ?? ""}`}</span>
+            {/* Visible only: the counter changes often and would flood a polite live region. */}
+            {!failure && checked > 0 && <span aria-hidden="true">{` · ${checkedVariantsLabel(checked)}`}</span>}
           </p>
         </div>
         <div className="planning-stepper" style={{ "--planning-step": step } as CSSProperties}>

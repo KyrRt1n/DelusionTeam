@@ -2,6 +2,7 @@
 // product replacement (US-6.3), portion resize (US-5.8), product cards and plan deletion.
 // The user comes only from the signed session cookie; a plan of another user behaves as missing.
 
+import { PassThrough } from "node:stream";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { NoValidReplacementError, UnknownIngredientError } from "../../domain/catalog/ReplacementService.js";
@@ -33,19 +34,44 @@ export interface MealPlansRouteOptions {
   resolveUserId: (request: FastifyRequest) => Promise<string | null>;
 }
 
+interface Failure {
+  status: number;
+  body: { error: { code: string; message: string; details?: Record<string, unknown> } };
+}
+
+function failure(status: number, code: string, message: string, details?: Record<string, unknown>): Failure {
+  return { status, body: { error: { code, message, ...(details ? { details } : {}) } } };
+}
+
 function fail(reply: FastifyReply, status: number, code: string, message: string, details?: Record<string, unknown>) {
-  return reply.code(status).send({ error: { code, message, ...(details ? { details } : {}) } });
+  const { body } = failure(status, code, message, details);
+  return reply.code(status).send(body);
 }
 
 /** Catalog failures shared by every route that talks to the store. Returns null for other errors. */
-function catalogFailure(reply: FastifyReply, error: unknown) {
-  if (error instanceof ProductNotFoundError) return fail(reply, 404, "PRODUCT_NOT_FOUND", "Catalog product not found");
-  if (error instanceof RateLimitedError) return fail(reply, 429, "RATE_LIMITED", "Catalog rate limit reached");
+function catalogError(error: unknown): Failure | null {
+  if (error instanceof ProductNotFoundError) return failure(404, "PRODUCT_NOT_FOUND", "Catalog product not found");
+  if (error instanceof RateLimitedError) return failure(429, "RATE_LIMITED", "Catalog rate limit reached");
   if (error instanceof UpstreamTimeoutError || error instanceof AuthExpiredError || error instanceof PlanCatalogUnavailableError) {
-    return fail(reply, 424, "PROVIDER_UNAVAILABLE", "Catalog is unavailable");
+    return failure(424, "PROVIDER_UNAVAILABLE", "Catalog is unavailable");
   }
   return null;
 }
+
+function catalogFailure(reply: FastifyReply, error: unknown) {
+  const known = catalogError(error);
+  return known ? reply.code(known.status).send(known.body) : null;
+}
+
+/** Known failures of plan creation; null for unexpected errors. */
+function creationError(error: unknown): Failure | null {
+  if (error instanceof NoMatchingDishesError) {
+    return failure(422, "NO_MATCHING_DISHES", "No dishes match the saved conditions", { suggestions: error.suggestions });
+  }
+  return catalogError(error);
+}
+
+const wantsEventStream = (request: FastifyRequest) => (request.headers.accept ?? "").includes("text/event-stream");
 
 /** Validates the response BEFORE a change is stored, so a response error never leaves a changed plan. */
 const validateResponse = { validate: (plan: Parameters<typeof toMealPlanResult>[0]) => void toMealPlanResult(plan) };
@@ -75,17 +101,49 @@ export async function mealPlansRoutes(app: FastifyInstance, options: MealPlansRo
       const context = await options.service.catalogFor(userId);
       const branches = await context.catalog.listBranches({ branchId: body.data.branchId });
       if (branches.length === 0) return fail(reply, 400, "VALIDATION_FAILED", "Unknown branch", { field: "branchId" });
+      if (wantsEventStream(request)) return streamCreation(request, reply, profile, body.data.branchId, context);
       // Build (and validate) the response BEFORE saving, so a response error never leaves an orphan plan.
       const result = await options.service.create(profile, body.data.branchId, context, toMealPlanResult);
       return reply.code(201).send(result);
     } catch (error) {
-      if (error instanceof NoMatchingDishesError) {
-        return fail(reply, 422, "NO_MATCHING_DISHES", "No dishes match the saved conditions", { suggestions: error.suggestions });
-      }
-      if (catalogFailure(reply, error)) return reply;
+      const known = creationError(error);
+      if (known) return reply.code(known.status).send(known.body);
       throw error;
     }
   });
+
+  /**
+   * Accept: text/event-stream — the same creation, answered as Server-Sent Events: `progress` while the plan
+   * is built, then exactly one `plan` (the 201 body) or `error` ({ status, error } with the status the JSON
+   * answer would have had). Checks before planning (auth, body, profile, branch) still answer as plain JSON.
+   */
+  function streamCreation(
+    request: FastifyRequest, reply: FastifyReply, profile: Parameters<MealPlanService["create"]>[0], branchId: string,
+    context: Awaited<ReturnType<MealPlanService["catalogFor"]>>,
+  ) {
+    const stream = new PassThrough();
+    const send = (event: "progress" | "plan" | "error", data: unknown) => {
+      if (!stream.writableEnded) stream.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    void (async () => {
+      try {
+        send("plan", await options.service.create(profile, branchId, context, toMealPlanResult, (progress) => send("progress", progress)));
+      } catch (error) {
+        const known = creationError(error);
+        if (!known) request.log.error({ err: error }, "meal plan request failed");
+        const { status, body } = known ?? failure(500, "INTERNAL_ERROR", "Unexpected server error");
+        send("error", { status, ...body });
+      } finally {
+        stream.end();
+      }
+    })();
+    return reply
+      .code(200)
+      .header("content-type", "text/event-stream; charset=utf-8")
+      .header("cache-control", "no-cache, no-transform")
+      .header("x-accel-buffering", "no")
+      .send(stream);
+  }
 
   app.get("/api/meal-plans", async (request, reply) => {
     const userId = await options.resolveUserId(request);

@@ -64,7 +64,7 @@ describe("createPlanFromForm", () => {
     });
     expect(await createPlanFromForm({ ...form, storeId: "antonovycha" }, d)).toBe(samplePlan);
     expect(calls).toEqual(["save", "create"]);
-    expect(d.createMealPlan).toHaveBeenCalledWith("antonovycha");
+    expect(d.createMealPlan).toHaveBeenCalledWith("antonovycha", undefined, undefined);
     const saved = vi.mocked(d.savePreferences).mock.calls[0]?.[0];
     expect(saved).not.toHaveProperty("userId");
     expect(saved?.budgetPerDay).toBe(400);

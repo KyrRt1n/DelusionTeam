@@ -316,9 +316,75 @@ const jsonPost = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export async function createMealPlan(branchId: string, request: Request = fetch): Promise<MealPlanResult> {
-  const response = await request("/api/meal-plans", jsonPost({ branchId }));
+/** Real progress of plan creation, streamed by the backend (see createMealPlan). */
+export type PlanningProgress = { stage: "dishes" | "products" | "basket"; checkedVariants: number };
+const PLANNING_STAGES: ReadonlyArray<PlanningProgress["stage"]> = ["dishes", "products", "basket"];
+
+function isPlanningProgress(value: unknown): value is PlanningProgress {
+  return isRecord(value) && PLANNING_STAGES.includes(value["stage"] as PlanningProgress["stage"])
+    && typeof value["checkedVariants"] === "number" && Number.isInteger(value["checkedVariants"]) && value["checkedVariants"] >= 0;
+}
+
+/** Splits Server-Sent Events text into complete events; the unfinished tail is returned as `rest`. */
+export function parseServerEvents(text: string): { events: Array<{ event: string; data: string }>; rest: string } {
+  const chunks = text.replace(/\r\n?/g, "\n").split("\n\n");
+  const rest = chunks.pop() ?? "";
+  const events = chunks.flatMap((chunk) => {
+    let event = "message";
+    const data: string[] = [];
+    for (const line of chunk.split("\n")) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+    return data.length > 0 ? [{ event, data: data.join("\n") }] : [];
+  });
+  return { events, rest };
+}
+
+async function readPlanStream(response: Response, onProgress?: (progress: PlanningProgress) => void): Promise<MealPlanResult> {
+  if (!response.body) throw new Error("Invalid meal plan response");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? decoder.decode() + "\n\n" : decoder.decode(value, { stream: true });
+    const parsed = parseServerEvents(buffer);
+    buffer = parsed.rest;
+    for (const { event, data } of parsed.events) {
+      const payload: unknown = JSON.parse(data);
+      if (event === "progress") {
+        if (isPlanningProgress(payload)) onProgress?.(payload);
+      } else if (event === "plan") {
+        void reader.cancel().catch(() => undefined);
+        if (!isMealPlanResult(payload)) throw new Error("Invalid meal plan response");
+        return payload;
+      } else if (event === "error") {
+        void reader.cancel().catch(() => undefined);
+        const status = isRecord(payload) && isNumber(payload["status"]) ? payload["status"] : 500;
+        const error = isRecord(payload) && isRecord(payload["error"]) ? payload["error"] : null;
+        const code = error && typeof error["code"] === "string" ? error["code"] : null;
+        const details = error && isRecord(error["details"]) ? error["details"] : null;
+        throw new MealPlanHttpError(status, code, "create", details);
+      }
+    }
+    if (done) throw new Error("Invalid meal plan response");
+  }
+}
+
+/**
+ * Asks for an event stream so the planning screen shows real progress; a plain JSON answer (201) is read
+ * the same way as before, so the client works with either.
+ */
+export async function createMealPlan(
+  branchId: string, request: Request = fetch, onProgress?: (progress: PlanningProgress) => void,
+): Promise<MealPlanResult> {
+  const init = jsonPost({ branchId });
+  const response = await request("/api/meal-plans", {
+    ...init, headers: { ...(init.headers as Record<string, string>), Accept: "text/event-stream, application/json" },
+  });
   if (!response.ok) throw await httpError(response, "create");
+  if ((response.headers.get("content-type") ?? "").includes("text/event-stream")) return readPlanStream(response, onProgress);
   return readPlan(response);
 }
 

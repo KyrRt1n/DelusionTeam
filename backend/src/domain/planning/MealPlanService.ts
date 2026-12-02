@@ -16,6 +16,7 @@ import {
   replacementConstraints, swapDish, type DishAlternative,
 } from "./dishReplacement.js";
 import type { MealPlanner } from "./MealPlanner.js";
+import type { PlanningProgressListener } from "./planningProgress.js";
 import type { CatalogProvider, MatchedLine, MealPlanStatus, PlannedDish, StoredMealPlan } from "./types.js";
 
 export interface MealPlanSummary {
@@ -118,11 +119,13 @@ export class MealPlanService {
   }
 
   /** Builds a plan without storing it, so the caller can validate its response before save(). */
-  async draft(profile: UserProfile, branchId: string, context?: CatalogContext): Promise<StoredMealPlan> {
+  async draft(
+    profile: UserProfile, branchId: string, context?: CatalogContext, onProgress?: PlanningProgressListener,
+  ): Promise<StoredMealPlan> {
     const resolved = context ?? (await this.resolveCatalog(profile.userId));
     const recent = await this.repository.list(profile.userId, RECENT_PLANS_TO_ROTATE);
     const { isOverBudget, ...menu } = await createMealMenu(
-      profile, branchId, resolved, this.planner, this.menuOptions, recent.map((plan) => plan.dishTitles),
+      profile, branchId, resolved, this.planner, this.menuOptions, recent.map((plan) => plan.dishTitles), onProgress,
     );
     const createdAt = this.now();
     return {
@@ -145,11 +148,12 @@ export class MealPlanService {
 
   async create<T>(
     profile: UserProfile, branchId: string, context: CatalogContext, response: (plan: StoredMealPlan) => T,
+    onProgress?: PlanningProgressListener,
   ): Promise<T> {
     // Within this server, a user's next generation checks history after the previous plan is saved.
     const run = (this.creations.get(profile.userId) ?? Promise.resolve()).catch(() => undefined).then(async () => {
       const started = performance.now();
-      const plan = await this.draft(profile, branchId, context);
+      const plan = await this.draft(profile, branchId, context, onProgress);
       const result = response(plan);
       await this.repository.save(plan);
       this.audit?.log("meal_plan_created", {

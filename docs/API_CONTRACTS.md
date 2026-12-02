@@ -362,6 +362,13 @@ export type ApiError = z.infer<typeof ApiErrorSchema>;
   matched or offered as a replacement; traces/missing composition give `warning`.
 - **Plan context:** `updatedAt`, `branchId` (null for older plans), `catalog: { provider: "mock"|"silpo",
   isDemoData }`, `portion: { scale, canMakeSmaller, canMakeLarger }` (US-5.8).
+- **Creation progress (SSE):** `POST /api/meal-plans` with `Accept: text/event-stream` performs the same
+  creation but answers `200 text/event-stream`: zero or more `event: progress` with
+  `data: { stage: "dishes"|"products"|"basket", checkedVariants: number }` (stages only move forward;
+  `checkedVariants` counts priced menus), then exactly one terminal event — `event: plan` with the
+  `MealPlanResult` the `201` answer would carry, or `event: error` with `{ status, error }` (`status` is the
+  HTTP status of the JSON answer, `error` is `ApiErrorSchema.error`). Checks before planning (session, body,
+  profile, branch) still answer as plain JSON with their HTTP status. Without that header nothing changes.
 - **List (US-5.7):** `GET /api/meal-plans` returns `MealPlanListItem[]` = `{ mealPlanId, status, createdAt,
   updatedAt, budget, totalPrice, servings, portionScale, branchId, catalog, dishTitles }`.
 - **Added `servings`.**
@@ -719,7 +726,7 @@ Notes on the example:
 | GET | `/api/auth/me` | session cookie | `{ id: string, displayName: string, avatarId: AvatarId }` |
 | POST | `/api/auth/logout` | session cookie | `204`; clears session cookie |
 | PUT | `/api/account/avatar` | `{ avatarId: AvatarId }` (strict; session cookie) | `{ avatarId: AvatarId }` |
-| POST | `/api/meal-plans` | `{ branchId: string }` | `MealPlanResult` (status may be an intermediate one) |
+| POST | `/api/meal-plans` | `{ branchId: string }` | `MealPlanResult` (status may be an intermediate one); with `Accept: text/event-stream` — SSE `progress` events then `plan` or `error` (§5.1) |
 | GET | `/api/meal-plans?limit=` | `{ limit?: 1..50 }` | `MealPlanListItem[]` (§5.1) |
 | GET | `/api/meal-plans/:id` | — | `MealPlanResult` \| `ApiErrorSchema` |
 | POST | `/api/meal-plans/:id/recalculate` | `{ ingredientId: string, action: "replace" }` | `MealPlanResult` |
