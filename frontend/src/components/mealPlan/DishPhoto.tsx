@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-import chickenPhoto from "../../assets/images/chicken-buckwheat.webp";
-import omelettePhoto from "../../assets/images/tuna-omelette.webp";
 import type { PlanDish } from "../../features/mealPlan/mealPlanClient.js";
 import { AppIcon } from "../ui/AppIcon.js";
 
@@ -10,8 +8,8 @@ const photo = (name: string) => photos[`../../assets/images/dishes/${name}.avif`
 
 // Plan responses carry the title and a per-plan dish UUID, so saved plans use the title too.
 const recipePhotos = new Map([
-  ["куряче філе з гречкою та овочами", chickenPhoto],
-  ["омлет з тунцем та зеленню", omelettePhoto],
+  ["куряче філе з гречкою та овочами", photo("chicken-buckwheat")],
+  ["омлет з тунцем та зеленню", photo("tuna-omelette")],
   ["сирна запіканка в мікрохвильовці", photo("cottage-cheese-bake")],
   ["вівсянка з бананом на молоці", photo("oatmeal-banana")],
   ["паста з томатним соусом", photo("pasta-tomato")],
@@ -54,7 +52,7 @@ function DishPhotoImage({ recipe, fallback }: { recipe: string | undefined; fall
   return (
     <div className="plan-meal-photo">
       <img src={src} alt="" loading="lazy" onError={() => setFailed((previous) => [...previous, src])} />
-      {src !== recipe && <small>Ілюстративне фото</small>}
+      {src !== recipe && <small>Ілюстрація до прийому їжі</small>}
     </div>
   );
 }

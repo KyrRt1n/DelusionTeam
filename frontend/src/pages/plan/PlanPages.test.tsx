@@ -46,6 +46,7 @@ describe("real plan pages", () => {
     expect(html).toContain(planRoutes.shoppingList(planId));
     expect(html.indexOf(planRoutes.shoppingList(planId))).toBeLessThan(html.indexOf(planRoutes.dish(planId, dishId)));
     expect(html).toContain('class="plan-meal-photo"');
+    expect(html).toMatch(/<img[^>]+src="[^"]*chicken-buckwheat\.avif"/);
     expect(text(html)).toContain("Вечеря");
   });
 
@@ -110,14 +111,14 @@ describe("real plan pages", () => {
     const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, title: "  КУРЯЧИЙ  СУП З МАКАРОНАМИ " }] };
     const html = render(planRoutes.result(planId), plan);
     expect(html).toMatch(/<img[^>]+src="[^"]*chicken-noodle-soup\.avif"/);
-    expect(html).not.toContain("Ілюстративне фото");
+    expect(html).not.toContain("Ілюстрація до прийому їжі");
   });
 
-  it("shows a labeled illustrative photo for generated recipes and never names the internal generator", () => {
+  it("shows a labeled meal-slot illustration for generated recipes and never names the internal generator", () => {
     const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, source: "codex" }] };
     const html = render(planRoutes.result(planId), plan);
     expect(html).toMatch(/<img[^>]+src="[^"]*dinner\.avif"/);
-    expect(text(html)).toContain("Ілюстративне фото");
+    expect(text(html)).toContain("Ілюстрація до прийому їжі");
     expect(text(html)).toContain("Новий рецепт");
     expect(html).not.toContain("Codex");
   });
@@ -126,14 +127,14 @@ describe("real plan pages", () => {
     const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, title: "Домашній йогурт", mealSlot: "breakfast" }] };
     const html = render(planRoutes.result(planId), plan);
     expect(html).toMatch(/<img[^>]+src="[^"]*breakfast\.avif"/);
-    expect(text(html)).toContain("Ілюстративне фото");
+    expect(text(html)).toContain("Ілюстрація до прийому їжі");
   });
 
   it("treats the smoothie image as recipe-specific when the actual dish is that smoothie", () => {
     const plan: MealPlanResult = { ...samplePlan, dishes: [{ ...samplePlan.dishes[0]!, title: "Смузі з бананом, йогуртом і вівсянкою", mealSlot: "snack" }] };
     const html = render(planRoutes.result(planId), plan);
     expect(html).toMatch(/<img[^>]+src="[^"]*banana-oat-smoothie\.avif"/);
-    expect(html).not.toContain("Ілюстративне фото");
+    expect(html).not.toContain("Ілюстрація до прийому їжі");
   });
 
   it("marks demo catalog data on every plan page", () => {
