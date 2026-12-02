@@ -25,6 +25,7 @@ import { SilpoConnectionService } from "./infra/silpo/SilpoConnectionService.js"
 import { SilpoOAuthClient } from "./infra/silpo/SilpoOAuthClient.js";
 import { parseTokenKey } from "./infra/silpo/tokenCrypto.js";
 import { silpoRoutes } from "./http/routes/silpo.js";
+import { registerRootErrorHandler } from "./http/errorHandler.js";
 import { PrismaMealPlanRepository } from "./infra/db/PrismaMealPlanRepository.js";
 import { PrismaRecipeRepository } from "./infra/db/PrismaRecipeRepository.js";
 import { MockCatalogAdapter } from "./infra/catalog/MockCatalogAdapter.js";
@@ -100,6 +101,9 @@ function silpoConnections(auth: AuthOptions | null): SilpoConnectionService | nu
 export function buildApp() {
   const app = Fastify({ logger: true });
   const auth = authOptions();
+  // Routes without their own handler (preferences, auth, account) inherit this one; plugins that set
+  // their own (meal plans, branches, silpo) keep it.
+  registerRootErrorHandler(app);
 
   void app.register(healthRoutes, {
     checkDb: async () => {
