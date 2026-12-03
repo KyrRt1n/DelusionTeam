@@ -122,6 +122,56 @@ beforeEach(() => {
 const post = (userId: string | null, payload: unknown) =>
   app.inject({ method: "POST", url: "/api/meal-plans", ...(userId ? { headers: cookie(userId) } : {}), payload: payload as object });
 
+const postStream = (userId: string, payload: unknown) =>
+  app.inject({
+    method: "POST", url: "/api/meal-plans", headers: { ...cookie(userId), accept: "text/event-stream" }, payload: payload as object,
+  });
+
+/** Parses a complete SSE body into its events. */
+function events(body: string): Array<{ event: string; data: Record<string, unknown> }> {
+  return body.split("\n\n").filter((chunk) => chunk.trim()).map((chunk) => {
+    const event = /^event: (.+)$/m.exec(chunk)?.[1] ?? "";
+    const data = /^data: (.+)$/m.exec(chunk)?.[1] ?? "{}";
+    return { event, data: JSON.parse(data) as Record<string, unknown> };
+  });
+}
+
+describe("POST /api/meal-plans with Accept: text/event-stream", () => {
+  it("streams forward-only progress and ends with the same plan the JSON answer would return", async () => {
+    const response = await postStream(firstUser, { branchId: "vasylkivska" });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/event-stream");
+    const stream = events(response.body);
+    const progress = stream.filter(({ event }) => event === "progress").map(({ data }) => data);
+    const stages = [...new Set(progress.map(({ stage }) => stage))];
+    expect(stages).toEqual(["dishes", "products", "basket"]);
+    const counts = progress.map(({ checkedVariants }) => checkedVariants as number);
+    expect(counts).toEqual([...counts].sort((left, right) => left - right));
+    expect(counts.at(-1)).toBeGreaterThan(0);
+
+    const last = stream.at(-1);
+    expect(last?.event).toBe("plan");
+    expect(stream.filter(({ event }) => event === "plan" || event === "error")).toHaveLength(1);
+    const plan = last?.data as unknown as Body;
+    expect(plans.plans.has(plan.mealPlanId)).toBe(true);
+    expect(plan.dishes).toHaveLength(2);
+  });
+
+  it("ends with an error event that carries the status and the single error format", async () => {
+    const response = await postStream(secondUser, { branchId: "vasylkivska" });
+    expect(response.statusCode).toBe(200);
+    const last = events(response.body).at(-1);
+    expect(last?.event).toBe("error");
+    expect(last?.data).toMatchObject({ status: 422, error: { code: "NO_MATCHING_DISHES" } });
+  });
+
+  it("answers checks before planning as plain JSON", async () => {
+    const response = await postStream(firstUser, { branchId: "nowhere" });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe("VALIDATION_FAILED");
+  });
+});
+
 describe("POST /api/meal-plans", () => {
   it("rejects requests without a session", async () => {
     const response = await post(null, { branchId: "vasylkivska" });

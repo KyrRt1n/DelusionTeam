@@ -14,7 +14,7 @@ import ProductCardModal from "../../components/mealPlan/ProductCardModal.js";
 import { branchesKey } from "../../features/branches/useBranches.js";
 import { silpoConnectionKey } from "../../features/silpo/useSilpoConnection.js";
 import { initialProfile } from "../../features/preferences/preferencesClient.js";
-import { activePlanningStep, describePlanningFailure, planningBlocker, PLANNING_STEPS } from "./PlanningPage.js";
+import { checkedVariantsLabel, describePlanningFailure, planningStepFor, planningBlocker, PLANNING_STEPS } from "./PlanningPage.js";
 import ConditionsPage from "./ConditionsPage.js";
 import RestrictionsPage from "./RestrictionsPage.js";
 import ReviewPage from "./ReviewPage.js";
@@ -546,11 +546,20 @@ describe("settings: Silpo connection card", () => {
 });
 
 describe("planning progress", () => {
-  it("advances the steps with elapsed time and keeps the last one active until the plan arrives", () => {
-    expect(activePlanningStep(0)).toBe(0);
-    expect(activePlanningStep(1000)).toBe(1);
-    expect(activePlanningStep(2000)).toBe(2);
-    expect(activePlanningStep(60_000)).toBe(PLANNING_STEPS.length - 1);
+  it("follows the stage the backend reports; conditions are saved before its first report", () => {
+    expect(planningStepFor(null)).toBe(0);
+    expect(planningStepFor({ stage: "dishes", checkedVariants: 0 })).toBe(1);
+    expect(planningStepFor({ stage: "products", checkedVariants: 0 })).toBe(2);
+    expect(planningStepFor({ stage: "basket", checkedVariants: 7 })).toBe(PLANNING_STEPS.length - 1);
+  });
+
+  it("names the checked menus with Ukrainian plural forms", () => {
+    expect(checkedVariantsLabel(1)).toBe("перевірено 1 варіант");
+    expect(checkedVariantsLabel(3)).toBe("перевірено 3 варіанти");
+    expect(checkedVariantsLabel(5)).toBe("перевірено 5 варіантів");
+    expect(checkedVariantsLabel(12)).toBe("перевірено 12 варіантів");
+    expect(checkedVariantsLabel(22)).toBe("перевірено 22 варіанти");
+    expect(checkedVariantsLabel(111)).toBe("перевірено 111 варіантів");
   });
 });
 

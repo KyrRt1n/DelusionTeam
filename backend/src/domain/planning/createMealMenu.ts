@@ -2,12 +2,14 @@ import { hasDirectConflict } from "../allergens/allergenCheck.js";
 import { BasketService } from "../basket/BasketService.js";
 import { CatalogMatcher } from "../catalog/CatalogMatcher.js";
 import { round3 } from "../catalog/packages.js";
+import { RequestCatalogCache } from "../catalog/RequestCatalogCache.js";
 import { computeDailyNutritionTarget, toPromptNutritionTargets } from "../nutrition/NutritionCalculator.js";
 import type { UserProfile } from "../profile/types.js";
 import { ConstraintValidator } from "./ConstraintValidator.js";
 import { matchesExclusion, normalizeExclusions } from "./exclusions.js";
 import { MAX_DISHES, NoMatchingDishesError, type MealPlanner } from "./MealPlanner.js";
 import { suggestRelaxations } from "./conditionAdvice.js";
+import { progressReporter, type PlanningProgressListener } from "./planningProgress.js";
 import type { CatalogContext } from "./MealPlanService.js";
 import { InvalidRecipeDraftError, type CatalogIngredient, type RecipeGenerator, type RepairFeedback } from "./RecipeGenerator.js";
 import { normalizeIngredientName, recipeIdentity, type RecipeIdentity } from "./recipeIdentity.js";
@@ -70,19 +72,24 @@ function eligibleProducts(dish: PlannedDish, lines: MatchedLine[], profile: User
 /** recentPlans — dish titles of the user's latest plans, newest first: ready recipes rotate least recently used first. */
 export async function createMealMenu(
   profile: UserProfile, branchId: string, context: CatalogContext, planner: MealPlanner, options?: MealMenuOptions,
-  recentPlans: ReadonlyArray<readonly string[]> = [],
+  recentPlans: ReadonlyArray<readonly string[]> = [], onProgress?: PlanningProgressListener,
 ): Promise<Menu & { generationAttempts?: GenerationAttempt[] }> {
+  const progress = progressReporter(onProgress);
+  progress.reach("dishes");
   const library = planner.library(await options?.loadRecipes() ?? []);
   const exclusions = normalizeExclusions(profile.exclusions);
   const constraints = { allergens: profile.allergens, exclusions };
-  const matcher = new CatalogMatcher(context.catalog);
-  const basket = new BasketService(context.catalog);
+  // Pairs share products: one cache for the whole menu search keeps repeated catalog calls off the network.
+  const catalogCache = new RequestCatalogCache(context.catalog);
+  const matcher = new CatalogMatcher(catalogCache);
+  const basket = new BasketService(catalogCache);
   const matches = new Map<RecipeTemplate, MatchedDish | null>();
 
   async function matchWithConflicts(recipe: RecipeTemplate, source: RecipeSource): Promise<{ matched: MatchedDish | null; allergenConflicts: string[] }> {
     const previous = matches.get(recipe);
     if (previous !== undefined) return { matched: previous, allergenConflicts: [] };
     const dish = { ...planner.toDish(recipe, profile.servings), source };
+    progress.reach("products");
     const lines = await matcher.match(branchId, [dish], constraints);
     let allergenConflicts = directAllergenConflicts(dish, lines, profile);
     const result = eligibleProducts(dish, lines, profile) ? { dish, lines } : null;
@@ -104,6 +111,7 @@ export async function createMealMenu(
       branchId, dishes, parts.flatMap((part) => part.lines), profile.budgetPerDay, exclusions, profile.allergens,
     );
     const { summary } = BasketService.buildShoppingList(dishes, lines, profile.budgetPerDay);
+    progress.variantChecked();
     return { dishes, lines, totalPrice: summary.totalPrice, isOverBudget: summary.isOverBudget };
   }
 

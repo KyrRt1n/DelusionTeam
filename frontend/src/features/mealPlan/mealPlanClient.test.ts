@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   confirmCart,
   createMealPlan,
+  parseServerEvents,
   deleteMealPlan,
   getDishAlternatives,
   getMealPlan,
@@ -36,6 +37,43 @@ describe("mealPlanClient", () => {
     const request = vi.fn().mockResolvedValue(json(samplePlan, 201));
     expect(await createMealPlan("vasylkivska", request)).toEqual(samplePlan);
     expect(request).toHaveBeenCalledWith("/api/meal-plans", expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ branchId: "vasylkivska" }) }));
+  });
+
+  it("reads streamed progress and the final plan, even when events arrive split across chunks", async () => {
+    const text = [
+      'event: progress\ndata: {"stage":"dishes","checkedVariants":0}\n\n',
+      'event: progress\ndata: {"stage":"basket","checkedVariants":2}\n\n',
+      'event: progress\ndata: {"stage":"nonsense","checkedVariants":1}\n\n',
+      `event: plan\ndata: ${JSON.stringify(samplePlan)}\n\n`,
+    ].join("");
+    const bytes = new TextEncoder().encode(text);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let index = 0; index < bytes.length; index += 17) controller.enqueue(bytes.slice(index, index + 17));
+        controller.close();
+      },
+    });
+    const request = vi.fn().mockResolvedValue(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    const progress = vi.fn();
+    expect(await createMealPlan("vasylkivska", request, progress)).toEqual(samplePlan);
+    expect(progress.mock.calls.map(([value]) => value)).toEqual([
+      { stage: "dishes", checkedVariants: 0 },
+      { stage: "basket", checkedVariants: 2 },
+    ]);
+    expect(new Headers(request.mock.calls[0]?.[1]?.headers).get("accept")).toContain("text/event-stream");
+  });
+
+  it("turns a streamed error into the same MealPlanHttpError as a JSON failure", async () => {
+    const stream = (text: string) => new Response(text, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    const failed = 'event: error\ndata: {"status":422,"error":{"code":"NO_MATCHING_DISHES","message":"x","details":{"suggestions":[]}}}\n\n';
+    await expect(createMealPlan("vasylkivska", vi.fn().mockResolvedValue(stream(failed))))
+      .rejects.toMatchObject({ status: 422, code: "NO_MATCHING_DISHES", details: { suggestions: [] } });
+    await expect(createMealPlan("vasylkivska", vi.fn().mockResolvedValue(stream('event: progress\ndata: {"stage":"dishes","checkedVariants":0}\n\n'))))
+      .rejects.toThrow("Invalid meal plan response");
+  });
+
+  it("splits server events and keeps an unfinished tail", () => {
+    expect(parseServerEvents("event: a\r\ndata: 1\r\n\r\nevent: b\ndata: 2")).toEqual({ events: [{ event: "a", data: "1" }], rest: "event: b\ndata: 2" });
   });
 
   it("accepts persisted provenance and validates the optional fallback reason", () => {

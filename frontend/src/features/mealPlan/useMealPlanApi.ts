@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { preferencesKey } from "../preferences/usePreferences.js";
 import { createPlanFromForm } from "./createPlan.js";
@@ -13,6 +14,7 @@ import {
   resizeMealPlan,
   type MealPlanListItem,
   type MealPlanResult,
+  type PlanningProgress,
   type ResizeDirection,
 } from "./mealPlanClient.js";
 import { rememberCreatedPlan } from "./planSession.js";
@@ -41,16 +43,22 @@ function storeChangedPlan(client: QueryClient, planId: string, plan: MealPlanRes
   void client.invalidateQueries({ queryKey: dishAlternativesKey(planId) });
 }
 
+/** `progress` is the backend's latest report for the running (or last failed) creation; null before it starts. */
 export function useCreatePlan() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (form: MealPlanForm) => createPlanFromForm(form),
+  const [progress, setProgress] = useState<PlanningProgress | null>(null);
+  const mutation = useMutation({
+    mutationFn: (form: MealPlanForm) => {
+      setProgress(null);
+      return createPlanFromForm(form, undefined, setProgress);
+    },
     onSuccess: (plan) => {
       rememberCreatedPlan(plan.mealPlanId);
       storePlan(client, plan);
       void client.invalidateQueries({ queryKey: preferencesKey });
     },
   });
+  return { ...mutation, progress };
 }
 
 /** Data is `null` when the plan does not exist or belongs to another user. */
