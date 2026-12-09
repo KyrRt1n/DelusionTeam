@@ -168,6 +168,15 @@ describe("App routes", () => {
     expect(html).toContain('aria-label="Прибрати Гриби"');
   });
 
+  it("marks allergen and calorie screens as not medical advice", () => {
+    const settings = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
+    const restrictions = renderRoute(routes.restrictions);
+
+    expect(restrictions).toContain("Cooksi не є медичним сервісом");
+    expect(settings).toContain("Розрахунок калорій і БЖВ орієнтовний і не є медичною порадою");
+    expect(settings).toContain("Cooksi не є медичним сервісом");
+  });
+
   it("uses a dedicated add-button style for exclusion inputs", () => {
     const settings = renderRoute(routes.settings, { status: "ready", profile: loadedProfile });
     const restrictions = renderRoute(routes.restrictions);

@@ -67,6 +67,7 @@ export default function RestrictionsPage() {
           <div className="allergen-chips">
             {allergenOptions.map((item) => <button className={form.allergens.includes(item.value) ? "is-selected" : ""} type="button" aria-pressed={form.allergens.includes(item.value)} onClick={() => toggleAllergen(item.value)} key={item.value}>{item.label}</button>)}
           </div>
+          <p className="field-help">Cooksi не є медичним сервісом і не замінює консультацію лікаря. Склад продуктів перевіряйте на етикетці.</p>
         </fieldset>
 
         <fieldset className="form-section exclusion-builder">
