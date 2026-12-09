@@ -214,13 +214,14 @@ export default function SettingsPage() {
             <div className="card-heading"><h2>Ціль і норма калорій</h2></div>
             <p className="settings-goal-summary">Ціль: <strong>{preferenceGoals.find((item) => item.value === draft.goal)?.label ?? "не обрано"}</strong>{draft.manualOverride ? " · власні калорії та БЖВ" : " · калорії та БЖВ рахуються за ціллю"}</p>
             <Link className="profile-settings-link" to={routes.profile}><AppIcon name="user" size={17} /> Ціль, вік, зріст, вага й розрахунок калорій <AppIcon name="arrow-right" size={17} /></Link>
+            <div className="settings-safety-note"><span>Розрахунок калорій і БЖВ орієнтовний і не є медичною порадою.</span></div>
           </section>
 
           <section className="secondary-card settings-section">
             <div className="card-heading"><h2>Алергії та обмеження</h2></div>
             <fieldset><legend>Виключити алергени й непереносимості</legend><div className="allergen-chips">{allergenOptions.map((item) => <button className={draft.allergens.includes(item.value) ? "is-selected" : ""} type="button" aria-pressed={draft.allergens.includes(item.value)} onClick={() => toggleAllergen(item.value)} key={item.value}>{item.label}</button>)}</div></fieldset>
             <div className="exclusion-input"><span>Не хочу їсти</span><div>{draft.exclusions.map((item) => <button type="button" onClick={() => update("exclusions", draft.exclusions.filter((value) => value !== item))} key={item} aria-label={`Прибрати ${item}`}>{item} <AppIcon name="close" /></button>)}<input aria-label="Додати небажаний інгредієнт" value={newExclusion} maxLength={40} aria-invalid={Boolean(exclusionError)} aria-describedby={exclusionError ? "exclusion-error" : undefined} onChange={(event) => { setNewExclusion(event.target.value); setExclusionError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addExclusion(); } }} placeholder="Додати інгредієнт" /><button className="exclusion-add-button" type="button" onClick={addExclusion}><AppIcon name="plus" size={16} /> Додати</button></div>{exclusionError && <small className="validation-message" id="exclusion-error" role="alert">{exclusionError}</small>}</div>
-            <div className="settings-safety-note"><span>Склад готових продуктів перевіряйте на упаковці.</span></div>
+            <div className="settings-safety-note"><span>Склад готових продуктів перевіряйте на упаковці. Cooksi не є медичним сервісом.</span></div>
           </section>
         </div>
 

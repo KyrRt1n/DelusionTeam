@@ -325,7 +325,7 @@ describe("nutrition and allergens (US-5.4, US-5.5)", () => {
     expect(plain).toContain("може містити сліди: яйця");
     expect(plain).toContain("склад не вдалося перевірити");
     expect(plain).toContain("склад товару невідомий");
-    expect(plain).toContain("може бути неповною");
+    expect(plain).toContain("може бути неповною і не є медичною порадою");
   });
 });
 

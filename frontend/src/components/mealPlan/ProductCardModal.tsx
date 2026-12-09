@@ -114,6 +114,7 @@ export default function ProductCardModal({ planId, catalog, item, open, onClose 
               )}
               {card?.composition && <div><dt>Склад</dt><dd>{card.composition}</dd></div>}
             </dl>
+            {(card?.nutritionPer100g || card?.composition) && <p className="product-card-note">Дані виробника; перевіряйте етикетку. Не є медичною порадою.</p>}
 
             {catalog.isDemoData
               ? <p className="product-card-note">Демо-каталог: ціни умовні.</p>

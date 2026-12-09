@@ -27,7 +27,7 @@ export default function AllergenWarnings({ plan, dishId, contains = [] }: { plan
       {contains.length > 0 && <b className="allergen-contains">Містить: {contains.map(formatAllergen).join(", ")}</b>}
       <span>
         {plan.allergens.length > 0 ? `Перевірено на ваші алергени: ${plan.allergens.map(formatAllergen).join(", ")}. ` : ""}
-        Автоматична перевірка складу може бути неповною.
+        Автоматична перевірка складу може бути неповною і не є медичною порадою.
       </span>
       {warnings.length > 0 && (
         <ul>
